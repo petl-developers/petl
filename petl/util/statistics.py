@@ -3,6 +3,7 @@ from __future__ import absolute_import, print_function, division
 
 from collections import namedtuple
 from math import isfinite
+from fractions import Fraction
 
 
 from petl.util.base import values, Table
@@ -95,6 +96,17 @@ def onlinestats(xi, n, mean=0, variance=0):
     meanprv = mean
     varianceprv = variance
     mean = (((n - 1)*meanprv) + xi)/n
+    if (not isfinite(mean) and isfinite(meanprv) and isfinite(xi)):
+        if isinstance(meanprv, float) and isinstance(xi, float):
+            # Keep cancellation exact on this exceptional binary-float path.
+            mean = float(((n - 1) * Fraction.from_float(meanprv) +
+                          Fraction.from_float(xi)) / n)
+        else:
+            delta = xi - meanprv
+            if isfinite(delta):
+                mean = meanprv + delta / n
+            else:
+                mean = (meanprv - meanprv / n) + xi / n
     variance = (((n - 1)*varianceprv) + ((xi - meanprv)*(xi - mean)))/n
     if (not isfinite(variance) and
             all(isfinite(v) for v in (xi, meanprv, mean, varianceprv))):
