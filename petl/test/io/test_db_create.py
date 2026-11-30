@@ -245,7 +245,8 @@ def test_postgresql_create():
 @pytest.mark.parametrize('values, expected_type', [
     ([True, False], 'Boolean'),
     ([0, 1], 'Integer'),
-    ([-2**31 + 1, 2**31 - 1], 'Integer'),
+    ([-2**31, 2**31 - 1], 'Integer'),
+    ([-2**31], 'Integer'),
     ([2**31], 'BigInteger'),
     ([-2**31 - 1], 'BigInteger'),
     ([1, 2**100], 'BigInteger'),
