@@ -8,7 +8,7 @@ from petl.errors import ArgumentError
 from petl.transform.basics import cut, cutout, stack
 from petl.transform.dedup import distinct
 from petl.transform.sorts import sort
-from petl.util.base import Table, asindices, data, header, rowgetter, rowgroupby
+from petl.util.base import Table, asindices, header, rowgetter, rowgroupby
 
 
 def natural_key(left, right):
@@ -524,16 +524,17 @@ def itercrossjoin(sources, prefix):
 
     # construct fields
     outhdr = list()
-    for i, s in enumerate(sources):
+    iterators = [iter(source) for source in sources]
+    for i, it in enumerate(iterators):
+        fields = next(it)
         if prefix:
             # use one-based numbering
-            outhdr.extend([text_type(i+1) + '_' + text_type(f) for f in header(s)])
+            outhdr.extend([text_type(i+1) + '_' + text_type(f) for f in fields])
         else:
-            outhdr.extend(header(s))
+            outhdr.extend(fields)
     yield tuple(outhdr)
 
-    datasrcs = [data(src) for src in sources]
-    for prod in itertools.product(*datasrcs):
+    for prod in itertools.product(*iterators):
         outrow = list()
         for row in prod:
             outrow.extend(row)
@@ -629,13 +630,14 @@ def iterantijoin(left, right, lkey, rkey):
     lgit = itertools.groupby(lit, key=lgetk)
     rgit = itertools.groupby(rit, key=rgetk)
     lrowgrp = []
+    lgrp_pending = False
 
     # loop until *either* of the iterators is exhausted
-    lkval, rkval = Comparable(None), Comparable(None)
     try:
 
         # pick off initial row groups
         lkval, lrowgrp = next(lgit)
+        lgrp_pending = True
         rkval, _ = next(rgit)
 
         while True:
@@ -643,21 +645,24 @@ def iterantijoin(left, right, lkey, rkey):
                 for row in lrowgrp:
                     yield tuple(row)
                 # advance left
+                lgrp_pending = False
                 lkval, lrowgrp = next(lgit)
+                lgrp_pending = True
             elif lkval > rkval:
                 # advance right
                 rkval, _ = next(rgit)
             else:
                 # advance both
+                lgrp_pending = False
                 lkval, lrowgrp = next(lgit)
+                lgrp_pending = True
                 rkval, _ = next(rgit)
 
     except StopIteration:
         pass
 
-    # any left over?
-    if lkval > rkval:
-        # yield anything that got left hanging
+    # Only drain an unmatched group, even if the right table was empty.
+    if lgrp_pending:
         for row in lrowgrp:
             yield tuple(row)
     # and the rest...

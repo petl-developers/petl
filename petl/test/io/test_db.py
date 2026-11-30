@@ -4,6 +4,7 @@ from __future__ import absolute_import, print_function, division
 
 import os
 import sqlite3
+from contextlib import closing
 from tempfile import NamedTemporaryFile
 from petl.compat import next
 
@@ -180,12 +181,11 @@ def test_fromdb():
     ieq(expect, actual)  # verify can iterate twice
 
     # test iterators are isolated
-    i1 = iter(actual)
-    i2 = iter(actual)
-    eq_(('foo', 'bar'), next(i1))
-    eq_(('a', 1), next(i1))
-    eq_(('foo', 'bar'), next(i2))
-    eq_(('b', 2), next(i1))
+    with closing(iter(actual)) as i1, closing(iter(actual)) as i2:
+        eq_(('foo', 'bar'), next(i1))
+        eq_(('a', 1), next(i1))
+        eq_(('foo', 'bar'), next(i2))
+        eq_(('b', 2), next(i1))
 
 
 def test_fromdb_mkcursor():

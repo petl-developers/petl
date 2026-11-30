@@ -22,7 +22,6 @@ integer_types = int,
 numeric_types = bool, int, float, Decimal
 text_type = str
 binary_type = bytes
-long = int
 maxint = sys.maxsize
 next = next
 callable = callable
