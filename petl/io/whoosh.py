@@ -2,7 +2,7 @@
 from __future__ import absolute_import, print_function, division
 
 
-from petl.compat import string_types, izip
+from petl.compat import string_types
 
 
 from petl.errors import ArgumentError
@@ -476,7 +476,7 @@ def itersearchindex(index_or_dirname, query, limit, pagenum, pagelen, indexname,
 
             else:
 
-                for (docnum, score), doc in izip(results.items(), results):
+                for (docnum, score), doc in zip(results.items(), results):
                     row = tuple()
                     if docnum_field is not None:
                         row += (docnum,)

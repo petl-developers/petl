@@ -5,8 +5,8 @@ from __future__ import absolute_import, print_function, division
 from itertools import islice, chain
 from collections import deque
 from collections.abc import Iterator
-from itertools import count
-from petl.compat import izip, izip_longest, next, string_types, text_type
+from itertools import count, zip_longest
+from petl.compat import next, string_types, text_type
 
 
 # internal dependencies
@@ -1062,7 +1062,7 @@ def iterannex(tables, missing):
             hdrs.append([])
     outhdr = tuple(chain(*hdrs))
     yield outhdr
-    for rows in izip_longest(*its):
+    for rows in zip_longest(*its):
         outrow = list()
         for i, row in enumerate(rows):
             lh = len(hdrs[i])
@@ -1131,7 +1131,7 @@ def iteraddrownumbers(table, start, step, field):
     outhdr = [field]
     outhdr.extend(hdr)
     yield tuple(outhdr)
-    for row, n in izip(it, count(start, step)):
+    for row, n in zip(it, count(start, step)):
         outrow = [n]
         outrow.extend(row)
         yield tuple(outrow)
@@ -1192,7 +1192,7 @@ def iteraddcolumn(table, field, col, index, missing):
     yield tuple(outhdr)
 
     exhausted = object()
-    for row, val in izip_longest(it, col, fillvalue=exhausted):
+    for row, val in zip_longest(it, col, fillvalue=exhausted):
         outrow = [] if row is exhausted else list(islice(row, width))
         outrow.extend([missing] * (width - len(outrow)))
         outrow.insert(index, missing if val is exhausted else val)

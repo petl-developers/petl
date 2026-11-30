@@ -7,9 +7,9 @@ from itertools import islice, chain, cycle, product,\
     starmap, groupby, tee
 import operator
 from collections import Counter, namedtuple, OrderedDict
-from itertools import compress, combinations_with_replacement
-from petl.compat import imap, izip, izip_longest, ifilter, ifilterfalse, \
-    reduce, next, string_types, text_type
+from itertools import compress, combinations_with_replacement, zip_longest, \
+    filterfalse
+from petl.compat import reduce, next, string_types, text_type
 
 
 from petl.errors import FieldSelectionError
@@ -115,13 +115,13 @@ class IterContainer(object):
         return takewhile(predicate, self)
 
     def ifilter(self, predicate):
-        return ifilter(predicate, self)
+        return filter(predicate, self)
 
     def ifilterfalse(self, predicate):
-        return ifilterfalse(predicate, self)
+        return filterfalse(predicate, self)
 
     def imap(self, function):
-        return imap(function, self)
+        return map(function, self)
 
     def starmap(self, function):
         return starmap(function, self)
@@ -148,10 +148,10 @@ class IterContainer(object):
         return combinations_with_replacement(self, *args, **kwargs)
 
     def izip(self, *args, **kwargs):
-        return izip(self, *args, **kwargs)
+        return zip(self, *args, **kwargs)
 
     def izip_longest(self, *args, **kwargs):
-        return izip_longest(self, *args, **kwargs)
+        return zip_longest(self, *args, **kwargs)
 
     def product(self, *args, **kwargs):
         return product(self, *args, **kwargs)

@@ -6,7 +6,7 @@ import time
 from collections import OrderedDict
 from functools import partial
 
-from petl.compat import xrange, text_type
+from petl.compat import text_type
 from petl.util.base import Table
 
 
@@ -79,7 +79,7 @@ class RandomTable(Table):
         yield tuple(flds)
 
         # construct data rows
-        for _ in xrange(nr):
+        for _ in range(nr):
             # artificial delay
             if self.wait:
                 time.sleep(self.wait)
@@ -192,7 +192,7 @@ class DummyTable(Table):
         yield hdr
 
         # construct data rows
-        for _ in xrange(nr):
+        for _ in range(nr):
             # artificial delay
             if self.wait:
                 time.sleep(self.wait)
