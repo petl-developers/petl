@@ -175,6 +175,17 @@ def test_unpackdict_short_rows(keys):
     ieq(expect, unpackdict(table, 'bar', keys=keys))  # check twice
 
 
+def test_unpackdict_short_rows_keep_columns_aligned():
+    table = [['foo', 'bar', 'baz'],
+             [1, 2, {'a': 'x'}],
+             [1]]
+    expect = [('foo', 'bar', 'a'),
+              (1, 2, 'x'),
+              (1, None, None)]
+    ieq(expect, unpackdict(table, 'baz', keys=['a']))
+    ieq(expect, unpackdict(table, 'baz', keys=['a']))  # check twice
+
+
 @pytest.mark.parametrize('field', [1, -1])
 @pytest.mark.parametrize('keys, expected', [
     (None, [('id', 'a', 'b'), (1, 2, 3), (2, 4, '?')]),

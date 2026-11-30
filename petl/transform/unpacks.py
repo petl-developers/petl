@@ -217,7 +217,8 @@ def iterunpackdict(table, field, keys, includeoriginal, samplesize, missing):
     # generate the data rows
     for row in it:
         outrow = list(row)
-        if not includeoriginal and fidx < len(outrow):
+        outrow.extend([missing] * (len(flds) - len(outrow)))
+        if not includeoriginal:
             del outrow[fidx]
         for key in keys:
             try:
