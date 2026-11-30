@@ -4,8 +4,8 @@ from __future__ import absolute_import, print_function, division
 
 # standard library dependencies
 import io
-from petl.compat import text_type, numeric_types, next, izip_longest, \
-    string_types, callable
+from itertools import zip_longest
+from petl.compat import text_type, numeric_types, next, string_types, callable
 
 
 # internal dependencies
@@ -219,7 +219,7 @@ def _write_row(f, flds, row, lineterminator, vrepr, tr_style, td_styles,
         f.write(("<tr style='%s'>" % tr_css) + lineterminator)
     else:
         f.write("<tr>" + lineterminator)
-    for h, v in izip_longest(flds, row, fillvalue=None):
+    for h, v in zip_longest(flds, row, fillvalue=None):
         r = vrepr(v)
         if truncate:
             r = r[:truncate]

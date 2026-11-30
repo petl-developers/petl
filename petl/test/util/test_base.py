@@ -470,3 +470,25 @@ def test_distinctvalues_invalid_field():
 
     with pytest.raises(FieldSelectionError):
         etl.distinctvalues([['value'], [1]], 'missing')
+
+
+@pytest.mark.parametrize('method, args, expected', [
+    ('imap', (lambda value: value * 2,), [2, 4, 6]),
+    ('ifilter', (lambda value: value % 2,), [1, 3]),
+    ('ifilterfalse', (lambda value: value % 2,), [2]),
+    ('izip', ([4, 5],), [(1, 4), (2, 5)]),
+    ('izip_longest', ([4, 5],), [(1, 4), (2, 5), (3, None)]),
+])
+def test_values_legacy_iterator_methods_are_lazy(method, args, expected):
+    consumed = []
+
+    def source():
+        yield ('value',)
+        for value in (1, 2, 3):
+            consumed.append(value)
+            yield (value,)
+
+    result = getattr(values(source(), 'value'), method)(*args)
+    assert consumed == []
+    assert iter(result) is result
+    assert list(result) == expected

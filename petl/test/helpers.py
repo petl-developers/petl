@@ -3,9 +3,9 @@ from __future__ import absolute_import, print_function, division
 import os
 import sys
 
-import pytest
+from itertools import zip_longest
 
-from petl.compat import izip_longest
+import pytest
 
 
 def eq_(expect, actual, msg=None):
@@ -25,7 +25,7 @@ def ieq(expect, actual, cast=None):
     ie = iter(expect)
     ia = iter(actual)
     ir = 0
-    for re, ra in izip_longest(ie, ia, fillvalue=None):
+    for re, ra in zip_longest(ie, ia, fillvalue=None):
         if cast:
             ra = cast(ra)
         if re is None and ra is None:
@@ -41,9 +41,9 @@ def _ieq_row(re, ra, ir):
     assert ra is not None, "Expected row #%d is None, but result row is not None" % ir
     assert re is not None, "Expected row #%d is not None, but result row is None" % ir
     ic = 0
-    for ve, va in izip_longest(re, ra, fillvalue=None):
+    for ve, va in zip_longest(re, ra, fillvalue=None):
         if isinstance(ve, list):
-            for je, ja in izip_longest(ve, va, fillvalue=None):
+            for je, ja in zip_longest(ve, va, fillvalue=None):
                 _ieq_col(je, ja, re, ra, ir, ic)
         elif not isinstance(ve, dict):
             _ieq_col(ve, va, re, ra, ir, ic)
