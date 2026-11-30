@@ -207,7 +207,7 @@ def iterunpackdict(table, field, keys, includeoriginal, samplesize, missing):
         for row in sample:
             try:
                 keys |= set(row[fidx].keys())
-            except AttributeError:
+            except (AttributeError, IndexError):
                 pass
         it = itertools.chain(sample, it)
         keys = sorted(keys)
@@ -217,7 +217,7 @@ def iterunpackdict(table, field, keys, includeoriginal, samplesize, missing):
     # generate the data rows
     for row in it:
         outrow = list(row)
-        if not includeoriginal:
+        if not includeoriginal and fidx < len(outrow):
             del outrow[fidx]
         for key in keys:
             try:

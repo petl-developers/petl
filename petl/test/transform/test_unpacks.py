@@ -162,6 +162,19 @@ def test_unpackdict():
     ieq(expect2, table2)  # check twice
 
 
+@pytest.mark.parametrize('keys', [None, ['a']])
+def test_unpackdict_short_rows(keys):
+    # a row too short to hold the field counts as a missing value
+    table = [['foo', 'bar'],
+             [1, {'a': 'x'}],
+             [2]]
+    expect = [('foo', 'a'),
+              (1, 'x'),
+              (2, None)]
+    ieq(expect, unpackdict(table, 'bar', keys=keys))
+    ieq(expect, unpackdict(table, 'bar', keys=keys))  # check twice
+
+
 @pytest.mark.parametrize('field', [1, -1])
 @pytest.mark.parametrize('keys, expected', [
     (None, [('id', 'a', 'b'), (1, 2, 3), (2, 4, '?')]),
