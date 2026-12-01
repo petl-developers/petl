@@ -446,6 +446,14 @@ def dicts(table, *sliceargs, **kwargs):
 
     Short rows are padded with the value of the `missing` keyword argument.
 
+    Materializing this container with ``list(d)`` can traverse the input twice:
+    Python asks for its length to preallocate the list, and calculating that
+    length iterates the table. For expensive transformations or one-shot input,
+    pass the iterator to ``list()`` instead to collect the rows in one pass::
+
+        >>> list(iter(d))
+        [{'foo': 'a', 'bar': 1}, {'foo': 'b', 'bar': 2}]
+
     """
 
     return DictsView(table, *sliceargs, **kwargs)
