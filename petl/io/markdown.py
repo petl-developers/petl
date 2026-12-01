@@ -4,8 +4,8 @@ from __future__ import absolute_import, print_function, division
 
 # standard library dependencies
 import io
-from itertools import chain
-from petl.compat import text_type, next, izip_longest
+from itertools import chain, zip_longest
+from petl.compat import text_type, next
 
 
 # internal dependencies
@@ -72,7 +72,7 @@ def tomarkdown(table, source=None, encoding=None, errors='strict',
                 _write_row(f, ['---'] * len(flds), lineterminator)
                 for row in it:
                     cells = [_escape(vrepr(v)) for _, v in
-                             izip_longest(flds, row, fillvalue=None)]
+                             zip_longest(flds, row, fillvalue=None)]
                     _write_row(f, cells, lineterminator)
             f.flush()
 

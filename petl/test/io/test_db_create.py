@@ -240,3 +240,24 @@ def test_postgresql_create():
         # sqlalchemy_session.close()
     finally:
         dbapi_connection.close()
+
+
+@pytest.mark.parametrize('values, expected_type', [
+    ([True, False], 'Boolean'),
+    ([0, 1], 'Integer'),
+    ([-2**31, 2**31 - 1], 'Integer'),
+    ([-2**31], 'Integer'),
+    ([2**31], 'BigInteger'),
+    ([-2**31 - 1], 'BigInteger'),
+    ([1, 2**100], 'BigInteger'),
+    ([-2**100, 1], 'BigInteger'),
+    ([1, 1.5], 'Float'),
+    ([2**100, 1.5], 'Float'),
+    ([False, 1], 'Integer'),
+    ([False, 1.5], 'Float'),
+])
+def test_make_numeric_column(values, expected_type):
+    sqlalchemy = require_package('sqlalchemy')
+    sql_col = make_sqlalchemy_column(values + [None], 'value', constraints=True)
+    assert type(sql_col.type) is getattr(sqlalchemy, expected_type)
+    assert sql_col.nullable is True

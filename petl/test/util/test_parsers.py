@@ -65,3 +65,20 @@ def test_boolparser_non_strict():
     eq_(' Maybe ', parsebool(' Maybe '))
     assert parsebool(None) is None
     eq_(2, parsebool(2))
+
+
+def test_numparser_attempts_integer_conversion_once():
+    class FloatValue:
+        def __init__(self):
+            self.int_calls = 0
+
+        def __int__(self):
+            self.int_calls += 1
+            raise ValueError('not an integer')
+
+        def __float__(self):
+            return 1.25
+
+    value = FloatValue()
+    assert numparser()(value) == 1.25
+    assert value.int_calls == 1

@@ -12,7 +12,7 @@ utility in the `csvkit <https://github.com/onyxfish/csvkit>`_ package.
 
 import datetime
 import logging
-from petl.compat import long, text_type
+from petl.compat import text_type
 
 
 from petl.errors import ArgumentError
@@ -42,7 +42,7 @@ DIALECTS = {
 
 
 SQL_INTEGER_MAX = 2147483647
-SQL_INTEGER_MIN = -2147483647
+SQL_INTEGER_MIN = -2147483648
 NULL_COLUMN_MAX_LENGTH = 32
 
 
@@ -82,13 +82,7 @@ def make_sqlalchemy_column(col, colname, constraints=True):
         else:
             sql_column_type = sqlalchemy.Integer
 
-    elif all(isinstance(v, long) for v in col_not_none):
-        sql_column_type = sqlalchemy.BigInteger
-
-    elif all(isinstance(v, (int, long)) for v in col_not_none):
-        sql_column_type = sqlalchemy.BigInteger
-
-    elif all(isinstance(v, (int, long, float)) for v in col_not_none):
+    elif all(isinstance(v, (int, float)) for v in col_not_none):
         sql_column_type = sqlalchemy.Float
 
     elif all(isinstance(v, datetime.datetime) for v in col_not_none):
