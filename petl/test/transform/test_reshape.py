@@ -951,3 +951,13 @@ else:
     raise RuntimeError('recast accepted a missing value field')
 """
     subprocess.check_call([sys.executable, '-O', '-c', code])
+
+
+def test_recast_empty_key_cached_source_changes():
+    table = [('variable', 'value'), ('a', 10), ('b', 20)]
+    view = recast(table, key=[])
+    expected = [('a', 'b'), (10, 20)]
+    assert [row for row in view] == expected
+    table.append(('a', 30))
+    assert [row for row in view] == expected
+    assert [row for row in recast(table, key=[])] == [('a', 'b'), ([10, 30], 20)]

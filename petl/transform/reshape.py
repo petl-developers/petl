@@ -326,6 +326,19 @@ class _RecastSource(object):
             yield tuple(row)
 
 
+class _CachedRecastSource(_RecastSource):
+    """Read the source once and replay those rows, as a keyed sort does."""
+
+    def __init__(self, source):
+        _RecastSource.__init__(self, source)
+        self._rows = None
+
+    def __iter__(self):
+        if self._rows is None:
+            self._rows = list(_RecastSource.__iter__(self))
+        return iter(self._rows)
+
+
 def _prepare_recast(source, key, variablefield, valuefield, samplesize):
     """Find the output fields and prepare a lazy sort."""
 
@@ -402,8 +415,9 @@ def _prepare_recast(source, key, variablefield, valuefield, samplesize):
     if keyfields:
         sorted_source = sort(_RecastSource(source), key=keyfields)
     else:
-        # no key fields: a single output record, nothing to sort by
-        sorted_source = _RecastSource(source)
+        # no key fields: a single output record, nothing to sort by, but keep
+        # the rows cached like the sorted case
+        sorted_source = _CachedRecastSource(source)
     return (sorted_source, outhdr, keyindices, variableindices, variables,
             valueindex)
 
