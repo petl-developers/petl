@@ -399,7 +399,11 @@ def _prepare_recast(source, key, variablefield, valuefield, samplesize):
     # Keep the sample order when the sorted rows are read again.
     variables = [tuple(variables[f]) for f in variablefields]
     outhdr = tuple(keyfields) + tuple(itertools.chain.from_iterable(variables))
-    sorted_source = sort(_RecastSource(source), key=keyfields)
+    if keyfields:
+        sorted_source = sort(_RecastSource(source), key=keyfields)
+    else:
+        # no key fields: a single output record, nothing to sort by
+        sorted_source = _RecastSource(source)
     return (sorted_source, outhdr, keyindices, variableindices, variables,
             valueindex)
 
@@ -427,8 +431,13 @@ def iterrecast(source, key, variablefield, valuefield,
     if cache is not None and not cache:
         cache.append(prepared)
     it = itertools.chain(first, it)
-    getsortablekey = comparable_itemgetter(*keyindices)
-    getactualkey = operator.itemgetter(*keyindices)
+    if keyindices:
+        getsortablekey = comparable_itemgetter(*keyindices)
+        getactualkey = operator.itemgetter(*keyindices)
+    else:
+        # no key fields: group all rows into a single output record
+        getsortablekey = lambda row: None
+        getactualkey = None
 
     # process sorted data in newfields
     groups = itertools.groupby(it, key=getsortablekey)
@@ -437,11 +446,12 @@ def iterrecast(source, key, variablefield, valuefield,
         group = list(group)
         # N.B., key returned by groupby may be wrapped as SortableItem, we want
         # to output the actual key value, get it from the first row in the group
-        key_value = getactualkey(group[0])
         if len(keyindices) > 1:
-            out_row = list(key_value)
+            out_row = list(getactualkey(group[0]))
+        elif len(keyindices) == 1:
+            out_row = [getactualkey(group[0])]
         else:
-            out_row = [key_value]
+            out_row = []
         for i, field_variables in zip(variableindices, variables):
             for variable in field_variables:
                 # collect all values for the current variable
