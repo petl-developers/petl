@@ -414,6 +414,23 @@ def test_recast_lazy_partial_read(recast_cache):
 
 
 
+def test_recast_no_key_fields():
+    # no fields remain to infer as key: expect a single wide record
+    # https://github.com/petl-developers/petl/issues/821
+    table = [["variable", "value"], ["age", 12], ["name", "Ada"]]
+    actual = list(recast(table))
+    expect = [("age", "name"), (12, "Ada")]
+    assert actual == expect
+
+
+def test_recast_melted_with_empty_key():
+    table = [["age", "name"], [12, "Ada"]]
+    melted = list(melt(table, key=[]))
+    actual = list(recast(melted))
+    expect = [("age", "name"), (12, "Ada")]
+    assert actual == expect
+
+
 @pytest.mark.parametrize('combine', ['cat', 'stack', 'annex'])
 def test_recast_cache_before_data_read(recast_cache, combine):
     import petl
