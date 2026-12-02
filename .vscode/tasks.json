@@ -32,7 +32,7 @@
                 "panel": "shared",
                 "focus": true
             }
-        }
+        },
         {
             "label": "Release: changes",
             "command": "gh",
@@ -48,7 +48,7 @@
                 "--json",
                 "number,title,author",
                 "--template",
-                "{{range .}}* {{.title}}{{println}}  By :user:`{{.author.login}}, :issue:`{{.number}}`.{{println}}{{println}}{{end}}"
+                "{{range .}}* {{.title}}{{println}}  By :user:`{{.author.login}}`, :issue:`{{.number}}`.{{println}}{{println}}{{end}}"
             ],
             "icon": {
                 "id": "github-project"
