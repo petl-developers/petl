@@ -8,53 +8,126 @@ Version History
     Please don't add your changes into this document because it becomes a hotspot for merge conflicts.
     All changes will be inserted before the release, using the title of the pull request merged since the last version.
 
+..
+    Retrive the closed PRs for including in the changes.rst:
+    〉 gh pr list --state=closed --json title,author,number --template '{{range .}}* {{.title}}{{println}}  By :user:`{{.author.login}}`, :issue:`{{.number}}`.{{println}}{{println}}{{end}}' --limit 50
+
 Version 1.8.1
 ~~~~~~~~~~~~~
 
-* Accept a field index in ``unpackdict()``, including negative indexes
-  counting from the end of the header. Indexes select the requested position
-  even when field names repeat; out-of-range indexes raise ``ArgumentError``.
+* Fix pytables remote code execution via auto-unpickled HDF5 attributes
+  By :user:`juarezr`, :issue:`884`.
+
+* Fix recast TypeError when keyfields inference is empty (#821)
+  By :user:`Kulraj69`, :issue:`883`.
+
+* Document single-pass materialization of dicts
+  By :user:`eggbiscuit`, :issue:`882`.
+
+* Replace Python 2 iterator aliases with native functions
+  By :user:`KingReaper6940`, :issue:`881`.
+
+* Include the signed 32-bit minimum in SQL Integer inference
+  By :user:`KingReaper6940`, :issue:`880`.
+
+* Treat short rows as missing values in unpackdict()
+  By :user:`Kulraj69`, :issue:`879`.
+
+* Remove obsolete Python 2 long handling
+  By :user:`KingReaper6940`, :issue:`878`.
+
+* Resolve standardize field indexes against the header
+  By :user:`Kulraj69`, :issue:`877`.
+
+* Close isolated fromdb iterators before database teardown
+  By :user:`eggbiscuit`, :issue:`876`.
+
+* Add strip_nulls option to fromcsv and fromtsv
+  By :user:`yutianjiang39`, :issue:`875`.
+
+* Keep online mean finite when the weighted numerator overflows
+  By :user:`Kulraj69`, :issue:`874`.
+
+* Avoid intermediate overflow in finite online variance
+  By :user:`Kulraj69`, :issue:`873`.
+
+* Align look() columns by display width, not code point count
+  By :user:`sniwas`, :issue:`872`.
+
+* Allow field indexes in unpackdict
   By :user:`SanketCSakhare`, :issue:`869`.
-  
-* Pad missing values in short rows when ``mergesort()`` selects a subset of the source fields.
+
+* Preserve VBA projects when updating Excel sheets with toxlsx
+  By :user:`yutianjiang39`, :issue:`868`.
+
+* Preserve offending values in validation reports for column zero and empty field names
+  By :user:`yutianjiang39`, :issue:`867`.
+
+* Yield complete unflatten rows before reading more input
+  By :user:`yutianjiang39`, :issue:`866`.
+
+* Avoid duplicate default seeds for tables created in the same clock tick
+  By :user:`yutianjiang39`, :issue:`865`.
+
+* Preserve all columns when transposing a one-shot iterator
+  By :user:`yutianjiang39`, :issue:`864`.
+
+* Link the ETL with Python tutorial from the documentation index
+  By :user:`yutianjiang39`, :issue:`863`.
+
+* fix: pad short rows when mergesort selects output columns
   By :user:`Aschenbath`, :issue:`862`.
 
-* Use the same mixed-type ordering as ``sort()`` when ``mergesort()`` has no explicit key.
+* fix: use consistent mixed-type ordering in unkeyed mergesort
   By :user:`Aschenbath`, :issue:`861`.
 
-* Cache one-shot dictionary iterators, including ``map`` and list iterators, in ``fromdicts()``.
-  Rows containing unpicklable values are retained in memory; other rows use the file cache.
-  By :user:`Aschenbath`.
+* fix: retain dictionary rows supplied by one-shot iterators
+  By :user:`Aschenbath`, :issue:`860`.
 
-* Prevent interleaved reads of cached tables from adding duplicate rows to the cache.
+* fix: avoid duplicate cached rows during interleaved reads
   By :user:`Aschenbath`, :issue:`859`.
 
-* Retain one-shot header iterators in ``cat()``, ``mergesort()`` and ``extendheader()`` across repeated reads.
+* fix: retain iterator headers in concatenated and merged views
   By :user:`Aschenbath`, :issue:`858`.
 
-* Accept a single positional field name in ``pushheader()``.
+* fix: accept one positional field name in pushheader
   By :user:`Aschenbath`, :issue:`857`.
 
-* Preserve UTC offsets parsed with ``%z`` in ``timeparser()``.
+* fix: preserve UTC offsets when parsing time values
   By :user:`Aschenbath`, :issue:`856`.
 
-* Resolve negative ``convert()`` field indexes against the header and reject indexes outside its bounds.
+* fix: resolve conversion indexes against the table header
   By :user:`Aschenbath`, :issue:`855`.
 
-* Keep numeric header labels aligned with their data columns in ``sortheader()``.
+* fix: keep numeric header values aligned when sorting columns
   By :user:`Aschenbath`, :issue:`854`.
 
-* Resolve negative field indexes in ``clampvalues()`` against the header,
-  so surplus values in longer rows do not change the selected field.
-  By :user:`Kulraj69`, :issue:`843`.
-  
-* Retain an explicitly supplied empty or zero-valued count field name in ``distinct()``.
-  ``count=False`` now creates a field named ``False``; use ``count=None`` to omit counts.
+* fix: retain explicitly supplied distinct count field names
   By :user:`Aschenbath`, :issue:`853`.
 
-* Preserve every left row in ``antijoin()`` when the right table is empty,
-  including an initial group whose key is ``None``.
-  By :user:`peterolkhov`, :issue:`810`.
+* fix: reuse the input header when rowgroupmap omits it
+  By :user:`Aschenbath`, :issue:`851`.
+
+* fix: resolve cut and filldown indexes against the header
+  By :user:`Aschenbath`, :issue:`850`.
+
+* fix: retain added field definitions across repeated traversals
+  By :user:`Aschenbath`, :issue:`849`.
+
+* fix: preserve null entries in inferred Avro array fields
+  By :user:`Aschenbath`, :issue:`848`.
+
+* fix: preserve microseconds in inferred Avro temporal fields
+  By :user:`Aschenbath`, :issue:`847`.
+
+* Write the teetext epilogue for empty input
+  By :user:`yutianjiang39`, :issue:`845`.
+
+* Honor record reader schema field order in fromavro
+  By :user:`yutianjiang39`, :issue:`844`.
+
+* Resolve negative clamp field indexes against the header
+  By :user:`Kulraj69`, :issue:`843`.
 
 Version 1.8.0
 ~~~~~~~~~~~~~
