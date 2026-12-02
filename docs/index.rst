@@ -21,16 +21,22 @@ Resources
   - PyPI: http://pypi.python.org/pypi/petl
   - Conda Forge:https://anaconda.org/conda-forge/petl
 
-.. note::
+Compatibility Notes
+--------------------
 
-   - Version 2.0 will be a major milestone for :mod:`petl`.
-   - This version will introduce some changes that could affect current behaviour.
-   - We will try to keep compatibility to the maximum possible, except 
-     when the current behavior is inconsistent or have shortcomings.
-   - The minimum supported version is Python 3.6.
-   - Version 1.8.x drops support for Python 2.7.
-   - Bugfixes for users who still need Python 2.7 continue on the ``1.7.x``
-     maintenance branch.
+Version 2.0
+~~~~~~~~~~~~~
+
+- This version will be a major milestone for :mod:`petl`.
+- This version will introduce some changes that could affect current behaviour.
+- We will try to keep compatibility to the maximum possible, except when the current behavior is inconsistent or have shortcomings.
+- The minimum supported version is Python 3.6.
+
+Version 1.8.x
+~~~~~~~~~~~~~~
+
+- This version drops support for Python 2.7.
+- Bugfixes for users who still need Python 2.7 continue on the ``1.7.x`` maintenance branch.
 
 Getting Help
 -------------
@@ -56,18 +62,70 @@ Contents
 For an alphabetic list of all functions in the package,
 see the :ref:`genindex`.
 
+Installation
+~~~~~~~~~~~~~
+
 .. toctree::
-   :maxdepth: 2
+   :maxdepth: 3
 
    install
+
+Introduction
+~~~~~~~~~~~~~
+
+.. toctree::
+   :maxdepth: 3
+
    intro
+
+Usage - reading/writing tables
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. toctree::
+   :maxdepth: 3
+
    io
+
+Usage - transforming rows and columns
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. toctree::
+   :maxdepth: 3
+
    transform
+   
+Utility functions
+~~~~~~~~~~~~~~~~~~
+
+.. toctree::
+   :maxdepth: 3
+
    util
+
+Configuration
+~~~~~~~~~~~~~~
+
+.. toctree::
+   :maxdepth: 3
+
    config
+
+Contributing
+-------------
+
+.. toctree::
+   :maxdepth: 3
+
    contributing
    acknowledgments
    related_work
+
+Version History
+----------------
+
+.. toctree::
+   :maxdepth: 1
+
    changes
 
 Indices and tables
