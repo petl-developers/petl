@@ -3,7 +3,7 @@ from collections import OrderedDict
 from petl.compat import next, string_types, text_type
 
 
-import petl.config as config
+from petl import config
 from petl.errors import ArgumentError
 from petl.util.base import Table, expr, rowgroupby, Record, iterpeek
 from petl.transform.sorts import sort

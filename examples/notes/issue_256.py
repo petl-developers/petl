@@ -6,7 +6,7 @@
 
 # <codecell>
 
-import petl.interactive as etl
+from petl import interactive
 
 # <codecell>
 

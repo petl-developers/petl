@@ -9,7 +9,7 @@ import operator
 from petl.compat import pickle, next, text_type
 
 
-import petl.config as config
+from petl import config
 from petl.comparison import comparable_itemgetter
 from petl.util.base import Table, asindices
 

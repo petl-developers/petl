@@ -1,7 +1,7 @@
 import pytest
 
 from petl.test.helpers import ieq, eq_
-import petl.config as config
+from petl import config
 
 
 

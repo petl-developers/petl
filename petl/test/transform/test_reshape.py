@@ -338,7 +338,7 @@ def test_recast_headerless():
 @pytest.fixture(params=[None, 2])
 def recast_cache(request, monkeypatch, tmpdir):
     import petl.config
-    import petl.transform.sorts as sorts
+    from petl.transform import sorts
 
     monkeypatch.setattr(petl.config, 'sort_buffersize', request.param)
     calls = []

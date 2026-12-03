@@ -3,7 +3,7 @@ import sqlite3
 import pytest
 
 import petl as etl
-import petl.io.db as db
+from petl.io import db
 
 
 class TrackedCursor(sqlite3.Cursor):

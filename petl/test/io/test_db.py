@@ -5,7 +5,7 @@ from tempfile import NamedTemporaryFile
 from petl.compat import next
 
 
-import petl.io.db as db
+from petl.io import db
 from petl.test.helpers import ieq, eq_
 from petl.io.db import fromdb, todb, appenddb
 from petl.io.db_create import drop_table
