@@ -41,8 +41,8 @@ def test_drop_table_if_exists_sql():
     drop_table(dbo, 'test_create', commit=False)
     drop_table(dbo, 'test_create', commit=False, if_exists=True)
 
-    eq_([u'DROP TABLE "test_create"',
-         u'DROP TABLE IF EXISTS "test_create"'],
+    eq_(['DROP TABLE "test_create"',
+         'DROP TABLE IF EXISTS "test_create"'],
         dbo.sql)
 
 

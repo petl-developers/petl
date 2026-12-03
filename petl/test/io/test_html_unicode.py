@@ -9,11 +9,11 @@ from petl.io.html import tohtml
 def test_tohtml():
 
     # exercise function
-    tbl = ((u'name', u'id'),
-           (u'Արամ Խաչատրյան', 1),
-           (u'Johann Strauß', 2),
-           (u'Вагиф Сәмәдоғлу', 3),
-           (u'章子怡', 4))
+    tbl = (('name', 'id'),
+           ('Արամ Խաչատրյան', 1),
+           ('Johann Strauß', 2),
+           ('Вагиф Сәмәдоғлу', 3),
+           ('章子怡', 4))
     fn = NamedTemporaryFile().name
     tohtml(tbl, fn, encoding='utf-8', lineterminator='\n')
 

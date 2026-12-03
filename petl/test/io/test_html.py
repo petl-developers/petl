@@ -136,7 +136,7 @@ def test_tohtml_headerless():
 
 
 @pytest.mark.parametrize('writer', ['tohtml', 'teehtml'])
-@pytest.mark.parametrize('header', [12345, None, 12.345, u'caf\u00e9'])
+@pytest.mark.parametrize('header', [12345, None, 12.345, 'caf\u00e9'])
 @pytest.mark.parametrize('index_header', [False, True])
 def test_html_truncates_non_string_headers(tmpdir, writer, header, index_header):
     from petl import tohtml, teehtml

@@ -207,8 +207,8 @@ def parsecounter(table, field, parsers=(('int', int), ('float', float))):
         >>> import petl as etl
         >>> table = [['foo', 'bar', 'baz'],
         ...          ['A', 'aaa', 2],
-        ...          ['B', u'2', '3.4'],
-        ...          [u'B', u'3', u'7.8', True],
+        ...          ['B', '2', '3.4'],
+        ...          ['B', '3', '7.8', True],
         ...          ['D', '3.7', 9.0],
         ...          ['E', 42]]
         >>> counter, errors = etl.parsecounter(table, 'bar')
@@ -256,8 +256,8 @@ def parsecounts(table, field, parsers=(('int', int), ('float', float))):
         >>> import petl as etl
         >>> table = [['foo', 'bar', 'baz'],
         ...          ['A', 'aaa', 2],
-        ...          ['B', u'2', '3.4'],
-        ...          [u'B', u'3', u'7.8', True],
+        ...          ['B', '2', '3.4'],
+        ...          ['B', '3', '7.8', True],
         ...          ['D', '3.7', 9.0],
         ...          ['E', 42]]
         >>> etl.parsecounts(table, 'bar')
@@ -302,9 +302,9 @@ def typecounter(table, field):
         >>> import petl as etl
         >>> table = [['foo', 'bar', 'baz'],
         ...          ['A', 1, 2],
-        ...          ['B', u'2', '3.4'],
-        ...          [u'B', u'3', u'7.8', True],
-        ...          ['D', u'xyz', 9.0],
+        ...          ['B', '2', '3.4'],
+        ...          ['B', '3', '7.8', True],
+        ...          ['D', 'xyz', 9.0],
         ...          ['E', 42]]
         >>> etl.typecounter(table, 'foo')
         Counter({'str': 5})
@@ -339,7 +339,7 @@ def typecounts(table, field):
         ...          [b'A', 1, 2],
         ...          [b'B', '2', b'3.4'],
         ...          ['B', '3', '7.8', True],
-        ...          ['D', u'xyz', 9.0],
+        ...          ['D', 'xyz', 9.0],
         ...          ['E', 42]]
         >>> etl.typecounts(table, 'foo')
         +---------+-------+-----------+
@@ -430,8 +430,8 @@ def stringpatterns(table, field):
         ...          ['Mr. Foo', '123-1254'],
         ...          ['Mrs. Bar', '234-1123'],
         ...          ['Mr. Spo', '123-1254'],
-        ...          [u'Mr. Baz', u'321 1434'],
-        ...          [u'Mrs. Baz', u'321 1434'],
+        ...          ['Mr. Baz', '321 1434'],
+        ...          ['Mrs. Baz', '321 1434'],
         ...          ['Mr. Quux', '123-1254-XX']]
         >>> etl.stringpatterns(table, 'foo')
         +------------+-------+---------------------+
@@ -477,7 +477,7 @@ def rowlengths(table):
         >>> table = [['foo', 'bar', 'baz'],
         ...          ['A', 1, 2],
         ...          ['B', '2', '3.4'],
-        ...          [u'B', u'3', u'7.8', True],
+        ...          ['B', '3', '7.8', True],
         ...          ['D', 'xyz', 9.0],
         ...          ['E', None],
         ...          ['F', 9]]

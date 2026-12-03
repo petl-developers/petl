@@ -20,12 +20,12 @@ def test_fromtext():
     f.close()
 
     actual = fromtext(fn, encoding='utf-8')
-    expect = ((u'lines',),
-              (u'name,id',),
-              (u'Արամ Խաչատրյան,1',),
-              (u'Johann Strauß,2',),
-              (u'Вагиф Сәмәдоғлу,3',),
-              (u'章子怡,4',),
+    expect = (('lines',),
+              ('name,id',),
+              ('Արամ Խաչատրյան,1',),
+              ('Johann Strauß,2',),
+              ('Вагиф Сәмәдоғлу,3',),
+              ('章子怡,4',),
               )
     ieq(expect, actual)
     ieq(expect, actual)  # verify can iterate twice
@@ -34,11 +34,11 @@ def test_fromtext():
 def test_totext():
 
     # exercise function
-    tbl = ((u'name', u'id'),
-           (u'Արամ Խաչատրյան', 1),
-           (u'Johann Strauß', 2),
-           (u'Вагиф Сәмәдоғлу', 3),
-           (u'章子怡', 4),
+    tbl = (('name', 'id'),
+           ('Արամ Խաչատրյան', 1),
+           ('Johann Strauß', 2),
+           ('Вагиф Сәмәдоғлу', 3),
+           ('章子怡', 4),
            )
     prologue = (
         u"{| class='wikitable'\n"

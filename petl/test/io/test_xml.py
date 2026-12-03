@@ -615,7 +615,7 @@ def test_toxml22():
 
 @pytest.mark.parametrize('style', ['tag', 'name', 'attribute'])
 @pytest.mark.parametrize('value', [
-    u'R&D <review> "quoted" &amp;', u'caf\u00e9',
+    'R&D <review> "quoted" &amp;', 'caf\u00e9',
     'first\r\nsecond\tthird', '', 42, False, None,
 ])
 def test_toxml_escapes_values(tmpdir, style, value):
@@ -636,7 +636,7 @@ def test_toxml_escapes_values(tmpdir, style, value):
     assert (actual or '') == text_type(value)
 
 
-@pytest.mark.parametrize('header', [u'R&D <review> "quoted"', 'line\rbreak'])
+@pytest.mark.parametrize('header', ['R&D <review> "quoted"', 'line\rbreak'])
 def test_toxml_escapes_header(tmpdir, header):
     from xml.etree import ElementTree
 
@@ -760,12 +760,12 @@ def test_toxml_index_only_rows(escape):
 
 @pytest.mark.parametrize('style', ['tag', 'name', 'attribute'])
 @pytest.mark.parametrize('value', ['<b>markup</b>', '&amp;',
-                                    'a\r\nb\tc', u'caf\u00e9'])
+                                    'a\r\nb\tc', 'caf\u00e9'])
 def test_toxml_keeps_raw_default(style, value):
     from petl.io.sources import MemorySource
 
     table = [('label',), (value,)]
-    if sys.version_info[0] < 3 and value == u'caf\u00e9':
+    if sys.version_info[0] < 3 and value == 'caf\u00e9':
         # Python 2's byte templates cannot format non-ASCII Unicode.
         for kwargs in ({}, {'escape': False}):
             with pytest.raises(UnicodeEncodeError):
@@ -853,7 +853,7 @@ def test_toxml_rejects_forbidden_characters_in_values(codepoint, style):
     from petl.io.sources import MemorySource
 
     with pytest.raises(ValueError) as excinfo:
-        toxml([('label',), (u'before' + (u'%c' % codepoint) + u'after',)],
+        toxml([('label',), ('before' + ('%c' % codepoint) + 'after',)],
               MemorySource(), style=style, escape=True)
     assert str(excinfo.value) == (
         'XML 1.0 cannot represent character U+%04X' % codepoint)
@@ -864,14 +864,14 @@ def test_toxml_rejects_forbidden_characters_in_header(codepoint):
     from petl.io.sources import MemorySource
 
     with pytest.raises(ValueError) as excinfo:
-        toxml([(u'before' + (u'%c' % codepoint) + u'after',)],
+        toxml([('before' + ('%c' % codepoint) + 'after',)],
               MemorySource(), escape=True)
     assert 'U+%04X' % codepoint in str(excinfo.value)
 
 
 @pytest.mark.parametrize('style', ['tag', 'name', 'attribute'])
-@pytest.mark.parametrize('value', [u'\t\n\r', u'\x7f\x85',
-                                   u'\ud7ff\ue000\ufffd', u'\U0001f600'])
+@pytest.mark.parametrize('value', ['\t\n\r', '\x7f\x85',
+                                   '\ud7ff\ue000\ufffd', '\U0001f600'])
 def test_toxml_keeps_representable_characters(style, value):
     from xml.etree import ElementTree
     from petl.io.sources import MemorySource

@@ -9,10 +9,10 @@ from petl.util.misc import typeset, diffvalues, diffheaders, substringbefore, \
 def test_typeset():
 
     table = (('foo', 'bar', 'baz'),
-             (b'A', 1, u'2'),
-             (b'B', '2', u'3.4'),
-             (b'B', '3', u'7.8', True),
-             (u'D', u'xyz', 9.0),
+             (b'A', 1, '2'),
+             (b'B', '2', '3.4'),
+             (b'B', '3', '7.8', True),
+             ('D', 'xyz', 9.0),
              (b'E', 42))
 
     actual = typeset(table, 'foo')

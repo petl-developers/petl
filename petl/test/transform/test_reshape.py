@@ -183,7 +183,7 @@ def test_recast_1():
 @pytest.mark.parametrize('first, second, expected_header', [
     (2024, 'forecast', ('id', 2024, 'forecast')),
     (None, 2024, ('id', None, 2024)),
-    (b'actual', u'forecast', ('id', b'actual', u'forecast')),
+    (b'actual', 'forecast', ('id', b'actual', 'forecast')),
     ('actual', 'forecast', ('id', 'actual', 'forecast')),
     (2024, 2025, ('id', 2024, 2025)),
 ])

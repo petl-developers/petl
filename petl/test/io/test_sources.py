@@ -229,8 +229,8 @@ def test_stdoutsource_none(capfd):
 def test_stdoutsource_unicode():
 
     tbl = [('foo', 'bar'),
-           (u'Արամ Խաչատրյան', 1),
-           (u'Johann Strauß', 2)]
+           ('Արամ Խաչատրյան', 1),
+           ('Johann Strauß', 2)]
     etl.tocsv(tbl, StdoutSource(), encoding='utf-8')
     etl.tohtml(tbl, StdoutSource(), encoding='utf-8')
     etl.topickle(tbl, StdoutSource())
