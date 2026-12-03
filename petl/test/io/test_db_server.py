@@ -1,5 +1,4 @@
 import logging
-import pytest
 
 import petl as etl
 from petl.test.helpers import ieq

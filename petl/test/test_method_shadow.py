@@ -16,7 +16,6 @@ from collections import OrderedDict
 from tempfile import NamedTemporaryFile
 
 
-import pytest
 
 
 import petl as etl

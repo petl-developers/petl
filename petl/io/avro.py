@@ -4,7 +4,7 @@ from datetime import datetime, date, time
 from decimal import Decimal
 from itertools import zip_longest
 
-from petl.compat import text_type, string_types
+from petl.compat import string_types
 from petl.io.sources import read_source_from_arg, write_source_from_arg
 from petl.transform.headers import skip, setheader
 from petl.util.base import Table, dicts, fieldnames, iterpeek, wrap

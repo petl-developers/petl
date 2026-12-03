@@ -1,5 +1,4 @@
 from tempfile import NamedTemporaryFile
-import csv
 
 
 import petl as etl
