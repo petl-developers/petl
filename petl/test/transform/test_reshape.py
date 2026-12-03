@@ -385,7 +385,7 @@ def test_recast_lazy_partial_read(recast_cache):
     reads = []
     table = [('id', 'variable', 'value'), (2, 'a', 20), (1, 'a', 10)]
 
-    class Source(object):
+    class Source:
         def __iter__(self):
             reads.append(True)
             return iter(table)
@@ -511,7 +511,7 @@ def test_recast_row_edits_after_partial_read(recast_cache):
 
 
 def test_recast_source_reuses_row(recast_cache):
-    class Source(object):
+    class Source:
         def __iter__(self):
             yield ['id', 'variable', 'value']
             row = [None, 'a', None]
@@ -553,7 +553,7 @@ def test_recast_cache_cleanup(recast_cache):
 def test_recast_sort_error(recast_cache):
     calls, directory, _ = recast_cache
 
-    class Source(object):
+    class Source:
         fail = True
         rows = [('id', 'variable', 'value'), (3, 'a', 30), (1, 'a', 10),
                 (2, 'a', 20), (4, 'a', 40)]

@@ -196,7 +196,7 @@ def test_movefield_index():
 # fromavro/frombcolz need optional dependencies for a full round trip, so
 # feed the readers directly instead of installing fastavro and bcolz here.
 
-class _FakeCtable(object):
+class _FakeCtable:
 
     names = ('foo', 'bar')
 

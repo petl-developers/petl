@@ -417,7 +417,7 @@ def _escape_xml_text(value, entities):
     return _xml_escape(value, entities)
 
 
-class _XmlTemplate(object):
+class _XmlTemplate:
     """Escape formatted fields without changing the writer's row semantics."""
 
     def __init__(self, template, entities):

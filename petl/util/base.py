@@ -14,7 +14,7 @@ from petl.errors import FieldSelectionError
 from petl.comparison import comparable_itemgetter
 
 
-class IterContainer(object):
+class IterContainer:
 
     def __contains__(self, item):
         for o in self:
@@ -748,7 +748,7 @@ def expr(expression_text, trusted=True):
     return _expr_impl(strexpr)
 
 
-class PetlAstEval(object):
+class PetlAstEval:
     def __init__(self, expression_text):
         from asteval import Interpreter
 

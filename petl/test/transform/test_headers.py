@@ -68,7 +68,7 @@ def test_setheader_callable_method():
 
 def test_setheader_callable_iterable():
 
-    class CallableHeader(object):
+    class CallableHeader:
 
         def __iter__(self):
             return iter(('new_foo', 'new_bar'))

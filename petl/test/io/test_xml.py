@@ -664,7 +664,7 @@ def test_toxml_keeps_custom_markup(tmpdir):
 def test_toxml_ignores_extra_values(tmpdir):
     from xml.etree import ElementTree
 
-    class Unformattable(object):
+    class Unformattable:
         def __str__(self):
             raise AssertionError('unused value must not be formatted')
 
@@ -676,7 +676,7 @@ def test_toxml_ignores_extra_values(tmpdir):
 def test_toxml_preserves_value_formatting(tmpdir):
     from xml.etree import ElementTree
 
-    class Formatted(object):
+    class Formatted:
         def __str__(self):
             return 'different representation'
 
@@ -713,7 +713,7 @@ def test_toxml_indexed_mapping_rows(style, escape):
 def test_toxml_does_not_format_shadowed_fields(style, escape):
     from petl.io.sources import MemorySource
 
-    class Unformattable(object):
+    class Unformattable:
         def __format__(self, spec):
             raise AssertionError('shadowed field must not be formatted')
 
@@ -727,7 +727,7 @@ def test_toxml_formats_duplicate_fields_per_occurrence():
     from xml.etree import ElementTree
     from petl.io.sources import MemorySource
 
-    class Formatted(object):
+    class Formatted:
         calls = 0
 
         def __format__(self, spec):
@@ -746,7 +746,7 @@ def test_toxml_formats_duplicate_fields_per_occurrence():
 def test_toxml_index_only_rows(escape):
     from petl.io.sources import MemorySource
 
-    class Indexed(object):
+    class Indexed:
         def __iter__(self):
             raise AssertionError('row must be read by index')
 
@@ -794,7 +794,7 @@ def test_toxml_propagates_formatter_error(escape):
 
     error = ValueError('invalid value')
 
-    class Unformattable(object):
+    class Unformattable:
         def __format__(self, spec):
             raise error
 
@@ -924,7 +924,7 @@ def test_toxml_validates_formatted_output_only():
     from xml.etree import ElementTree
     from petl.io.sources import MemorySource
 
-    class Formatted(object):
+    class Formatted:
         def __str__(self):
             return 'unused\x0btext'
 
@@ -939,7 +939,7 @@ def test_toxml_validates_formatted_output_only():
 def test_toxml_rejects_forbidden_formatted_output():
     from petl.io.sources import MemorySource
 
-    class Formatted(object):
+    class Formatted:
         def __format__(self, spec):
             return 'bad\x0btext'
 

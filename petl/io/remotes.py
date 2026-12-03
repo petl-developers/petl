@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 # region RemoteSource
 
 
-class RemoteSource(object):
+class RemoteSource:
     """Read or write directly from files in remote filesystems.
 
     This source handles many filesystems that are selected based on the
@@ -138,7 +138,7 @@ _try_register_filesystems()
 # region SMBSource
 
 
-class SMBSource(object):
+class SMBSource:
     """Downloads or uploads to Windows and Samba network drives. E.g.::
 
         >>> def example_smb():

@@ -313,7 +313,7 @@ class RecastView(Table):
                           self.missing, self._cache)
 
 
-class _RecastSource(object):
+class _RecastSource:
 
     def __init__(self, source):
         self.source = source

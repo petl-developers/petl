@@ -17,7 +17,7 @@ from petl.io.db_create import drop_table
 # MySQL and Postgres.
 
 
-class LoggingConnection(object):
+class LoggingConnection:
 
     def __init__(self):
         self.sql = []

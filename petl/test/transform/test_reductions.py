@@ -879,7 +879,7 @@ def test_groupselectextreme_presorted_boundaries(select, rows):
     ieq(expected, select([header] + rows, 'group', 'value', presorted=True))
 
 
-class _OrderingTie(object):
+class _OrderingTie:
 
     def __lt__(self, other):
         raise TypeError('ordering is not defined')

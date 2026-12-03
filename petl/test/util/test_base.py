@@ -28,7 +28,7 @@ def test_fieldnames():
     expect = ('foo', 'bar')
     eq_(expect, actual)
 
-    class CustomField(object):
+    class CustomField:
 
         def __init__(self, key, description):
             self.key = key

@@ -379,7 +379,7 @@ class SortView(Table):
                 yield tuple(row)
 
 
-class _NamedTempFileDeleteOnGC(object):
+class _NamedTempFileDeleteOnGC:
 
     def __init__(self, name):
         self.name = name

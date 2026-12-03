@@ -84,7 +84,7 @@ def look(table, limit=0, vrepr=None, index_header=None, style=None,
 Table.look = look
 
 
-class Look(object):
+class Look:
 
     def __init__(self, table, limit, vrepr, index_header, style, truncate,
                  width):
@@ -517,7 +517,7 @@ def see(table, limit=0, vrepr=None, index_header=None):
     return See(table, limit=limit, vrepr=vrepr, index_header=index_header)
 
 
-class See(object):
+class See:
 
     def __init__(self, table, limit, vrepr, index_header):
         self.table = table

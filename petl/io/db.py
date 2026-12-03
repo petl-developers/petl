@@ -332,7 +332,7 @@ def todb(table, dbo, tablename, schema=None, commit=True,
 
             >>> import cx_Oracle
             >>> connection = cx_Oracle.Connection(...)
-            >>> class CursorProxy(object):
+            >>> class CursorProxy:
             ...     def __init__(self, cursor):
             ...         self._cursor = cursor
             ...     def executemany(self, statement, parameters, **kwargs):

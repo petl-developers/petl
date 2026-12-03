@@ -204,7 +204,7 @@ def _search_tree(tree, start, stop, include_stop):
     return results
 
 
-class IntervalTreeLookup(object):
+class IntervalTreeLookup:
     
     def __init__(self, tree, include_stop=False):
         self.tree = tree
@@ -265,7 +265,7 @@ def intervallookupone(table, start='start', stop='stop', value=None,
 Table.intervallookupone = intervallookupone
 
 
-class IntervalTreeLookupOne(object):
+class IntervalTreeLookupOne:
     
     def __init__(self, tree, strict=True, include_stop=False):
         self.tree = tree

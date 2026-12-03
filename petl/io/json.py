@@ -215,7 +215,7 @@ def fromdicts(dicts, header=None, sample=1000, missing=None):
     return view(dicts, header=header, sample=sample, missing=missing)
 
 
-class _DictsAttr(object):
+class _DictsAttr:
     """Reads as the input data, calls as the inherited Table.dicts() method.
 
     Only exists to keep `.dicts` working both ways in the v1.x series; v2 can
