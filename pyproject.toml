@@ -150,7 +150,7 @@ indent-width = 4
 
 [tool.ruff.lint]
 # ? Source code isn't formatted with Ruff yet.
-ignore = ["E201", "E202", "E203", "E501", "W291"]
+ignore = ["I001", "E201", "E202", "E203", "E501", "W291", "UP030", "UP031", "UP032", "SIM115"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "pep257"  # "numpy", "google" or "pep257" depending on your Sphinx setup
