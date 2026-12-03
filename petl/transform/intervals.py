@@ -60,7 +60,7 @@ def facettupletrees(table, key, start='start', stop='stop', value=None):
     assert len(keyindices) > 0, 'invalid key'
     getkey = itemgetter(*keyindices)
 
-    trees = dict()
+    trees = {}
     for row in it:
         k = getkey(row)
         if k not in trees:
@@ -96,7 +96,7 @@ def facetrecordtrees(table, key, start='start', stop='stop'):
     getstart = attrgetter(start)
     getstop = attrgetter(stop)
     getkey = attrgetter(key)
-    trees = dict()
+    trees = {}
     for rec in records(table):
         k = getkey(rec)
         if k not in trees:
@@ -351,7 +351,7 @@ def facetintervallookup(table, key, start='start', stop='stop',
     """
 
     trees = facettupletrees(table, key, start=start, stop=stop, value=value)
-    out = dict()
+    out = {}
     for k in trees:
         out[k] = IntervalTreeLookup(trees[k], include_stop=include_stop)
     return out
@@ -373,7 +373,7 @@ def facetintervallookupone(table, key, start='start', stop='stop',
     """
     
     trees = facettupletrees(table, key, start=start, stop=stop, value=value)
-    out = dict()
+    out = {}
     for k in trees:
         out[k] = IntervalTreeLookupOne(trees[k], include_stop=include_stop,
                                        strict=strict)
@@ -391,7 +391,7 @@ def facetintervalrecordlookup(table, key, start='start', stop='stop',
     """
 
     trees = facetrecordtrees(table, key, start=start, stop=stop)
-    out = dict()
+    out = {}
     for k in trees:
         out[k] = IntervalTreeLookup(trees[k], include_stop=include_stop)
     return out
@@ -409,7 +409,7 @@ def facetintervalrecordlookupone(table, key, start, stop, include_stop=False,
     """
     
     trees = facetrecordtrees(table, key, start=start, stop=stop)
-    out = dict()
+    out = {}
     for k in trees:
         out[k] = IntervalTreeLookupOne(trees[k], include_stop=include_stop,
                                        strict=strict)
@@ -793,7 +793,7 @@ def iterintervaljoin(left, right, lstart, lstop, rstart, rstop, lkey,
         # build interval lookup for right table
         lookup = facetintervallookup(right, key=rkey, start=rstart,
                                      stop=rstop, include_stop=include_stop)
-        search = dict()
+        search = {}
         for f in lookup:
             search[f] = lookup[f].search
         # getter for facet key values in left table

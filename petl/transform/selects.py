@@ -507,7 +507,7 @@ def facet(table, key):
 
     """
 
-    fct = dict()
+    fct = {}
     for v in set(values(table, key)):
         fct[v] = selecteq(table, key, v)
     return fct

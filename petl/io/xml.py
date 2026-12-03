@@ -206,8 +206,8 @@ class XmlView(Table):
                 yield flds
 
                 # setup value getters
-                vmatches = dict()
-                vgetters = dict()
+                vmatches = {}
+                vgetters = {}
                 for f in flds:
                     vmatch = self.vdict[f]
                     if isinstance(vmatch, string_types):

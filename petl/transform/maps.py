@@ -97,7 +97,7 @@ def iterfieldmap(source, mappings, failonerror, errorvalue, trusted):
     outhdr = mappings.keys()
     yield tuple(outhdr)
 
-    mapfuns = dict()
+    mapfuns = {}
     for outfld, m in mappings.items():
         if m in hdr:
             mapfuns[outfld] = operator.itemgetter(m)

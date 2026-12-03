@@ -301,7 +301,7 @@ class RecastView(Table):
         self.valuefield = valuefield
         self.samplesize = samplesize
         if reducers is None:
-            self.reducers = dict()
+            self.reducers = {}
         else:
             self.reducers = reducers
         self.missing = missing

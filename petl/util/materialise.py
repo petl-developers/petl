@@ -149,7 +149,7 @@ def facetcolumns(table, key, missing=None):
 
     """
 
-    fct = dict()
+    fct = {}
     it = iter(table)
     try:
         hdr = next(it)
@@ -163,7 +163,7 @@ def facetcolumns(table, key, missing=None):
     for row in it:
         kv = getkey(row)
         if kv not in fct:
-            cols = dict()
+            cols = {}
             for f in flds:
                 cols[f] = list()
             fct[kv] = cols

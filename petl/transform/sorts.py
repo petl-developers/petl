@@ -199,7 +199,7 @@ def _shortlistmergesorted(key=None, reverse=False, *iterables):
     if key is not None:
         opkwargs = {'key': key}
     else:
-        opkwargs = dict()
+        opkwargs = {}
     # populate initial shortlist
     # (remember some iterables might be empty)
     iterators = list()

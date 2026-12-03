@@ -63,7 +63,7 @@ class RenameView(Table):
     def __init__(self, table, *args, **kwargs):
         self.source = table
         if len(args) == 0:
-            self.spec = dict()
+            self.spec = {}
         elif len(args) == 1:
             self.spec = args[0]
         elif len(args) == 2:

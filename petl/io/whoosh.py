@@ -410,7 +410,7 @@ def itersearchindex(index_or_dirname, query, limit, pagenum, pagelen, indexname,
     import whoosh.qparser
 
     if not search_kwargs:
-        search_kwargs = dict()
+        search_kwargs = {}
 
     if isinstance(index_or_dirname, string_types):
         dirname = index_or_dirname
