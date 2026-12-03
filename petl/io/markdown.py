@@ -1,7 +1,7 @@
 # standard library dependencies
 import io
 from itertools import chain, zip_longest
-from petl.compat import text_type, next
+from petl.compat import text_type
 
 
 # internal dependencies

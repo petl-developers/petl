@@ -7,9 +7,9 @@ import operator
 from collections import Counter, namedtuple, OrderedDict
 from itertools import compress, combinations_with_replacement, zip_longest, \
     filterfalse
-from petl.compat import reduce, next, string_types, text_type
+from functools import reduce
 
-
+from petl.compat import string_types, text_type
 from petl.errors import FieldSelectionError
 from petl.comparison import comparable_itemgetter
 

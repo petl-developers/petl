@@ -1,4 +1,4 @@
-from petl.compat import next, integer_types, string_types, text_type
+from petl.compat import integer_types, string_types, text_type
 
 
 from petl import config

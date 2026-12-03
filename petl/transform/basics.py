@@ -3,7 +3,7 @@ from itertools import islice, chain
 from collections import deque
 from collections.abc import Iterator
 from itertools import count, zip_longest
-from petl.compat import next, string_types, text_type
+from petl.compat import string_types, text_type
 
 
 # internal dependencies

@@ -1,6 +1,6 @@
 import operator
 
-from petl.compat import next, text_type
+from petl.compat import text_type
 from petl.transform.basics import stack
 from petl.transform.joins import keys_from_args, _nonkey_indices
 from petl.util.base import Table, asindices, iterpeek, rowgetter

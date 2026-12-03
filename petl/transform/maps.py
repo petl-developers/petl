@@ -1,6 +1,6 @@
 import operator
 from collections import OrderedDict
-from petl.compat import next, string_types, text_type
+from petl.compat import string_types, text_type
 
 
 from petl import config

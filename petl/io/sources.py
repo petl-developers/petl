@@ -3,13 +3,16 @@ import io
 import gzip
 import sys
 import zipfile
-from contextlib import closing, contextmanager
 import subprocess
 import logging
 
+from contextlib import closing, contextmanager
+from io import StringIO, BytesIO
+from urllib.request import urlopen
+
 
 from petl.errors import ArgumentError
-from petl.compat import urlopen, StringIO, BytesIO, string_types
+from petl.compat import string_types
 
 try:
     import bz2

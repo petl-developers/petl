@@ -1,5 +1,5 @@
 from collections import Counter
-from petl.compat import string_types, maketrans
+from petl.compat import string_types
 
 
 from petl.util.base import values, Table, data, wrap
@@ -406,7 +406,7 @@ def stringpatterncounter(table, field):
 
     """
 
-    trans = maketrans(
+    trans = str.maketrans(
         'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',
         'AAAAAAAAAAAAAAAAAAAAAAAAAAaaaaaaaaaaaaaaaaaaaaaaaaaa9999999999'
     )

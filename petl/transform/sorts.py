@@ -6,7 +6,8 @@ import logging
 from collections import namedtuple
 from collections.abc import Iterator
 import operator
-from petl.compat import pickle, next, text_type
+import pickle
+from petl.compat import text_type
 
 
 from petl import config

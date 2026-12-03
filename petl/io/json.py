@@ -1,6 +1,7 @@
 # standard library dependencies
 import io
 import json
+import pickle
 from collections.abc import Iterator
 from itertools import chain, islice
 from json.encoder import JSONEncoder
@@ -8,7 +9,6 @@ from os import unlink
 from tempfile import NamedTemporaryFile
 
 from petl import config
-from petl.compat import pickle
 from petl.io.sources import read_source_from_arg, write_source_from_arg
 # internal dependencies
 from petl.util.base import data, Table, dicts as _dicts

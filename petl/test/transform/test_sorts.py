@@ -7,7 +7,6 @@ import platform
 import pytest
 
 from petl import config
-from petl.compat import next
 
 from petl.errors import FieldSelectionError
 from petl.test.helpers import ieq, eq_

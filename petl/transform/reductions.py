@@ -1,9 +1,9 @@
 import itertools
 import operator
 from collections import OrderedDict
-from petl.compat import next, string_types, reduce, text_type
+from functools import reduce
 
-
+from petl.compat import string_types, text_type
 from petl.errors import ArgumentError, FieldSelectionError
 from petl.comparison import comparable_itemgetter
 from petl.util.base import Table, iterpeek, rowgroupby, asindices

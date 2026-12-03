@@ -1,8 +1,8 @@
 import math
-from decimal import localcontext
+from decimal import localcontext, Decimal
 
 
-from petl.compat import Decimal, integer_types, numeric_types
+from petl.compat import integer_types, numeric_types
 from petl.util.base import Table, asindices
 from petl.errors import FieldSelectionError
 

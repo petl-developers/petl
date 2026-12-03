@@ -1,6 +1,6 @@
 # standard library dependencies
 import logging
-from petl.compat import next, text_type, string_types
+from petl.compat import text_type, string_types
 
 
 # internal dependencies

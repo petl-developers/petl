@@ -2,7 +2,6 @@ import os
 import sqlite3
 from contextlib import closing
 from tempfile import NamedTemporaryFile
-from petl.compat import next
 
 
 from petl.io import db

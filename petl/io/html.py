@@ -1,7 +1,7 @@
 # standard library dependencies
 import io
 from itertools import zip_longest
-from petl.compat import text_type, numeric_types, next, string_types, callable
+from petl.compat import text_type, numeric_types, string_types
 
 
 # internal dependencies

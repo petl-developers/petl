@@ -1,5 +1,5 @@
 import operator
-from petl.compat import next, string_types, callable, text_type
+from petl.compat import string_types, text_type
 from petl.comparison import Comparable
 
 

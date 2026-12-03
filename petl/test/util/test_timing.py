@@ -1,4 +1,4 @@
-from petl.compat import StringIO
+from io import StringIO
 from petl.util.counting import nrows
 from petl.util.timing import progress, log_progress
 
