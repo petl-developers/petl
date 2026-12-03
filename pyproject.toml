@@ -50,14 +50,6 @@ build-backend = "setuptools.build_meta"
 # ? Esbonio is a VSCode extension that allows you to preview Sphinx documentation.
 buildCommand = ["sphinx-build", "--builder", "dirhtml", "docs", "docs/_build/html"]
 pythonCommand = ["${venv:.venv}"]
-# pythonCommand = [".venv/bin/python"]
-# pythonCommand = ["${scopeFsPath}/.venv/bin/python"]
-# pythonCommand = [
-#     "uv", "run", "--no-project",
-#     "--with", "sphinx",
-#     "--with", "sphinx_issues",
-#     "python"
-# ]
 
 # ? Install esbonio dependencies with the following commands:
 # $ uv venv .venv
@@ -161,6 +153,6 @@ docstring-code-line-length = "dynamic"  # respect surrounding indentation
 
 [tool.setuptools_scm]
 # ? automatically write the version to a file during build
-version_file = "petl/version.py"
+write_to = "petl/version.py" # python3.7 doesn't support version_file attribute
 version_scheme = "guess-next-dev"
 local_scheme = "dirty-tag"
