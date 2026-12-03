@@ -1,7 +1,7 @@
 [project]
 name = "petl"
 description = "A Python package for extracting, transforming and loading tables of data."
-readme = "README.rst"
+readme = "README.txt"
 
 authors = [{ name = "Alistair Miles", email = "alimanfoo@googlemail.com" }]
 maintainers = [{ name = "Juarez Rudsatz", email = "juarezr@gmail.com" }]
@@ -25,8 +25,6 @@ classifiers = [
 license = { text = "MIT" }
 # license = "MIT"
 # license-files = ["LICENSE.txt"]  #? python3.8 doesn't allow both license and license-files entries.
-
-dependencies = ["setuptools", "setuptools-scm", "wheel"]
 
 dynamic = ["optional-dependencies", "version"]
 
