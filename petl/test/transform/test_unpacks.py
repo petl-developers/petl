@@ -255,3 +255,23 @@ def test_unpack_missing_values():
                (1, ('a', 'b'), 'a'),
                (2, None, None))
     ieq(expect4, table4)
+
+
+@pytest.mark.parametrize('include_original', [False, True])
+@pytest.mark.parametrize('missing', [None, 'missing'])
+def test_unpack_short_rows(include_original, missing):
+    source = [('id', 'other', 'parts'), (1,), (2, 'present'), (3, 'present', ['a'])]
+    result = unpack(source, 'parts', ['first', 'second'],
+                    include_original=include_original, missing=missing)
+    if include_original:
+        expected = [('id', 'other', 'parts', 'first', 'second'),
+                    (1, missing, missing, missing, missing),
+                    (2, 'present', missing, missing, missing),
+                    (3, 'present', ['a'], 'a', missing)]
+    else:
+        expected = [('id', 'other', 'first', 'second'),
+                    (1, missing, missing, missing),
+                    (2, 'present', missing, missing),
+                    (3, 'present', 'a', missing)]
+    assert list(result) == expected
+    assert list(result) == expected
