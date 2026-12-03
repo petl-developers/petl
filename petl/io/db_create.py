@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Module providing some convenience functions for working with SQL databases.
 SQLAlchemy is required, try ``apt-get install python-sqlalchemy``
@@ -249,9 +248,9 @@ def drop_table(dbo, tablename, schema=None, commit=True, if_exists=False):
         tablename = _quote(schema) + '.' + tablename
 
     if if_exists:
-        sql = u'DROP TABLE IF EXISTS %s' % tablename
+        sql = 'DROP TABLE IF EXISTS %s' % tablename
     else:
-        sql = u'DROP TABLE %s' % tablename
+        sql = 'DROP TABLE %s' % tablename
     _execute(sql, dbo, commit)
 
 

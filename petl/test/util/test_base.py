@@ -1,5 +1,3 @@
-from __future__ import absolute_import, print_function, division
-
 import pickle
 import shelve
 from contextlib import closing
@@ -30,7 +28,7 @@ def test_fieldnames():
     expect = ('foo', 'bar')
     eq_(expect, actual)
 
-    class CustomField(object):
+    class CustomField:
 
         def __init__(self, key, description):
             self.key = key

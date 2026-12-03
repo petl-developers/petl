@@ -1,5 +1,3 @@
-from __future__ import absolute_import, division, print_function
-
 import itertools
 
 from petl.comparison import Comparable, comparable_itemgetter
@@ -523,7 +521,7 @@ class CrossJoinView(Table):
 def itercrossjoin(sources, prefix):
 
     # construct fields
-    outhdr = list()
+    outhdr = []
     iterators = [iter(source) for source in sources]
     for i, it in enumerate(iterators):
         fields = next(it)
@@ -535,7 +533,7 @@ def itercrossjoin(sources, prefix):
     yield tuple(outhdr)
 
     for prod in itertools.product(*iterators):
-        outrow = list()
+        outrow = []
         for row in prod:
             outrow.extend(row)
         yield tuple(outrow)

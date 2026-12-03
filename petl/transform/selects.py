@@ -1,6 +1,3 @@
-from __future__ import absolute_import, print_function, division
-
-
 import operator
 from petl.compat import next, string_types, callable, text_type
 from petl.comparison import Comparable
@@ -510,7 +507,7 @@ def facet(table, key):
 
     """
 
-    fct = dict()
+    fct = {}
     for v in set(values(table, key)):
         fct[v] = selecteq(table, key, v)
     return fct

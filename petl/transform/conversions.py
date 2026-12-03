@@ -1,10 +1,7 @@
-from __future__ import absolute_import, print_function, division
-
-
 from petl.compat import next, integer_types, string_types, text_type
 
 
-import petl.config as config
+from petl import config
 from petl.errors import ArgumentError, FieldSelectionError
 from petl.util.base import Table, expr, fieldnames, Record
 from petl.util.parsers import numparser
@@ -248,7 +245,7 @@ def convert(table, *args, **kwargs):
     elif len(args) == 1:
         converters = args[0]
     elif len(args) > 1:
-        converters = dict()
+        converters = {}
         # assume first arg is field name or spec
         field = args[0]
         if len(args) == 2:
@@ -364,7 +361,7 @@ class FieldConvertView(Table):
                  errorvalue=None, where=None, pass_row=False, trusted=True):
         self.source = source
         if converters is None:
-            self.converters = dict()
+            self.converters = {}
         elif isinstance(converters, dict):
             self.converters = converters
         elif isinstance(converters, (tuple, list)):
@@ -399,7 +396,7 @@ def iterfieldconvert(source, converters, failonerror, errorvalue, where,
         hdr = flds = []  # converters will fail selecting a field
 
     # build converter functions
-    converter_functions = dict()
+    converter_functions = {}
     for k, c in converters.items():
 
         # turn field names into row indices

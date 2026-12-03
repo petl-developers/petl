@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
 import io
 from tempfile import NamedTemporaryFile
 
@@ -25,28 +21,28 @@ def test_fromcsv():
     uf.close()
 
     actual = fromcsv(fn, encoding='utf-8')
-    expect = ((u'name', u'id'),
-              (u'Արամ Խաչատրյան', u'1'),
-              (u'Johann Strauß', u'2'),
-              (u'Вагиф Сәмәдоғлу', u'3'),
-              (u'章子怡', u'4'))
+    expect = (('name', 'id'),
+              ('Արամ Խաչատրյան', '1'),
+              ('Johann Strauß', '2'),
+              ('Вагиф Сәмәдоғлу', '3'),
+              ('章子怡', '4'))
     ieq(expect, actual)
     ieq(expect, actual)  # verify can iterate twice
 
 
 def test_fromcsv_lineterminators():
-    data = (u'name,id',
-            u'Արամ Խաչատրյան,1',
-            u'Johann Strauß,2',
-            u'Вагиф Сәмәдоғлу,3',
-            u'章子怡,4')
-    expect = ((u'name', u'id'),
-              (u'Արամ Խաչատրյան', u'1'),
-              (u'Johann Strauß', u'2'),
-              (u'Вагиф Сәмәдоғлу', u'3'),
-              (u'章子怡', u'4'))
+    data = ('name,id',
+            'Արամ Խաչատրյան,1',
+            'Johann Strauß,2',
+            'Вагиф Сәмәдоғлу,3',
+            '章子怡,4')
+    expect = (('name', 'id'),
+              ('Արամ Խաչատրյան', '1'),
+              ('Johann Strauß', '2'),
+              ('Вагиф Сәмәдоғлу', '3'),
+              ('章子怡', '4'))
 
-    for lt in u'\r', u'\n', u'\r\n':
+    for lt in '\r', '\n', '\r\n':
         fn = NamedTemporaryFile().name
         uf = io.open(fn, encoding='utf-8', mode='wt', newline='')
         uf.write(lt.join(data))
@@ -57,11 +53,11 @@ def test_fromcsv_lineterminators():
 
 def test_tocsv():
 
-    tbl = ((u'name', u'id'),
-           (u'Արամ Խաչատրյան', 1),
-           (u'Johann Strauß', 2),
-           (u'Вагиф Сәмәдоғлу', 3),
-           (u'章子怡', 4))
+    tbl = (('name', 'id'),
+           ('Արամ Խաչատրյան', 1),
+           ('Johann Strauß', 2),
+           ('Вагиф Сәмәдоғлу', 3),
+           ('章子怡', 4))
     fn = NamedTemporaryFile().name
     tocsv(tbl, fn, encoding='utf-8', lineterminator='\n')
 
@@ -77,11 +73,11 @@ def test_tocsv():
     eq_(expect, actual)
 
     # Test with write_header=False
-    tbl = ((u'name', u'id'),
-           (u'Արամ Խաչատրյան', 1),
-           (u'Johann Strauß', 2),
-           (u'Вагиф Сәмәдоғлу', 3),
-           (u'章子怡', 4))
+    tbl = (('name', 'id'),
+           ('Արամ Խաչատրյան', 1),
+           ('Johann Strauß', 2),
+           ('Вагиф Сәмәдоғлу', 3),
+           ('章子怡', 4))
     tocsv(tbl, fn, encoding='utf-8', lineterminator='\n', write_header=False)
 
     expect = (
@@ -109,9 +105,9 @@ def test_appendcsv():
     uf.write(data)
     uf.close()
 
-    tbl = ((u'name', u'id'),
-           (u'ኃይሌ ገብረሥላሴ', 5),
-           (u'ედუარდ შევარდნაძე', 6))
+    tbl = (('name', 'id'),
+           ('ኃይሌ ገብረሥላሴ', 5),
+           ('ედუარდ შევარდნაძე', 6))
     appendcsv(tbl, fn, encoding='utf-8', lineterminator='\n')
 
     expect = (
@@ -130,20 +126,20 @@ def test_appendcsv():
 
 def test_tocsv_none():
 
-    tbl = ((u'col1', u'colNone'),
-           (u'a', 1),
-           (u'b', None),
-           (u'c', None),
-           (u'd', 4))
+    tbl = (('col1', 'colNone'),
+           ('a', 1),
+           ('b', None),
+           ('c', None),
+           ('d', 4))
     fn = NamedTemporaryFile().name
     tocsv(tbl, fn, encoding='utf-8', lineterminator='\n')
 
     expect = (
-        u'col1,colNone\n'
-        u'a,1\n'
-        u'b,\n'
-        u'c,\n'
-        u'd,4\n'
+        'col1,colNone\n'
+        'a,1\n'
+        'b,\n'
+        'c,\n'
+        'd,4\n'
     )
 
     uf = io.open(fn, encoding='utf-8', mode='rt', newline='')

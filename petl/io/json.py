@@ -1,6 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
 # standard library dependencies
 import io
 import json
@@ -218,7 +215,7 @@ def fromdicts(dicts, header=None, sample=1000, missing=None):
     return view(dicts, header=header, sample=sample, missing=missing)
 
 
-class _DictsAttr(object):
+class _DictsAttr:
     """Reads as the input data, calls as the inherited Table.dicts() method.
 
     Only exists to keep `.dicts` working both ways in the v1.x series; v2 can
@@ -274,7 +271,7 @@ class DictsView(Table):
     def __iter__(self):
         if self._header is not None:
             self._header = tuple(self._header)
-        for row in iterdicts(self._dicts, self._header, self.sample, self.missing):  # noqa: UP028 - Python 2 compatibility
+        for row in iterdicts(self._dicts, self._header, self.sample, self.missing):
             yield row
 
     @property
@@ -339,7 +336,7 @@ class DictsGeneratorView(DictsView):
 
     def _determine_header(self):
         it = iter(self._dicts)
-        header = list()
+        header = []
         peek = list(islice(it, self.sample))
         it = chain(peek, it)
         self._dicts = it
@@ -362,7 +359,7 @@ def iterjlines(f, header, missing, args=(), kwargs=None):
     first = ()
 
     if header is None:
-        header = list()
+        header = []
         try:
             peek = next(it)
         except StopIteration:
@@ -384,7 +381,7 @@ def iterdicts(dicts, header, sample, missing):
     # determine header row
     if header is None:
         # discover fields
-        header = list()
+        header = []
         peek = list(islice(it, sample))
         it = chain(peek, it)
         for o in peek:

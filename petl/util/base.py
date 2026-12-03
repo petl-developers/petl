@@ -1,5 +1,3 @@
-from __future__ import absolute_import, division, print_function
-
 import re
 import sys
 from itertools import islice, chain, cycle, product,\
@@ -16,7 +14,7 @@ from petl.errors import FieldSelectionError
 from petl.comparison import comparable_itemgetter
 
 
-class IterContainer(object):
+class IterContainer:
 
     def __contains__(self, item):
         for o in self:
@@ -259,7 +257,7 @@ def itervalues(table, field, **kwargs):
         except IndexError:
             if len(indices) > 1:
                 # try one at a time
-                value = list()
+                value = []
                 for i in indices:
                     if i < len(row):
                         value.append(row[i])
@@ -286,7 +284,7 @@ def asindices(hdr, spec):
     """Convert the given field `spec` into a list of field indices."""
 
     flds = list(map(text_type, hdr))
-    indices = list()
+    indices = []
     if not isinstance(spec, (list, tuple)):
         spec = (spec,)
     for s in spec:
@@ -500,7 +498,7 @@ def asdict(hdr, row, missing=None):
         items = [(flds[i], row[i]) for i in range(len(flds))]
     except IndexError:
         # short row, fall back to slower for loop
-        items = list()
+        items = []
         for i, f in enumerate(flds):
             try:
                 v = row[i]
@@ -750,7 +748,7 @@ def expr(expression_text, trusted=True):
     return _expr_impl(strexpr)
 
 
-class PetlAstEval(object):
+class PetlAstEval:
     def __init__(self, expression_text):
         from asteval import Interpreter
 

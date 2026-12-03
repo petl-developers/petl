@@ -1,6 +1,3 @@
-from __future__ import absolute_import, print_function, division
-
-
 from datetime import datetime
 import gc
 import os
@@ -186,7 +183,7 @@ def test_recast_1():
 @pytest.mark.parametrize('first, second, expected_header', [
     (2024, 'forecast', ('id', 2024, 'forecast')),
     (None, 2024, ('id', None, 2024)),
-    (b'actual', u'forecast', ('id', b'actual', u'forecast')),
+    (b'actual', 'forecast', ('id', b'actual', 'forecast')),
     ('actual', 'forecast', ('id', 'actual', 'forecast')),
     (2024, 2025, ('id', 2024, 2025)),
 ])
@@ -341,7 +338,7 @@ def test_recast_headerless():
 @pytest.fixture(params=[None, 2])
 def recast_cache(request, monkeypatch, tmpdir):
     import petl.config
-    import petl.transform.sorts as sorts
+    from petl.transform import sorts
 
     monkeypatch.setattr(petl.config, 'sort_buffersize', request.param)
     calls = []
@@ -388,7 +385,7 @@ def test_recast_lazy_partial_read(recast_cache):
     reads = []
     table = [('id', 'variable', 'value'), (2, 'a', 20), (1, 'a', 10)]
 
-    class Source(object):
+    class Source:
         def __iter__(self):
             reads.append(True)
             return iter(table)
@@ -514,7 +511,7 @@ def test_recast_row_edits_after_partial_read(recast_cache):
 
 
 def test_recast_source_reuses_row(recast_cache):
-    class Source(object):
+    class Source:
         def __iter__(self):
             yield ['id', 'variable', 'value']
             row = [None, 'a', None]
@@ -556,7 +553,7 @@ def test_recast_cache_cleanup(recast_cache):
 def test_recast_sort_error(recast_cache):
     calls, directory, _ = recast_cache
 
-    class Source(object):
+    class Source:
         fail = True
         rows = [('id', 'variable', 'value'), (3, 'a', 30), (1, 'a', 10),
                 (2, 'a', 20), (4, 'a', 40)]

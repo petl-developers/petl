@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
 # standard library dependencies
 import logging
 from petl.compat import next, text_type, string_types
@@ -336,7 +332,7 @@ def todb(table, dbo, tablename, schema=None, commit=True,
 
             >>> import cx_Oracle
             >>> connection = cx_Oracle.Connection(...)
-            >>> class CursorProxy(object):
+            >>> class CursorProxy:
             ...     def __init__(self, cursor):
             ...         self._cursor = cursor
             ...     def executemany(self, statement, parameters, **kwargs):

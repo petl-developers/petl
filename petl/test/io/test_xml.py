@@ -1,6 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
 import sys
 from tempfile import NamedTemporaryFile
 
@@ -618,7 +615,7 @@ def test_toxml22():
 
 @pytest.mark.parametrize('style', ['tag', 'name', 'attribute'])
 @pytest.mark.parametrize('value', [
-    u'R&D <review> "quoted" &amp;', u'caf\u00e9',
+    'R&D <review> "quoted" &amp;', 'caf\u00e9',
     'first\r\nsecond\tthird', '', 42, False, None,
 ])
 def test_toxml_escapes_values(tmpdir, style, value):
@@ -639,7 +636,7 @@ def test_toxml_escapes_values(tmpdir, style, value):
     assert (actual or '') == text_type(value)
 
 
-@pytest.mark.parametrize('header', [u'R&D <review> "quoted"', 'line\rbreak'])
+@pytest.mark.parametrize('header', ['R&D <review> "quoted"', 'line\rbreak'])
 def test_toxml_escapes_header(tmpdir, header):
     from xml.etree import ElementTree
 
@@ -667,7 +664,7 @@ def test_toxml_keeps_custom_markup(tmpdir):
 def test_toxml_ignores_extra_values(tmpdir):
     from xml.etree import ElementTree
 
-    class Unformattable(object):
+    class Unformattable:
         def __str__(self):
             raise AssertionError('unused value must not be formatted')
 
@@ -679,7 +676,7 @@ def test_toxml_ignores_extra_values(tmpdir):
 def test_toxml_preserves_value_formatting(tmpdir):
     from xml.etree import ElementTree
 
-    class Formatted(object):
+    class Formatted:
         def __str__(self):
             return 'different representation'
 
@@ -716,7 +713,7 @@ def test_toxml_indexed_mapping_rows(style, escape):
 def test_toxml_does_not_format_shadowed_fields(style, escape):
     from petl.io.sources import MemorySource
 
-    class Unformattable(object):
+    class Unformattable:
         def __format__(self, spec):
             raise AssertionError('shadowed field must not be formatted')
 
@@ -730,7 +727,7 @@ def test_toxml_formats_duplicate_fields_per_occurrence():
     from xml.etree import ElementTree
     from petl.io.sources import MemorySource
 
-    class Formatted(object):
+    class Formatted:
         calls = 0
 
         def __format__(self, spec):
@@ -749,7 +746,7 @@ def test_toxml_formats_duplicate_fields_per_occurrence():
 def test_toxml_index_only_rows(escape):
     from petl.io.sources import MemorySource
 
-    class Indexed(object):
+    class Indexed:
         def __iter__(self):
             raise AssertionError('row must be read by index')
 
@@ -763,12 +760,12 @@ def test_toxml_index_only_rows(escape):
 
 @pytest.mark.parametrize('style', ['tag', 'name', 'attribute'])
 @pytest.mark.parametrize('value', ['<b>markup</b>', '&amp;',
-                                    'a\r\nb\tc', u'caf\u00e9'])
+                                    'a\r\nb\tc', 'caf\u00e9'])
 def test_toxml_keeps_raw_default(style, value):
     from petl.io.sources import MemorySource
 
     table = [('label',), (value,)]
-    if sys.version_info[0] < 3 and value == u'caf\u00e9':
+    if sys.version_info[0] < 3 and value == 'caf\u00e9':
         # Python 2's byte templates cannot format non-ASCII Unicode.
         for kwargs in ({}, {'escape': False}):
             with pytest.raises(UnicodeEncodeError):
@@ -797,7 +794,7 @@ def test_toxml_propagates_formatter_error(escape):
 
     error = ValueError('invalid value')
 
-    class Unformattable(object):
+    class Unformattable:
         def __format__(self, spec):
             raise error
 
@@ -856,7 +853,7 @@ def test_toxml_rejects_forbidden_characters_in_values(codepoint, style):
     from petl.io.sources import MemorySource
 
     with pytest.raises(ValueError) as excinfo:
-        toxml([('label',), (u'before' + (u'%c' % codepoint) + u'after',)],
+        toxml([('label',), ('before' + ('%c' % codepoint) + 'after',)],
               MemorySource(), style=style, escape=True)
     assert str(excinfo.value) == (
         'XML 1.0 cannot represent character U+%04X' % codepoint)
@@ -867,14 +864,14 @@ def test_toxml_rejects_forbidden_characters_in_header(codepoint):
     from petl.io.sources import MemorySource
 
     with pytest.raises(ValueError) as excinfo:
-        toxml([(u'before' + (u'%c' % codepoint) + u'after',)],
+        toxml([('before' + ('%c' % codepoint) + 'after',)],
               MemorySource(), escape=True)
     assert 'U+%04X' % codepoint in str(excinfo.value)
 
 
 @pytest.mark.parametrize('style', ['tag', 'name', 'attribute'])
-@pytest.mark.parametrize('value', [u'\t\n\r', u'\x7f\x85',
-                                   u'\ud7ff\ue000\ufffd', u'\U0001f600'])
+@pytest.mark.parametrize('value', ['\t\n\r', '\x7f\x85',
+                                   '\ud7ff\ue000\ufffd', '\U0001f600'])
 def test_toxml_keeps_representable_characters(style, value):
     from xml.etree import ElementTree
     from petl.io.sources import MemorySource
@@ -927,7 +924,7 @@ def test_toxml_validates_formatted_output_only():
     from xml.etree import ElementTree
     from petl.io.sources import MemorySource
 
-    class Formatted(object):
+    class Formatted:
         def __str__(self):
             return 'unused\x0btext'
 
@@ -942,7 +939,7 @@ def test_toxml_validates_formatted_output_only():
 def test_toxml_rejects_forbidden_formatted_output():
     from petl.io.sources import MemorySource
 
-    class Formatted(object):
+    class Formatted:
         def __format__(self, spec):
             return 'bad\x0btext'
 

@@ -1,6 +1,3 @@
-from __future__ import absolute_import, print_function, division
-
-
 import operator
 from petl.compat import text_type
 
@@ -139,7 +136,7 @@ def unique(table, key=None, presorted=False, buffersize=None, tempdir=None,
         ...           ['A', 1, 2],
         ...           ['B', '2', '3.4'],
         ...           ['D', 'xyz', 9.0],
-        ...           ['B', u'3', u'7.8'],
+        ...           ['B', '3', '7.8'],
         ...           ['B', '2', 42],
         ...           ['E', None, None],
         ...           ['D', 4, 12.3],

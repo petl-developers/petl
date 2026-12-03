@@ -1,6 +1,3 @@
-from __future__ import absolute_import, print_function, division
-
-
 import itertools
 import collections
 import operator
@@ -304,7 +301,7 @@ class RecastView(Table):
         self.valuefield = valuefield
         self.samplesize = samplesize
         if reducers is None:
-            self.reducers = dict()
+            self.reducers = {}
         else:
             self.reducers = reducers
         self.missing = missing
@@ -316,7 +313,7 @@ class RecastView(Table):
                           self.missing, self._cache)
 
 
-class _RecastSource(object):
+class _RecastSource:
 
     def __init__(self, source):
         self.source = source
@@ -784,7 +781,7 @@ class UnflattenView(Table):
         yield outhdr
 
         # generate data rows
-        row = list()
+        row = []
         for v in inpt:
             row.append(v)
             if len(row) == len(outhdr):

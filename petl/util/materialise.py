@@ -1,6 +1,3 @@
-from __future__ import absolute_import, print_function, division
-
-
 import operator
 from collections import OrderedDict
 from itertools import chain, islice, repeat
@@ -122,7 +119,7 @@ def columns(table, missing=None):
         hdr = []
     flds = list(map(text_type, hdr))
     for f in flds:
-        cols[f] = list()
+        cols[f] = []
     for row in it:
         for f, v in zip(flds, chain(row, repeat(missing))):
             cols[f].append(v)
@@ -152,7 +149,7 @@ def facetcolumns(table, key, missing=None):
 
     """
 
-    fct = dict()
+    fct = {}
     it = iter(table)
     try:
         hdr = next(it)
@@ -166,9 +163,9 @@ def facetcolumns(table, key, missing=None):
     for row in it:
         kv = getkey(row)
         if kv not in fct:
-            cols = dict()
+            cols = {}
             for f in flds:
-                cols[f] = list()
+                cols[f] = []
             fct[kv] = cols
         else:
             cols = fct[kv]
@@ -202,11 +199,11 @@ class CacheView(Table):
     def __init__(self, inner, n=None):
         self.inner = inner
         self.n = n
-        self._cache = list()
+        self._cache = []
         self.cachecomplete = False
 
     def clearcache(self):
-        self._cache = list()
+        self._cache = []
         self.cachecomplete = False
 
     def __iter__(self):

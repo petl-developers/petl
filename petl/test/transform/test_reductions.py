@@ -1,6 +1,3 @@
-from __future__ import absolute_import, print_function, division
-
-
 import operator
 
 import pytest
@@ -632,7 +629,7 @@ def test_mergeduplicates():
              ('A', 1, 2),
              ('B', '2', None),
              ('D', 'xyz', 9.4),
-             ('B', None, u'7.8', True),
+             ('B', None, '7.8', True),
              ('E', None, 42.),
              ('D', 'xyz', 12.3),
              ('A', 2, None))
@@ -641,7 +638,7 @@ def test_mergeduplicates():
     result = mergeduplicates(table, 'foo', missing=None)
     expectation = (('foo', 'bar', 'baz'),
                    ('A', Conflict([1, 2]), 2),
-                   ('B', '2', u'7.8'),
+                   ('B', '2', '7.8'),
                    ('D', 'xyz', Conflict([9.4, 12.3])),
                    ('E', None, 42.))
     ieq(expectation, result)
@@ -882,7 +879,7 @@ def test_groupselectextreme_presorted_boundaries(select, rows):
     ieq(expected, select([header] + rows, 'group', 'value', presorted=True))
 
 
-class _OrderingTie(object):
+class _OrderingTie:
 
     def __lt__(self, other):
         raise TypeError('ordering is not defined')
