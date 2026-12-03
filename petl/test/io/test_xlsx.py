@@ -1,7 +1,4 @@
 # -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
 from datetime import datetime
 from io import BytesIO
 from tempfile import NamedTemporaryFile
