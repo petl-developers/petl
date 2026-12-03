@@ -593,7 +593,7 @@ def _raise_error(ErrorType, new_message):
         raise ErrorType(new_message).with_traceback(tracebk)
     finally:
         exinf = None
-        tracebk = None  # noqa: F841
+        tracebk = None
 
 
 Table.toavro = toavro

@@ -4,8 +4,8 @@ import petl as etl
 from petl.io.db_create import create_table, drop_table
 
 sa = pytest.importorskip('sqlalchemy')
-from sqlalchemy.orm import sessionmaker  # noqa: E402 (optional dependency)
-from sqlalchemy.pool import QueuePool  # noqa: E402 (optional dependency)
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import QueuePool
 
 
 @pytest.fixture(params=['default', 'future'])

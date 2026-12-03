@@ -271,7 +271,7 @@ class DictsView(Table):
     def __iter__(self):
         if self._header is not None:
             self._header = tuple(self._header)
-        for row in iterdicts(self._dicts, self._header, self.sample, self.missing):  # noqa: UP028 - Python 2 compatibility
+        for row in iterdicts(self._dicts, self._header, self.sample, self.missing):
             yield row
 
     @property

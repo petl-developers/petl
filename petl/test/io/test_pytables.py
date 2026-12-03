@@ -10,7 +10,7 @@ from petl.io.pytables import fromhdf5, fromhdf5sorted, tohdf5, appendhdf5
 
 
 try:
-    import tables # noqa: F401
+    import tables
 except ImportError as e:
     pytest.skip('SKIP pytables tests: %s' % e, allow_module_level=True)
 else:
