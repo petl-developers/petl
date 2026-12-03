@@ -1,10 +1,9 @@
 import operator
 from collections import OrderedDict
 from itertools import chain, islice, repeat
+
 from petl.compat import text_type
-
-
-from petl.util.base import asindices, Table
+from petl.util.base import Table, asindices
 
 
 def listoflists(tbl):

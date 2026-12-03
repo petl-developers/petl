@@ -1,10 +1,9 @@
 import operator
-from petl.compat import string_types, text_type
+
 from petl.comparison import Comparable
-
-
+from petl.compat import string_types, text_type
 from petl.errors import ArgumentError
-from petl.util.base import asindices, expr, Table, values, Record
+from petl.util.base import Record, Table, asindices, expr, values
 
 
 def select(table, *args, **kwargs):

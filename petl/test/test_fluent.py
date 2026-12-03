@@ -1,8 +1,7 @@
 from tempfile import NamedTemporaryFile
 
-
 import petl as etl
-from petl.test.helpers import ieq, eq_
+from petl.test.helpers import eq_, ieq
 
 
 def test_basics():

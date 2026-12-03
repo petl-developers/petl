@@ -2,9 +2,8 @@ import tempfile
 
 import pytest
 
-from petl.test.helpers import ieq, eq_
-from petl.io.bcolz import frombcolz, tobcolz, appendbcolz
-
+from petl.io.bcolz import appendbcolz, frombcolz, tobcolz
+from petl.test.helpers import eq_, ieq
 
 try:
     import bcolz

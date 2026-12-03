@@ -3,7 +3,6 @@ from decimal import Decimal
 
 import pytest
 
-
 from petl.errors import FieldSelectionError
 from petl.test.helpers import ieq
 from petl.transform.standardize import standardize

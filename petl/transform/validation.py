@@ -1,8 +1,7 @@
 import operator
+
 from petl.compat import text_type
-
-
-from petl.util.base import Table, asindices, Record
+from petl.util.base import Record, Table, asindices
 
 
 def validate(table, constraints=None, header=None):

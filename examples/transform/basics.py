@@ -2,6 +2,7 @@
 #######
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           ['A', 1, 2.7],
           ['B', 2, 3.4],
@@ -25,6 +26,7 @@ table5
 ##########
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           ['A', 1, 2.7],
           ['B', 2, 3.4],
@@ -39,6 +41,7 @@ table2
 #######
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           [1, 'A'],
           [2, 'B']]
@@ -77,6 +80,7 @@ table10
 ############
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['M', 12],
           ['F', 34],
@@ -93,6 +97,7 @@ table2
 ############
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['a', 1],
           ['b', 2],
@@ -111,6 +116,7 @@ table4
 ########
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['a', 1],
           ['b', 2],
@@ -127,6 +133,7 @@ table2
 ########
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['a', 1],
           ['b', 2],
@@ -146,6 +153,7 @@ table2
 ################
 
 import petl as etl
+
 table1 = [['##aaa', 'bbb', 'ccc'],
           ['##mmm',],
           ['#foo', 'bar'],
@@ -160,6 +168,7 @@ table2
 #########
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['A', 9],
           ['C', 2],
@@ -175,6 +184,7 @@ table3
 #################
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['A', 9],
           ['C', 2],
@@ -187,6 +197,7 @@ table2
 #############
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['A', 1],
           ['B', 2]]
@@ -199,6 +210,7 @@ table2
 ########################
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['A', 1],
           ['B', 4],

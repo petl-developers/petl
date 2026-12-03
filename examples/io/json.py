@@ -2,6 +2,7 @@
 ############
 
 import petl as etl
+
 data = '''
 [{"foo": "a", "bar": 1},
 {"foo": "b", "bar": 2},
@@ -18,6 +19,7 @@ table1
 #############
 
 import petl as etl
+
 dicts = [{"foo": "a", "bar": 1},
          {"foo": "b", "bar": 2},
          {"foo": "c", "bar": 2}]
@@ -29,6 +31,7 @@ table1
 ##########
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['a', 1],
           ['b', 2],
@@ -42,6 +45,7 @@ print(open('example.json').read())
 ################
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['a', 1],
           ['b', 2],

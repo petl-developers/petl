@@ -1,6 +1,5 @@
 import os
 import sys
-
 from itertools import zip_longest
 
 import pytest

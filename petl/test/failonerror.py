@@ -1,8 +1,7 @@
 import pytest
 
-from petl.test.helpers import ieq, eq_
 from petl import config
-
+from petl.test.helpers import eq_, ieq
 
 
 def assert_failonerror(input_fn, expected_output):

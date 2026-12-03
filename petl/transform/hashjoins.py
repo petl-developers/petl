@@ -2,7 +2,7 @@ import operator
 
 from petl.compat import text_type
 from petl.transform.basics import stack
-from petl.transform.joins import keys_from_args, _nonkey_indices
+from petl.transform.joins import _nonkey_indices, keys_from_args
 from petl.util.base import Table, asindices, iterpeek, rowgetter
 from petl.util.lookups import lookup, lookupone
 

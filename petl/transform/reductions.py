@@ -3,15 +3,14 @@ import operator
 from collections import OrderedDict
 from functools import reduce
 
+from petl.comparison import comparable_itemgetter
 from petl.compat import string_types, text_type
 from petl.errors import ArgumentError, FieldSelectionError
-from petl.comparison import comparable_itemgetter
-from petl.util.base import Table, iterpeek, rowgroupby, asindices
-from petl.util.base import values, records
-from petl.util.counting import nrows
-from petl.transform.sorts import sort, mergesort
 from petl.transform.basics import cut
 from petl.transform.dedup import distinct
+from petl.transform.sorts import mergesort, sort
+from petl.util.base import Table, asindices, iterpeek, records, rowgroupby, values
+from petl.util.counting import nrows
 
 
 def rowreduce(table, key, reducer, header=None, presorted=False,

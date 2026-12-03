@@ -1,9 +1,8 @@
 import json
 from tempfile import NamedTemporaryFile
 
-
+from petl.io.json import fromjson, tojson
 from petl.test.helpers import ieq
-from petl.io.json import tojson, fromjson
 
 
 def test_json_unicode():

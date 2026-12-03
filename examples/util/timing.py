@@ -2,6 +2,7 @@
 ############
 
 import petl as etl
+
 table = etl.dummytable(100000)
 table.progress(10000).tocsv('example.csv')
 
@@ -10,6 +11,7 @@ table.progress(10000).tocsv('example.csv')
 #########
 
 import petl as etl
+
 t1 = etl.dummytable(100000)
 c1 = etl.clock(t1)
 t2 = etl.convert(c1, 'foo', lambda v: v**2)

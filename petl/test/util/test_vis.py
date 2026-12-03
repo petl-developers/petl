@@ -2,10 +2,9 @@ import logging
 
 import pytest
 
-from petl.test.helpers import eq_
 import petl as etl
-from petl.util.vis import look, see, lookstr
-
+from petl.test.helpers import eq_
+from petl.util.vis import look, lookstr, see
 
 logger = logging.getLogger(__name__)
 debug = logger.debug

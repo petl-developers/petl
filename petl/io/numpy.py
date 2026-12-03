@@ -1,7 +1,7 @@
 from itertools import chain
 
 from petl.compat import string_types
-from petl.util.base import iterpeek, ValuesView, Table
+from petl.util.base import Table, ValuesView, iterpeek
 from petl.util.materialise import columns
 
 

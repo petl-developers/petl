@@ -2,6 +2,7 @@
 ##########
 
 import petl as etl
+
 table = [['foo', 'bar'], ['a', 1], ['b', 2], ['b', 3]]
 minv, maxv = etl.limits(table, 'bar')
 minv
@@ -12,6 +13,7 @@ maxv
 #########
 
 import petl as etl
+
 table = [['foo', 'bar', 'baz'],
          ['A', 1, 2],
          ['B', '2', '3.4'],

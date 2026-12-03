@@ -1,9 +1,11 @@
 import math
-import pytest
-import petl
+import random
 from decimal import Decimal, Overflow, localcontext
 from fractions import Fraction
-import random
+
+import pytest
+
+import petl
 
 
 def reference(values, ddof=0):

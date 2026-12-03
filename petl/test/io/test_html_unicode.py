@@ -1,9 +1,8 @@
 import io
 from tempfile import NamedTemporaryFile
-from petl.test.helpers import eq_
-
 
 from petl.io.html import tohtml
+from petl.test.helpers import eq_
 
 
 def test_tohtml():

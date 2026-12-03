@@ -1,11 +1,19 @@
 import pytest
-import petl as etl
 
-from petl.test.helpers import ieq
+import petl as etl
 from petl.errors import FieldSelectionError
+from petl.test.helpers import ieq
+from petl.transform.headers import (
+    extendheader,
+    prefixheader,
+    pushheader,
+    rename,
+    setheader,
+    skip,
+    sortheader,
+    suffixheader,
+)
 from petl.util import fieldnames
-from petl.transform.headers import setheader, extendheader, pushheader, skip, \
-    rename, prefixheader, suffixheader, sortheader
 
 
 def test_setheader():

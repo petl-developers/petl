@@ -1,7 +1,7 @@
 import operator
 from functools import partial
 
-from petl.compat import text_type, binary_type, numeric_types
+from petl.compat import binary_type, numeric_types, text_type
 
 
 class Comparable:

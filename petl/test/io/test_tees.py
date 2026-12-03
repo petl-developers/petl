@@ -1,8 +1,7 @@
 from tempfile import NamedTemporaryFile
 
-
-from petl.test.helpers import ieq
 import petl as etl
+from petl.test.helpers import ieq
 
 
 def test_teepickle():

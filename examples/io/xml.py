@@ -1,4 +1,5 @@
 import petl as etl
+
 # setup a file to demonstrate with
 d = '''<table>
     <tr>

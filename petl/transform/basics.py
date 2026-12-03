@@ -1,17 +1,15 @@
 # standard library dependencies
-from itertools import islice, chain
+import logging
 from collections import deque
 from collections.abc import Iterator
-from itertools import count, zip_longest
-from petl.compat import string_types, text_type
+from itertools import chain, count, islice, zip_longest
 
+from petl.compat import string_types, text_type
 
 # internal dependencies
 from petl.errors import FieldSelectionError
-from petl.util.base import asindices, rowgetter, Record, Table
+from petl.util.base import Record, Table, asindices, rowgetter
 
-
-import logging
 logger = logging.getLogger(__name__)
 warning = logger.warning
 info = logger.info

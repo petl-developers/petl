@@ -1,14 +1,21 @@
 import operator
+from collections import OrderedDict
 
 import pytest
 
-
-from collections import OrderedDict
-from petl.test.helpers import ieq, eq_
 from petl.errors import FieldSelectionError
-from petl.util import strjoin, header
-from petl.transform.reductions import rowreduce, aggregate, \
-    mergeduplicates, merge, Conflict, fold, groupselectmin, groupselectmax
+from petl.test.helpers import eq_, ieq
+from petl.transform.reductions import (
+    Conflict,
+    aggregate,
+    fold,
+    groupselectmax,
+    groupselectmin,
+    merge,
+    mergeduplicates,
+    rowreduce,
+)
+from petl.util import header, strjoin
 
 
 def test_rowreduce():

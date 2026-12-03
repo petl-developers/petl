@@ -1,16 +1,15 @@
-from datetime import datetime
 import gc
 import os
 import subprocess
 import sys
+from datetime import datetime
 
 import pytest
 
 from petl.errors import ArgumentError, FieldSelectionError
 from petl.test.helpers import ieq
-from petl.transform.reshape import melt, recast, transpose, pivot, flatten, \
-    unflatten
-from petl.transform.regex import split, capture
+from petl.transform.regex import capture, split
+from petl.transform.reshape import flatten, melt, pivot, recast, transpose, unflatten
 
 
 def test_melt_1():

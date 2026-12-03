@@ -1,9 +1,15 @@
 from datetime import datetime
 
-
 from petl.test.helpers import ieq
-from petl.transform.setops import complement, intersection, diff, \
-    recordcomplement, recorddiff, hashcomplement, hashintersection
+from petl.transform.setops import (
+    complement,
+    diff,
+    hashcomplement,
+    hashintersection,
+    intersection,
+    recordcomplement,
+    recorddiff,
+)
 
 
 def _test_complement_1(complement_impl):

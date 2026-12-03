@@ -1,8 +1,7 @@
 from collections import Counter
+
 from petl.compat import string_types
-
-
-from petl.util.base import values, Table, data, wrap
+from petl.util.base import Table, data, values, wrap
 
 
 def nrows(table):

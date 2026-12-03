@@ -1,11 +1,11 @@
+import json
 from collections import OrderedDict
 from tempfile import NamedTemporaryFile
-import json
 
 import pytest
 
+from petl import config, dummytable, fromdicts, fromjson, tojson, tojsonarrays
 from petl.test.helpers import ieq
-from petl import config, dummytable, fromjson, fromdicts, tojson, tojsonarrays
 
 
 @pytest.mark.parametrize('header_type', [list, tuple, iter])

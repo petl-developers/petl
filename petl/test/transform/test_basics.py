@@ -4,10 +4,24 @@ import pytest
 
 from petl.errors import FieldSelectionError
 from petl.test.helpers import ieq
-from petl.util import expr, empty, coalesce
-from petl.transform.basics import cut, cat, addfield, rowslice, head, tail, \
-    cutout, skipcomments, annex, addrownumbers, addcolumn, \
-    addfieldusingcontext, movefield, stack, addfields
+from petl.transform.basics import (
+    addcolumn,
+    addfield,
+    addfields,
+    addfieldusingcontext,
+    addrownumbers,
+    annex,
+    cat,
+    cut,
+    cutout,
+    head,
+    movefield,
+    rowslice,
+    skipcomments,
+    stack,
+    tail,
+)
+from petl.util import coalesce, empty, expr
 
 
 def test_cut():

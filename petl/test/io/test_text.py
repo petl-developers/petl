@@ -1,12 +1,12 @@
-from tempfile import NamedTemporaryFile
 import gzip
-import os
 import io
+import os
+from tempfile import NamedTemporaryFile
+
 import pytest
 
-
-from petl.test.helpers import ieq, eq_
 from petl.io.text import fromtext, teetext, totext
+from petl.test.helpers import eq_, ieq
 
 
 def test_fromtext():

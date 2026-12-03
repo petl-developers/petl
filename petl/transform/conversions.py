@@ -1,9 +1,7 @@
-from petl.compat import integer_types, string_types, text_type
-
-
 from petl import config
+from petl.compat import integer_types, string_types, text_type
 from petl.errors import ArgumentError, FieldSelectionError
-from petl.util.base import Table, expr, fieldnames, Record
+from petl.util.base import Record, Table, expr, fieldnames
 from petl.util.parsers import numparser
 
 

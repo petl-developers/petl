@@ -2,8 +2,13 @@ import pytest
 
 import petl as etl
 from petl.test.helpers import eq_
-from petl.util.misc import typeset, diffvalues, diffheaders, substringbefore, \
-    substringafter
+from petl.util.misc import (
+    diffheaders,
+    diffvalues,
+    substringafter,
+    substringbefore,
+    typeset,
+)
 
 
 def test_typeset():

@@ -5,10 +5,9 @@ import sys
 import pytest
 
 import petl as etl
-from petl.transform.validation import validate
-from petl.test.helpers import ieq
 from petl.errors import FieldSelectionError
-
+from petl.test.helpers import ieq
+from petl.transform.validation import validate
 
 logger = logging.getLogger(__name__)
 debug = logger.debug

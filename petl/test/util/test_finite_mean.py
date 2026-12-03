@@ -1,8 +1,10 @@
 import math
 import random
-import pytest
-import petl
 from fractions import Fraction
+
+import pytest
+
+import petl
 
 
 def fixtures():
@@ -37,6 +39,7 @@ def test_nonfinite_mean_semantics(values):
 
 def test_decimal_mean_fallback_keeps_numeric_type():
     from decimal import Decimal, Overflow, localcontext
+
     from petl.util.statistics import onlinestats
 
     with localcontext() as context:

@@ -1,8 +1,7 @@
 # internal dependencies
-from petl.util.base import Table
+from petl.io.csv_py3 import appendcsv_impl, fromcsv_impl, teecsv_impl, tocsv_impl
 from petl.io.sources import read_source_from_arg, write_source_from_arg
-from petl.io.csv_py3 import fromcsv_impl, tocsv_impl, appendcsv_impl, \
-    teecsv_impl
+from petl.util.base import Table
 
 
 def fromcsv(source=None, encoding=None, errors='strict', header=None,

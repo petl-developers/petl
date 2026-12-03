@@ -1,9 +1,18 @@
 import pytest
 
 from petl.errors import FieldSelectionError
-from petl.test.helpers import ieq, eq_
-from petl.util.counting import valuecount, valuecounter, valuecounts, \
-    rowlengths, typecounts, parsecounter, parsecounts, stringpatterns, nrows
+from petl.test.helpers import eq_, ieq
+from petl.util.counting import (
+    nrows,
+    parsecounter,
+    parsecounts,
+    rowlengths,
+    stringpatterns,
+    typecounts,
+    valuecount,
+    valuecounter,
+    valuecounts,
+)
 
 
 def test_nrows():

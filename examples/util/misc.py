@@ -2,6 +2,7 @@
 ###########
 
 import petl as etl
+
 table = [['foo', 'bar', 'baz'],
          ['A', 1, '2'],
          ['B', '2', '3.4'],
@@ -17,6 +18,7 @@ sorted(etl.typeset(table, 'baz'))
 ###############
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           ['a', 1, .3]]
 table2 = [['baz', 'bar', 'quux'],
@@ -30,6 +32,7 @@ sub
 ##############
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['a', 1],
           ['b', 3]]
@@ -45,6 +48,7 @@ sub
 ###########
 
 import petl as etl
+
 s = 'foo bar'
 f = etl.nthword(0)
 f(s)

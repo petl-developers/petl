@@ -1,6 +1,7 @@
 from io import StringIO
+
 from petl.util.counting import nrows
-from petl.util.timing import progress, log_progress
+from petl.util.timing import log_progress, progress
 
 
 def test_progress():

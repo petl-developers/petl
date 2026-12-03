@@ -3,8 +3,8 @@ from decimal import Decimal
 
 import pytest
 
-from petl.test.helpers import eq_, ieq
 from petl.comparison import Comparable
+from petl.test.helpers import eq_, ieq
 
 
 def test_comparable():

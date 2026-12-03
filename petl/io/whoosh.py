@@ -1,6 +1,4 @@
 from petl.compat import string_types
-
-
 from petl.errors import ArgumentError
 from petl.util.base import Table, dicts, rowgetter
 
@@ -406,8 +404,8 @@ class SearchTextIndexView(Table):
 def itersearchindex(index_or_dirname, query, limit, pagenum, pagelen, indexname,
                     docnum_field, score_field, fieldboosts, search_kwargs):
     import whoosh.index
-    import whoosh.query
     import whoosh.qparser
+    import whoosh.query
 
     if not search_kwargs:
         search_kwargs = {}

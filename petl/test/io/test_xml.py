@@ -1,12 +1,12 @@
-import pytest
 import sys
-
 from tempfile import NamedTemporaryFile
 from urllib.request import urlopen
 
-from petl.test.helpers import ieq
-from petl.util import nrows, look
+import pytest
+
 from petl.io.xml import fromxml, toxml
+from petl.test.helpers import ieq
+from petl.util import look, nrows
 
 try:
     from importlib.resources import files
@@ -620,6 +620,7 @@ def test_toxml22():
 ])
 def test_toxml_escapes_values(tmpdir, style, value):
     from xml.etree import ElementTree
+
     from petl.compat import text_type
 
     filename = str(tmpdir.join('values.xml'))
@@ -693,6 +694,7 @@ def test_toxml_preserves_value_formatting(tmpdir):
 @pytest.mark.parametrize('escape', [False, True])
 def test_toxml_indexed_mapping_rows(style, escape):
     from xml.etree import ElementTree
+
     from petl.io.sources import MemorySource
 
     sink = MemorySource()
@@ -725,6 +727,7 @@ def test_toxml_does_not_format_shadowed_fields(style, escape):
 
 def test_toxml_formats_duplicate_fields_per_occurrence():
     from xml.etree import ElementTree
+
     from petl.io.sources import MemorySource
 
     class Formatted:
@@ -805,6 +808,7 @@ def test_toxml_propagates_formatter_error(escape):
 
 def test_toxml_escapes_after_format_conversions():
     from xml.etree import ElementTree
+
     from petl.io.sources import MemorySource
 
     sink = MemorySource()
@@ -817,6 +821,7 @@ def test_toxml_escapes_after_format_conversions():
 
 def test_toxml_keeps_nested_format_spec_unescaped():
     from xml.etree import ElementTree
+
     from petl.io.sources import MemorySource
 
     sink = MemorySource()
@@ -839,6 +844,7 @@ def test_toxml_keeps_positional_field_error(escape):
 @pytest.mark.parametrize('escape', [False, True])
 def test_toxml_accepts_formatter_parameter_field_names(field, escape):
     from xml.etree import ElementTree
+
     from petl.io.sources import MemorySource
 
     sink = MemorySource()
@@ -874,6 +880,7 @@ def test_toxml_rejects_forbidden_characters_in_header(codepoint):
                                    '\ud7ff\ue000\ufffd', '\U0001f600'])
 def test_toxml_keeps_representable_characters(style, value):
     from xml.etree import ElementTree
+
     from petl.io.sources import MemorySource
 
     sink = MemorySource()
@@ -912,6 +919,7 @@ def test_toxml_keeps_forbidden_characters_with_raw_default():
 
 def test_toxml_does_not_validate_omitted_header_text():
     from xml.etree import ElementTree
+
     from petl.io.sources import MemorySource
 
     sink = MemorySource()
@@ -922,6 +930,7 @@ def test_toxml_does_not_validate_omitted_header_text():
 
 def test_toxml_validates_formatted_output_only():
     from xml.etree import ElementTree
+
     from petl.io.sources import MemorySource
 
     class Formatted:

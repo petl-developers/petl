@@ -1,12 +1,12 @@
 import sys
 from collections import OrderedDict
-from datetime import datetime, date, time
+from datetime import date, datetime, time
 from decimal import Decimal
 from itertools import zip_longest
 
 from petl.compat import string_types
 from petl.io.sources import read_source_from_arg, write_source_from_arg
-from petl.transform.headers import skip, setheader
+from petl.transform.headers import setheader, skip
 from petl.util.base import Table, dicts, fieldnames, iterpeek, wrap
 
 # region API

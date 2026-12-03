@@ -1,10 +1,9 @@
 import math
-from decimal import localcontext, Decimal
-
+from decimal import Decimal, localcontext
 
 from petl.compat import integer_types, numeric_types
-from petl.util.base import Table, asindices
 from petl.errors import FieldSelectionError
+from petl.util.base import Table, asindices
 
 
 def standardize(table, fields, newfields=None, ddof=0):

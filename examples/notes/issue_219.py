@@ -12,9 +12,9 @@
 
 import MySQLdb
 import psycopg2
+from petl.fluent import etl
 
 import petl
-from petl.fluent import etl
 
 # <codecell>
 print(petl.VERSION)

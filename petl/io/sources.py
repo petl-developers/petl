@@ -1,18 +1,16 @@
-import os
-import io
 import gzip
+import io
+import logging
+import os
+import subprocess
 import sys
 import zipfile
-import subprocess
-import logging
-
 from contextlib import closing, contextmanager
-from io import StringIO, BytesIO
+from io import BytesIO, StringIO
 from urllib.request import urlopen
 
-
-from petl.errors import ArgumentError
 from petl.compat import string_types
+from petl.errors import ArgumentError
 
 try:
     import bz2

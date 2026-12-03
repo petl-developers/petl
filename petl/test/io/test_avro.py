@@ -1,25 +1,31 @@
 import math
-
 from collections import OrderedDict
-from datetime import datetime, date
+from datetime import date, datetime, timezone
 from decimal import Decimal, localcontext
 from tempfile import NamedTemporaryFile
 
 import pytest
 
-from datetime import timezone
-
+from petl.io.avro import (
+    _get_definition_from_type_of,
+    appendavro,
+    fromavro,
+    precision_and_scale,
+    toavro,
+)
+from petl.test.helpers import ieq
+from petl.test.io.test_avro_schemas import (
+    schema0,
+    schema1,
+    schema2,
+    schema3,
+    schema4,
+    schema5,
+    schema6,
+)
 from petl.transform.basics import cat
 from petl.util.base import dicts
 from petl.util.vis import look
-
-from petl.test.helpers import ieq
-
-from petl.io.avro import fromavro, toavro, appendavro
-from petl.io.avro import _get_definition_from_type_of, precision_and_scale
-
-from petl.test.io.test_avro_schemas import schema0, schema1, schema2, \
-    schema3, schema4, schema5, schema6
 
 try:
     import fastavro

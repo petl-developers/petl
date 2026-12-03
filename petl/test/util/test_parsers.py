@@ -1,6 +1,7 @@
 import sys
+
 from petl.test.helpers import eq_
-from petl.util.parsers import numparser, datetimeparser, boolparser
+from petl.util.parsers import boolparser, datetimeparser, numparser
 
 
 def test_numparser():

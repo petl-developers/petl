@@ -2,6 +2,7 @@
 ##########
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['a', True],
           ['b'],
@@ -28,6 +29,7 @@ list(foobaz)
 
 
 import petl as etl
+
 table = [['foo', 'bar'], ['a', 1], ['b', 2]]
 etl.header(table)
 
@@ -36,6 +38,7 @@ etl.header(table)
 ##############
 
 import petl as etl
+
 table = [['foo', 'bar'], ['a', 1], ['b', 2]]
 etl.fieldnames(table)
 etl.header(table)
@@ -45,6 +48,7 @@ etl.header(table)
 ########
 
 import petl as etl
+
 table = [['foo', 'bar'], ['a', 1], ['b', 2]]
 d = etl.data(table)
 list(d)
@@ -54,6 +58,7 @@ list(d)
 #########
 
 import petl as etl
+
 table = [['foo', 'bar'], ['a', 1], ['b', 2]]
 d = etl.dicts(table)
 d
@@ -64,6 +69,7 @@ list(d)
 ###############
 
 import petl as etl
+
 table = [['foo', 'bar'], ['a', 1], ['b', 2]]
 d = etl.namedtuples(table)
 d
@@ -74,6 +80,7 @@ list(d)
 ###############
 
 import petl as etl
+
 table = [['foo', 'bar'], ['a', 1], ['b', 2]]
 d = etl.records(table)
 d
@@ -84,6 +91,7 @@ list(d)
 ##############
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           ['a', 1, True],
           ['b', 3, True],
@@ -101,6 +109,7 @@ for key, group in etl.rowgroupby(table1, 'foo', 'bar'):
 #########
 
 import petl as etl
+
 table = (
     etl
     .empty()

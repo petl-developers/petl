@@ -1,14 +1,19 @@
 import logging
-from datetime import datetime, date
 import sqlite3
+from datetime import date, datetime
+
 import pytest
 
 from petl.io.db import fromdb, todb
 from petl.io.db_create import make_sqlalchemy_column
-from petl.test.helpers import ieq, eq_
-from petl.test.io.pytest_helpers import get_pg_args, get_mysql_args, require_package, skip_unless_connect
+from petl.test.helpers import eq_, ieq
+from petl.test.io.pytest_helpers import (
+    get_mysql_args,
+    get_pg_args,
+    require_package,
+    skip_unless_connect,
+)
 from petl.util.vis import look
-
 
 logger = logging.getLogger(__name__)
 debug = logger.debug
@@ -167,7 +172,8 @@ def test_mysql_create():
 
         # exercise sqlalchemy dbapi_connection
         _setup_mysql(dbapi_connection)
-        from sqlalchemy import create_engine, text as sqlalchemy_text
+        from sqlalchemy import create_engine
+        from sqlalchemy import text as sqlalchemy_text
         sqlalchemy_engine = create_engine('mysql+pymysql://%s:%s@%s/%s'
                                           % (myuser, mypassword, myhost, mydatabase))
         sqlalchemy_connection = sqlalchemy_engine.connect()

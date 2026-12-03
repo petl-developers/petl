@@ -1,10 +1,9 @@
 from collections import OrderedDict
+from functools import partial
 
 from petl.test.failonerror import assert_failonerror
 from petl.test.helpers import ieq
 from petl.transform.maps import fieldmap, rowmap, rowmapmany
-
-from functools import partial
 
 
 def test_fieldmap():

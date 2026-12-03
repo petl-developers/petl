@@ -11,16 +11,21 @@ utility in the `csvkit <https://github.com/onyxfish/csvkit>`_ package.
 
 import datetime
 import logging
+
 from petl.compat import text_type
-
-
 from petl.errors import ArgumentError
-from petl.util.materialise import columns
+from petl.io.db_utils import (
+    _execute_sqlalchemy,
+    _is_dbapi_connection,
+    _is_dbapi_cursor,
+    _is_sqlalchemy_connection,
+    _is_sqlalchemy_engine,
+    _is_sqlalchemy_session,
+    _quote,
+    _sqlalchemy_transaction,
+)
 from petl.transform.basics import head
-from petl.io.db_utils import _is_dbapi_connection, _is_dbapi_cursor, \
-    _is_sqlalchemy_engine, _is_sqlalchemy_session, _is_sqlalchemy_connection,\
-    _quote, _execute_sqlalchemy, _sqlalchemy_transaction
-
+from petl.util.materialise import columns
 
 logger = logging.getLogger(__name__)
 debug = logger.debug

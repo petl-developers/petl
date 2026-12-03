@@ -15,9 +15,6 @@ import os
 from collections import OrderedDict
 from tempfile import NamedTemporaryFile
 
-
-
-
 import petl as etl
 from petl.test.helpers import eq_
 from petl.util.base import Table

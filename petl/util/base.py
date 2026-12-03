@@ -1,17 +1,29 @@
+import operator
 import re
 import sys
-from itertools import islice, chain, cycle, product,\
-    permutations, combinations, takewhile, dropwhile, \
-    starmap, groupby, tee
-import operator
-from collections import Counter, namedtuple, OrderedDict
-from itertools import compress, combinations_with_replacement, zip_longest, \
-    filterfalse
+from collections import Counter, OrderedDict, namedtuple
 from functools import reduce
+from itertools import (
+    chain,
+    combinations,
+    combinations_with_replacement,
+    compress,
+    cycle,
+    dropwhile,
+    filterfalse,
+    groupby,
+    islice,
+    permutations,
+    product,
+    starmap,
+    takewhile,
+    tee,
+    zip_longest,
+)
 
+from petl.comparison import comparable_itemgetter
 from petl.compat import string_types, text_type
 from petl.errors import FieldSelectionError
-from petl.comparison import comparable_itemgetter
 
 
 class IterContainer:
@@ -732,7 +744,7 @@ def expr(expression_text, trusted=True):
         _expr_impl = _unsafe_expr
         if trusted is not None and not trusted:
             try:
-                import asteval # noqa: F401
+                import asteval  # noqa: F401
                 _expr_impl = _safe_expr
             except ImportError:
                 pass

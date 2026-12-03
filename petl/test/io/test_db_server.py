@@ -2,8 +2,12 @@ import logging
 
 import petl as etl
 from petl.test.helpers import ieq
-from petl.test.io.pytest_helpers import get_mysql_args, get_pg_args, require_package, skip_unless_connect
-
+from petl.test.io.pytest_helpers import (
+    get_mysql_args,
+    get_pg_args,
+    require_package,
+    skip_unless_connect,
+)
 
 logger = logging.getLogger(__name__)
 debug = logger.debug

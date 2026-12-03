@@ -1,5 +1,7 @@
 import copy
+
 import pytest
+
 import petl as etl
 
 

@@ -1,17 +1,26 @@
-import os
-import sys
-import subprocess
-import gzip
 import bz2
-import zipfile
+import gzip
 import io
-import pytest
+import os
+import subprocess
+import sys
+import zipfile
 from tempfile import NamedTemporaryFile
 
-from petl.test.helpers import ieq, eq_
+import pytest
+
 import petl as etl
-from petl.io.sources import MemorySource, PopenSource, ZipSource, \
-    StdoutSource, GzipSource, BZ2Source, _get_stdin_binary, _get_stdout_binary
+from petl.io.sources import (
+    BZ2Source,
+    GzipSource,
+    MemorySource,
+    PopenSource,
+    StdoutSource,
+    ZipSource,
+    _get_stdin_binary,
+    _get_stdout_binary,
+)
+from petl.test.helpers import eq_, ieq
 
 
 class DetachedTextIOWrapper(io.TextIOWrapper):
