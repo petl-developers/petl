@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import sys
 from collections import OrderedDict
 from datetime import datetime, date, time

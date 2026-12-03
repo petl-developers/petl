@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 from petl.util.base import Table, iterdata
 from petl.compat import text_type
 from petl.errors import ArgumentError as PetlArgError

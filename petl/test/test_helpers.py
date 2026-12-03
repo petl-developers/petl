@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import pytest
 
 from petl.test.helpers import eq_, ieq, get_env_vars_named

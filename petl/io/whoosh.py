@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 from petl.compat import string_types
 
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # internal dependencies
 from petl.util.base import Table
 from petl.io.sources import read_source_from_arg, write_source_from_arg

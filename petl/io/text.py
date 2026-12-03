@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # standard library dependencies
 import io
 from petl.compat import next, text_type

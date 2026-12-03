@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # standard library dependencies
 import io
 import json

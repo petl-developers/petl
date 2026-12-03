@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import locale
 import codecs
 from itertools import zip_longest

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 from tempfile import NamedTemporaryFile
 import io
 from petl.test.helpers import eq_
