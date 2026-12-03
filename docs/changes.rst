@@ -132,6 +132,10 @@ Version 1.8.1
 Version 1.8.0
 ~~~~~~~~~~~~~
 
+* Add :func:`petl.io.arrow.fromarrow` and :func:`petl.io.arrow.toarrow` for
+  reading and writing Parquet and Feather/IPC formats with ``pyarrow``,
+  including automatic format detection and explicit ``schema`` support.
+  By :user:`muhammadbadar1998`, :issue:`627`.
 * Pad short rows before ``filldown()`` so missing cells can inherit prior
   values without raising ``IndexError``.
   By :user:`Kulraj69`, :issue:`840`.
