@@ -122,7 +122,7 @@ def iterfieldmap(source, mappings, failonerror, errorvalue, trusted):
     # wrap rows as records
     it = (Record(row, flds) for row in it)
     for row in it:
-        outrow = list()
+        outrow = []
         for outfld in outhdr:
             try:
                 val = mapfuns[outfld](row)

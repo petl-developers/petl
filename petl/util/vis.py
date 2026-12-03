@@ -290,7 +290,7 @@ def _look_grid(table, vrepr, index_header, truncate, width):
     fldsline += '\n'
 
     # construct a line for each data row
-    rowlines = list()
+    rowlines = []
     for vals, valsrepr in zip(rows, rowsrepr):
         rowline = '|'
         for i, w in enumerate(colwidths):
@@ -376,7 +376,7 @@ def _look_simple(table, vrepr, index_header, truncate, width):
     fldsline += '\n'
 
     # construct a line for each data row
-    rowlines = list()
+    rowlines = []
     for vals, valsrepr in zip(rows, rowsrepr):
         rowline = ''
         for i, w in enumerate(colwidths):
@@ -456,7 +456,7 @@ def _look_minimal(table, vrepr, index_header, truncate, width):
     fldsline += '\n'
 
     # construct a line for each data row
-    rowlines = list()
+    rowlines = []
     for vals, valsrepr in zip(rows, rowsrepr):
         rowline = ''
         for i, w in enumerate(colwidths):

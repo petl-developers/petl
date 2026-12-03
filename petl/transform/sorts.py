@@ -202,8 +202,8 @@ def _shortlistmergesorted(key=None, reverse=False, *iterables):
         opkwargs = {}
     # populate initial shortlist
     # (remember some iterables might be empty)
-    iterators = list()
-    shortlist = list()
+    iterators = []
+    shortlist = []
     for iterable in iterables:
         it = iter(iterable)
         try:
@@ -525,7 +525,7 @@ def itermergesort(sources, key, header, missing, reverse):
 
     if header is None:
         # determine output fields by gathering all fields found in the sources
-        outhdr = list()
+        outhdr = []
         for hdr in src_hdrs:
             for f in list(map(text_type, hdr)):
                 if f not in outhdr:

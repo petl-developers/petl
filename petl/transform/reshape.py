@@ -781,7 +781,7 @@ class UnflattenView(Table):
         yield outhdr
 
         # generate data rows
-        row = list()
+        row = []
         for v in inpt:
             row.append(v)
             if len(row) == len(outhdr):

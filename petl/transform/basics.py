@@ -408,7 +408,7 @@ def itercat(sources, missing, header):
 
         # now construct and yield the data rows
         for row in it:
-            outrow = list()
+            outrow = []
             for idx in indices:
                 if idx is None or idx >= len(row):
                     # field not in table, or short row
@@ -1060,7 +1060,7 @@ def iterannex(tables, missing):
     outhdr = tuple(chain(*hdrs))
     yield outhdr
     for rows in zip_longest(*its):
-        outrow = list()
+        outrow = []
         for i, row in enumerate(rows):
             lh = len(hdrs[i])
             if row is None:  # handle uneven length tables

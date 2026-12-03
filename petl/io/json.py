@@ -336,7 +336,7 @@ class DictsGeneratorView(DictsView):
 
     def _determine_header(self):
         it = iter(self._dicts)
-        header = list()
+        header = []
         peek = list(islice(it, self.sample))
         it = chain(peek, it)
         self._dicts = it
@@ -359,7 +359,7 @@ def iterjlines(f, header, missing, args=(), kwargs=None):
     first = ()
 
     if header is None:
-        header = list()
+        header = []
         try:
             peek = next(it)
         except StopIteration:
@@ -381,7 +381,7 @@ def iterdicts(dicts, header, sample, missing):
     # determine header row
     if header is None:
         # discover fields
-        header = list()
+        header = []
         peek = list(islice(it, sample))
         it = chain(peek, it)
         for o in peek:
