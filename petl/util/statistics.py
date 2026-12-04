@@ -88,6 +88,21 @@ Table.stats = stats
 
 
 def onlinestats(xi, n, mean=0, variance=0):
+    """
+    Update the running mean and variance with a new value, using Welford's
+    online algorithm.
+
+    `xi` is the new value and `n` is the count of values including `xi`.
+    `mean` and `variance` are the running mean and variance of the previous
+    `n - 1` values. Return the updated mean and variance as a pair, where
+    the variance is the population variance (the mean squared deviation
+    from the mean). The calculation keeps intermediate values finite when
+    the running mean or variance would otherwise overflow.
+
+    Used by :func:`petl.util.statistics.stats` and by the progress
+    reporting in :mod:`petl.util.timing`.
+
+    """
     # function to calculate online mean and variance
     meanprv = mean
     varianceprv = variance
