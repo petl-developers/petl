@@ -5,7 +5,7 @@ from petl.util.base import Table, asindices
 def clampvalues(table, field, low, high):
     """Clamp numeric values in a field so they never fall below `low` or
     exceed `high`. Values already within the range are left unchanged.
-    Non-numeric values (e.g. ``None``) are passed through as-is.
+    Non-numeric values (e.g. ``None``, ``bool``) are passed through as-is.
 
     For example::
 
