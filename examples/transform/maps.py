@@ -1,8 +1,10 @@
 # fieldmap()
 ############
 
-import petl as etl
 from collections import OrderedDict
+
+import petl as etl
+
 table1 = [['id', 'sex', 'age', 'height', 'weight'],
           [1, 'male', 16, 1.45, 62.0],
           [2, 'female', 19, 1.34, 55.4],
@@ -28,6 +30,7 @@ table2
 
 
 import petl as etl
+
 table1 = [['id', 'sex', 'age', 'height', 'weight'],
           [1, 'male', 16, 1.45, 62.0],
           [2, 'female', 19, 1.34, 55.4],
@@ -50,6 +53,7 @@ table2
 ##############
 
 import petl as etl
+
 table1 = [['id', 'sex', 'age', 'height', 'weight'],
           [1, 'male', 16, 1.45, 62.0],
           [2, 'female', 19, 1.34, 55.4],

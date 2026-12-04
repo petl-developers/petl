@@ -2,8 +2,8 @@ from contextlib import contextmanager
 
 from petl.compat import string_types
 from petl.errors import ArgumentError
-from petl.util.base import Table, iterpeek, data
 from petl.io.numpy import infer_dtype
+from petl.util.base import Table, data, iterpeek
 
 
 def fromhdf5(source, where=None, name=None, condition=None,

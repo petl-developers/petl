@@ -1,8 +1,10 @@
 # frompickle()
 ##############
 
-import petl as etl
 import pickle
+
+import petl as etl
+
 # set up a file to demonstrate with
 with open('example.p', 'wb') as f:
     pickle.dump(['foo', 'bar'], f)
@@ -19,6 +21,7 @@ table1
 ############
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['a', 1],
           ['b', 2],

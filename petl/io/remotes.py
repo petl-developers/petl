@@ -2,7 +2,7 @@ import logging
 import sys
 from contextlib import contextmanager
 
-from petl.io.sources import register_reader, register_writer, get_reader, get_writer
+from petl.io.sources import get_reader, get_writer, register_reader, register_writer
 
 logger = logging.getLogger(__name__)
 

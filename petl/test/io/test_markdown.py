@@ -1,10 +1,9 @@
-from tempfile import NamedTemporaryFile
 import io
-from petl.test.helpers import eq_
-
+from tempfile import NamedTemporaryFile
 
 from petl.io.markdown import tomarkdown
 from petl.io.sources import MemorySource
+from petl.test.helpers import eq_
 
 
 def _read(fn, encoding='ascii'):

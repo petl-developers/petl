@@ -1,13 +1,14 @@
 import os
 
-
 # fromsqlite3()
 ###############
 
 os.remove('example.db')
 
-import petl as etl
 import sqlite3
+
+import petl as etl
+
 # set up a database to demonstrate with
 data = [['a', 1],
         ['b', 2],
@@ -32,6 +33,7 @@ table
 os.remove('example.db')
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['a', 1],
           ['b', 2],

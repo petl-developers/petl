@@ -2,7 +2,13 @@ import random as pyrandom
 import time
 from functools import partial
 
-from petl.util.random import randomseed, randomtable, RandomTable, dummytable, DummyTable
+from petl.util.random import (
+    DummyTable,
+    RandomTable,
+    dummytable,
+    randomseed,
+    randomtable,
+)
 
 
 def test_randomseed(monkeypatch):

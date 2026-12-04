@@ -1,9 +1,8 @@
+import pickle
 from tempfile import NamedTemporaryFile
-from petl.compat import pickle
 
-
+from petl.io.pickle import appendpickle, frompickle, topickle
 from petl.test.helpers import ieq
-from petl.io.pickle import frompickle, topickle, appendpickle
 
 
 def picklereader(fl):

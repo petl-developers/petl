@@ -1,11 +1,10 @@
-from operator import itemgetter, attrgetter
+from operator import attrgetter, itemgetter
+
 from petl.compat import text_type
-
-
-from petl.util.base import asindices, records, Table, values, rowgroupby
 from petl.errors import DuplicateKeyError
 from petl.transform.basics import addfield
 from petl.transform.sorts import sort
+from petl.util.base import Table, asindices, records, rowgroupby, values
 
 
 def tupletree(table, start='start', stop='stop', value=None):
@@ -976,6 +975,7 @@ def iterintervalsubtract(left, right, lstart, lstop, rstart, rstop, lkey, rkey,
 
 
 from collections import namedtuple
+
 _Interval = namedtuple('Interval', 'start stop')
 
 

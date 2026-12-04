@@ -1,15 +1,14 @@
 # standard library dependencies
 import io
+from html import escape as html_escape
 from itertools import zip_longest
-from petl.compat import text_type, numeric_types, next, string_types, callable
 
+from petl.compat import numeric_types, string_types, text_type
 
 # internal dependencies
 from petl.errors import ArgumentError
-from html import escape as html_escape
-
-from petl.util.base import Table, Record
 from petl.io.sources import write_source_from_arg
+from petl.util.base import Record, Table
 
 
 def tohtml(table, source=None, encoding=None, errors='strict', caption=None,

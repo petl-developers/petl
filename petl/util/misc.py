@@ -1,4 +1,4 @@
-from petl.util.base import values, header, Table
+from petl.util.base import Table, header, values
 
 
 def typeset(table, field):

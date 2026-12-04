@@ -2,8 +2,7 @@ import pytest
 
 from petl.errors import FieldSelectionError
 from petl.test.helpers import ieq
-from petl.transform.dedup import duplicates, unique, conflicts, distinct, \
-    isunique
+from petl.transform.dedup import conflicts, distinct, duplicates, isunique, unique
 
 
 def test_duplicates():

@@ -12,6 +12,7 @@ Navel,0.50,12
 
 # <codecell>
 
+import petl as etl
 from petl import interactive
 from petl.io import StringSource
 

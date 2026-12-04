@@ -1,9 +1,8 @@
-from tempfile import NamedTemporaryFile
 import sqlite3
+from tempfile import NamedTemporaryFile
 
-
+from petl.io.db import appenddb, fromdb, todb
 from petl.test.helpers import ieq
-from petl.io.db import fromdb, todb, appenddb
 
 
 def test_fromsqlite3():

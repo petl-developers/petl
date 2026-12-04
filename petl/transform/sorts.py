@@ -1,18 +1,17 @@
-import os
 import heapq
-from tempfile import NamedTemporaryFile
 import itertools
 import logging
+import operator
+import os
+import pickle
 from collections import namedtuple
 from collections.abc import Iterator
-import operator
-from petl.compat import pickle, next, text_type
-
+from tempfile import NamedTemporaryFile
 
 from petl import config
 from petl.comparison import comparable_itemgetter
+from petl.compat import text_type
 from petl.util.base import Table, asindices
-
 
 logger = logging.getLogger(__name__)
 warning = logger.warning

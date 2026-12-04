@@ -2,6 +2,7 @@
 ########
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['a', 1],
           ['b', 2]]
@@ -21,5 +22,6 @@ etl.look(table2)
 #######
 
 import petl as etl
+
 table = [['foo', 'bar'], ['a', 1], ['b', 2]]
 etl.see(table)

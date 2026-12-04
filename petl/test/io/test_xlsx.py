@@ -7,8 +7,8 @@ from zipfile import ZipFile
 import pytest
 
 import petl as etl
-from petl.io.xlsx import fromxlsx, toxlsx, appendxlsx
-from petl.test.helpers import ieq, eq_
+from petl.io.xlsx import appendxlsx, fromxlsx, toxlsx
+from petl.test.helpers import eq_, ieq
 
 openpyxl = pytest.importorskip("openpyxl")
 

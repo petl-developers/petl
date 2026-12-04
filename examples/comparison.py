@@ -1,4 +1,5 @@
 import petl as etl
+
 table = [['foo', 'bar'],
          ['a', 1],
          ['b', None]]

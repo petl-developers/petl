@@ -1,12 +1,11 @@
 import pytest
 
 import petl as etl
-from petl.test.helpers import ieq, eq_, assert_almost_equal
-from petl.io.numpy import toarray, fromarray, torecarray
-
+from petl.io.numpy import fromarray, toarray, torecarray
+from petl.test.helpers import assert_almost_equal, eq_, ieq
 
 try:
-    import numpy as np # noqa: F401
+    import numpy as np  # noqa: F401
 except ImportError as e:
     pytest.skip('SKIP numpy tests: %s' % e, allow_module_level=True)
 else:

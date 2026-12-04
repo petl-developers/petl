@@ -1,14 +1,12 @@
-import itertools
 import collections
+import itertools
 import operator
-from petl.compat import next, text_type
 
-
-from petl.errors import ArgumentError
 from petl.comparison import Comparable, comparable_itemgetter
-from petl.util.base import Table, rowgetter, values, itervalues, \
-    data, asindices
+from petl.compat import text_type
+from petl.errors import ArgumentError
 from petl.transform.sorts import sort
+from petl.util.base import Table, asindices, data, itervalues, rowgetter, values
 
 
 def melt(table, key=None, variables=None, variablefield='variable',

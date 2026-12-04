@@ -1,20 +1,17 @@
-import os
 import gc
 import logging
-from datetime import datetime
+import os
 import platform
+from datetime import datetime
 
 import pytest
 
 from petl import config
-from petl.compat import next
-
 from petl.errors import FieldSelectionError
-from petl.test.helpers import ieq, eq_
-from petl.util import nrows
+from petl.test.helpers import eq_, ieq
 from petl.transform.basics import cat
-from petl.transform.sorts import sort, mergesort, issorted
-
+from petl.transform.sorts import issorted, mergesort, sort
+from petl.util import nrows
 
 logger = logging.getLogger(__name__)
 debug = logger.debug

@@ -1,4 +1,5 @@
 import pytest
+
 import petl as etl
 from petl.errors import FieldSelectionError
 

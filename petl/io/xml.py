@@ -5,18 +5,18 @@ try:
 except ImportError:
     import xml.etree.ElementTree as etree
 
-from operator import attrgetter
 import itertools
 import re
-from xml.sax.saxutils import escape as _xml_escape
+from operator import attrgetter
 from string import Formatter
-from petl.compat import string_types, text_type
+from xml.sax.saxutils import escape as _xml_escape
 
+from petl.compat import string_types, text_type
+from petl.io.sources import read_source_from_arg
+from petl.io.text import totext
 
 # internal dependencies
 from petl.util.base import Table, fieldnames, iterpeek
-from petl.io.sources import read_source_from_arg
-from petl.io.text import totext
 
 
 def fromxml(source, *args, **kwargs):

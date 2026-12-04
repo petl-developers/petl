@@ -1,9 +1,8 @@
 import operator
+
 from petl.compat import text_type
-
-
 from petl.errors import DuplicateKeyError
-from petl.util.base import Table, asindices, asdict, Record, rowgetter
+from petl.util.base import Record, Table, asdict, asindices, rowgetter
 
 
 def _setup_lookup(table, key, value):

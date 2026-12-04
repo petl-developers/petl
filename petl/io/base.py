@@ -1,5 +1,5 @@
-import locale
 import codecs
+import locale
 from itertools import zip_longest
 
 from petl.util.base import Table

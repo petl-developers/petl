@@ -1,12 +1,19 @@
+from functools import partial
+
 import pytest
 
 from petl.errors import FieldSelectionError
 from petl.test.failonerror import assert_failonerror
 from petl.test.helpers import ieq
-from petl.transform.conversions import convert, convertall, convertnumbers, \
-    replace, update, format, interpolate
-
-from functools import partial
+from petl.transform.conversions import (
+    convert,
+    convertall,
+    convertnumbers,
+    format,
+    interpolate,
+    replace,
+    update,
+)
 
 
 def test_convert():

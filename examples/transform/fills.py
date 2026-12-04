@@ -2,6 +2,7 @@
 ############
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           [1, 'a', None],
           [1, None, .23],
@@ -22,6 +23,7 @@ table4.lookall()
 #############
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           [1, 'a', None],
           [1, None, .23],
@@ -38,6 +40,7 @@ table2.lookall()
 ############
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           [1, 'a', None],
           [1, None, .23],

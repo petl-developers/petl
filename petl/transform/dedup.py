@@ -1,9 +1,8 @@
 import operator
+
 from petl.compat import text_type
-
-
-from petl.util.base import Table, asindices, itervalues
 from petl.transform.sorts import sort
+from petl.util.base import Table, asindices, itervalues
 
 
 def duplicates(table, key=None, presorted=False, buffersize=None, tempdir=None, 

@@ -1,15 +1,14 @@
-from tempfile import NamedTemporaryFile
 import csv
 import gzip
-import os
 import logging
+import os
+from tempfile import NamedTemporaryFile
 
 import pytest
 
-from petl.test.helpers import ieq, eq_
-from petl.io.csv import fromcsv, fromtsv, tocsv, appendcsv, totsv, appendtsv
+from petl.io.csv import appendcsv, appendtsv, fromcsv, fromtsv, tocsv, totsv
 from petl.io.sources import MemorySource
-
+from petl.test.helpers import eq_, ieq
 
 logger = logging.getLogger(__name__)
 debug = logger.debug

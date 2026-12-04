@@ -2,6 +2,7 @@
 ############
 
 import petl as etl
+
 # define some validation constraints
 header = ('foo', 'bar', 'baz')
 constraints = [

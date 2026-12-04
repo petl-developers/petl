@@ -1,11 +1,11 @@
 # standard library dependencies
 import io
-from petl.compat import next, text_type
 
+from petl.compat import text_type
+from petl.io.sources import read_source_from_arg, write_source_from_arg
 
 # internal dependencies
 from petl.util.base import Table, asdict
-from petl.io.sources import read_source_from_arg, write_source_from_arg
 
 
 def fromtext(source=None, encoding=None, errors='strict', strip=None,

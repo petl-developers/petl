@@ -2,6 +2,7 @@
 ############
 
 import petl as etl
+
 table1 = [['id', 'variable', 'value'],
           ['1', 'A1', '12'],
           ['2', 'A2', '15'],
@@ -21,6 +22,7 @@ table3
 #########
 
 import petl as etl
+
 table1 = [['id', 'variable', 'value'],
           ['1', 'parad1', '12'],
           ['2', 'parad2', '15'],
@@ -34,6 +36,7 @@ table2
 ##########
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           ['orange', 12, 'oranges are nice fruit'],
           ['mango', 42, 'I like them'],
@@ -51,6 +54,7 @@ table3
 ####################
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           ['orange', 12, 'oranges are nice fruit'],
           ['mango', 42, 'I like them'],

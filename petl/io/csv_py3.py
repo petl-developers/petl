@@ -1,10 +1,8 @@
-import io
 import csv
+import io
 import logging
 
-
 from petl.util.base import Table, data
-
 
 logger = logging.getLogger(__name__)
 warning = logger.warning

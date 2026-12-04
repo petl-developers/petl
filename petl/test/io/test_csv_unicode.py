@@ -1,9 +1,8 @@
 import io
 from tempfile import NamedTemporaryFile
 
-
-from petl.test.helpers import ieq, eq_
-from petl.io.csv import fromcsv, tocsv, appendcsv
+from petl.io.csv import appendcsv, fromcsv, tocsv
+from petl.test.helpers import eq_, ieq
 
 
 def test_fromcsv():

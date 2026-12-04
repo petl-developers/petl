@@ -2,6 +2,7 @@
 #############
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['a', 3],
           ['a', 7],
@@ -41,6 +42,7 @@ table4 = etl.aggregate(table1, key=('foo', 'bar'),
 table4
 # aggregate multiple fields
 from collections import OrderedDict
+
 import petl as etl
 
 aggregation = OrderedDict()
@@ -60,6 +62,7 @@ table5
 ###################
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           ['A', 1, 2.7],
           ['B', 2, None],
@@ -76,6 +79,7 @@ table2
 #########
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           [1, 'A', True],
           [2, 'B', None],
@@ -92,12 +96,14 @@ table3
 ########
 
 import petl as etl
+
 table1 = [['id', 'count'], 
           [1, 3], 
           [1, 5],
           [2, 4], 
           [2, 8]]        
 import operator
+
 table2 = etl.fold(table1, 'id', operator.add, 'count',
                   presorted=True)
 table2

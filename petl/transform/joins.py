@@ -1,7 +1,7 @@
 import itertools
 
 from petl.comparison import Comparable, comparable_itemgetter
-from petl.compat import next, text_type
+from petl.compat import text_type
 from petl.errors import ArgumentError
 from petl.transform.basics import cut, cutout, stack
 from petl.transform.dedup import distinct

@@ -1,10 +1,9 @@
 import pytest
 
-from petl.compat import next
 from petl.errors import ArgumentError
-from petl.test.helpers import ieq, eq_
-from petl.transform.regex import capture, split, search, searchcomplement, splitdown
+from petl.test.helpers import eq_, ieq
 from petl.transform.basics import TransformError
+from petl.transform.regex import capture, search, searchcomplement, split, splitdown
 
 
 def test_capture():

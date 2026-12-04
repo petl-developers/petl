@@ -1,7 +1,6 @@
 import itertools
-from petl.compat import next, text_type
 
-
+from petl.compat import text_type
 from petl.errors import ArgumentError
 from petl.util.base import Table
 

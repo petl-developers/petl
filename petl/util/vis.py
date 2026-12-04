@@ -1,14 +1,13 @@
 import locale
 import unicodedata
-from itertools import islice
 from collections import defaultdict
-from petl.compat import numeric_types, text_type
-
+from itertools import islice
 
 from petl import config
-from petl.util.base import Table
-from petl.io.sources import MemorySource
+from petl.compat import numeric_types, text_type
 from petl.io.html import tohtml
+from petl.io.sources import MemorySource
+from petl.util.base import Table
 
 
 def look(table, limit=0, vrepr=None, index_header=None, style=None,

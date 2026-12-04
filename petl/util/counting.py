@@ -1,8 +1,7 @@
 from collections import Counter
-from petl.compat import string_types, maketrans
 
-
-from petl.util.base import values, Table, data, wrap
+from petl.compat import string_types
+from petl.util.base import Table, data, values, wrap
 
 
 def nrows(table):
@@ -406,7 +405,7 @@ def stringpatterncounter(table, field):
 
     """
 
-    trans = maketrans(
+    trans = str.maketrans(
         'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',
         'AAAAAAAAAAAAAAAAAAAAAAAAAAaaaaaaaaaaaaaaaaaaaaaaaaaa9999999999'
     )

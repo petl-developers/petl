@@ -1,9 +1,7 @@
 import logging
 from contextlib import contextmanager
 
-
-from petl.compat import callable, string_types
-
+from petl.compat import string_types
 
 logger = logging.getLogger(__name__)
 debug = logger.debug

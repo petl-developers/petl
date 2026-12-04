@@ -1,10 +1,10 @@
-from tempfile import NamedTemporaryFile
 import io
-import pytest
-from petl.test.helpers import eq_
+from tempfile import NamedTemporaryFile
 
+import pytest
 
 from petl.io.html import tohtml
+from petl.test.helpers import eq_
 
 
 def test_tohtml():
@@ -139,7 +139,7 @@ def test_tohtml_headerless():
 @pytest.mark.parametrize('header', [12345, None, 12.345, 'caf\u00e9'])
 @pytest.mark.parametrize('index_header', [False, True])
 def test_html_truncates_non_string_headers(tmpdir, writer, header, index_header):
-    from petl import tohtml, teehtml
+    from petl import teehtml, tohtml
     from petl.compat import text_type
 
     table = [(header,), ('abcdef',)]
@@ -160,7 +160,7 @@ def test_html_truncates_non_string_headers(tmpdir, writer, header, index_header)
 
 @pytest.mark.parametrize('writer', ['tohtml', 'teehtml'])
 def test_html_escapes_cell_and_header_text(tmpdir, writer):
-    from petl import tohtml, teehtml
+    from petl import teehtml, tohtml
 
     table = [['na<b>me', 'plain'],
              ['AT&T', '<script>alert(1)</script>'],

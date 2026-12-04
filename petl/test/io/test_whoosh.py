@@ -1,13 +1,10 @@
-import os
 import tempfile
 
 import pytest
 
-from petl.test.helpers import ieq
 import petl as etl
-from petl.io.whoosh import fromtextindex, totextindex, appendtextindex, \
-    searchtextindex
-
+from petl.io.whoosh import appendtextindex, fromtextindex, searchtextindex, totextindex
+from petl.test.helpers import ieq
 
 try:
     import whoosh  # noqa: F401
@@ -15,9 +12,10 @@ except ImportError as e:
     pytest.skip('SKIP whoosh tests: %s' % e, allow_module_level=True)
 else:
 
-    from whoosh.index import create_in
-    from whoosh.fields import *
     import datetime
+
+    from whoosh.fields import *
+    from whoosh.index import create_in
 
     def test_fromindex_dirname():
 

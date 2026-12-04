@@ -1,7 +1,7 @@
-from collections import OrderedDict
-from tempfile import NamedTemporaryFile
-from decimal import Decimal
 import json
+from collections import OrderedDict
+from decimal import Decimal
+from tempfile import NamedTemporaryFile
 
 import pytest
 

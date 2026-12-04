@@ -1,6 +1,5 @@
 from petl.compat import text_type
 
-
 look_style = 'grid'  # alternatives: 'simple', 'minimal'
 look_limit = 5
 look_index_header = False

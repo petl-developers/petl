@@ -3,7 +3,6 @@ import logging
 import sys
 import time
 
-
 from petl.util.base import Table
 from petl.util.statistics import onlinestats
 

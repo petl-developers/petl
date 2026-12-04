@@ -1,9 +1,8 @@
 from collections import namedtuple
-from math import isfinite
 from fractions import Fraction
+from math import isfinite
 
-
-from petl.util.base import values, Table
+from petl.util.base import Table, values
 
 
 def limits(table, field):

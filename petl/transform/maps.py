@@ -1,12 +1,11 @@
 import operator
 from collections import OrderedDict
-from petl.compat import next, string_types, text_type
-
 
 from petl import config
+from petl.compat import string_types, text_type
 from petl.errors import ArgumentError
-from petl.util.base import Table, expr, rowgroupby, Record, iterpeek
 from petl.transform.sorts import sort
+from petl.util.base import Record, Table, expr, iterpeek, rowgroupby
 
 
 def fieldmap(table, mappings=None, failonerror=None, errorvalue=None, trusted=True):

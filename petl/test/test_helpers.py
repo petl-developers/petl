@@ -1,6 +1,6 @@
 import pytest
 
-from petl.test.helpers import eq_, ieq, get_env_vars_named
+from petl.test.helpers import eq_, get_env_vars_named, ieq
 
 GET_ENV_PREFIX = "PETL_TEST_HELPER_ENVVAR_"
 

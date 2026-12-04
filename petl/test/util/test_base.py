@@ -5,10 +5,19 @@ from contextlib import closing
 import pytest
 
 from petl.errors import FieldSelectionError
-from petl.test.helpers import ieq, eq_
-from petl.compat import next
-from petl.util.base import header, fieldnames, data, dicts, records, \
-    namedtuples, itervalues, values, rowgroupby, expr
+from petl.test.helpers import eq_, ieq
+from petl.util.base import (
+    data,
+    dicts,
+    expr,
+    fieldnames,
+    header,
+    itervalues,
+    namedtuples,
+    records,
+    rowgroupby,
+    values,
+)
 from petl.util.lookups import recordlookup
 
 

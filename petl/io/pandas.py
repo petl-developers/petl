@@ -1,6 +1,5 @@
 import inspect
 
-
 from petl.util.base import Table
 
 
