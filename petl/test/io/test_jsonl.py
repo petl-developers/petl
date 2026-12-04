@@ -1,10 +1,7 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-from collections import OrderedDict
-from tempfile import NamedTemporaryFile
-from decimal import Decimal
 import json
+from collections import OrderedDict
+from decimal import Decimal
+from tempfile import NamedTemporaryFile
 
 import pytest
 

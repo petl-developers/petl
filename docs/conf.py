@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-#
 # petl documentation build configuration file, created by
 # sphinx-quickstart on Fri Aug 19 11:16:43 2011.
 #

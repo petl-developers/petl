@@ -1,15 +1,27 @@
-from __future__ import absolute_import, print_function, division
-
 from collections import OrderedDict
 
 import pytest
 
 from petl.errors import FieldSelectionError
 from petl.test.helpers import ieq
-from petl.util import expr, empty, coalesce
-from petl.transform.basics import cut, cat, addfield, rowslice, head, tail, \
-    cutout, skipcomments, annex, addrownumbers, addcolumn, \
-    addfieldusingcontext, movefield, stack, addfields
+from petl.transform.basics import (
+    addcolumn,
+    addfield,
+    addfields,
+    addfieldusingcontext,
+    addrownumbers,
+    annex,
+    cat,
+    cut,
+    cutout,
+    head,
+    movefield,
+    rowslice,
+    skipcomments,
+    stack,
+    tail,
+)
+from petl.util import coalesce, empty, expr
 
 
 def test_cut():
@@ -17,7 +29,7 @@ def test_cut():
     table = (('foo', 'bar', 'baz'),
              ('A', 1, 2),
              ('B', '2', '3.4'),
-             (u'B', u'3', u'7.8', True),
+             ('B', '3', '7.8', True),
              ('D', 'xyz', 9.0),
              ('E', None))
 
@@ -25,7 +37,7 @@ def test_cut():
     expectation = (('foo',),
                    ('A',),
                    ('B',),
-                   (u'B',),
+                   ('B',),
                    ('D',),
                    ('E',))
     ieq(expectation, cut1)
@@ -34,7 +46,7 @@ def test_cut():
     expectation = (('foo', 'baz'),
                    ('A', 2),
                    ('B', '3.4'),
-                   (u'B', u'7.8'),
+                   ('B', '7.8'),
                    ('D', 9.0),
                    ('E', None))
     ieq(expectation, cut2)
@@ -43,7 +55,7 @@ def test_cut():
     expectation = (('foo', 'baz'),
                    ('A', 2),
                    ('B', '3.4'),
-                   (u'B', u'7.8'),
+                   ('B', '7.8'),
                    ('D', 9.0),
                    ('E', None))
     ieq(expectation, cut3)
@@ -52,7 +64,7 @@ def test_cut():
     expectation = (('bar', 'foo'),
                    (1, 'A'),
                    ('2', 'B'),
-                   (u'3', u'B'),
+                   ('3', 'B'),
                    ('xyz', 'D'),
                    (None, 'E'))
     ieq(expectation, cut4)
@@ -61,7 +73,7 @@ def test_cut():
     expectation = (('foo', 'baz'),
                    ('A', 2),
                    ('B', '3.4'),
-                   (u'B', u'7.8'),
+                   ('B', '7.8'),
                    ('D', 9.0),
                    ('E', None))
     ieq(expectation, cut5)
@@ -86,7 +98,7 @@ def test_cutout():
     table = (('foo', 'bar', 'baz'),
              ('A', 1, 2),
              ('B', '2', '3.4'),
-             (u'B', u'3', u'7.8', True),
+             ('B', '3', '7.8', True),
              ('D', 'xyz', 9.0),
              ('E', None))
 
@@ -94,7 +106,7 @@ def test_cutout():
     expectation = (('foo',),
                    ('A',),
                    ('B',),
-                   (u'B',),
+                   ('B',),
                    ('D',),
                    ('E',))
     ieq(expectation, cut1)
@@ -103,7 +115,7 @@ def test_cutout():
     expectation = (('foo', 'baz'),
                    ('A', 2),
                    ('B', '3.4'),
-                   (u'B', u'7.8'),
+                   ('B', '7.8'),
                    ('D', 9.0),
                    ('E', None))
     ieq(expectation, cut2)
@@ -112,7 +124,7 @@ def test_cutout():
     expectation = (('foo', 'baz'),
                    ('A', 2),
                    ('B', '3.4'),
-                   (u'B', u'7.8'),
+                   ('B', '7.8'),
                    ('D', 9.0),
                    ('E', None))
     ieq(expectation, cut3)
@@ -189,7 +201,7 @@ def test_cat():
     table3 = (('foo', 'bar', 'baz'),
               ('A', 1, 2),
               ('B', '2', '3.4'),
-              (u'B', u'3', u'7.8', True),
+              ('B', '3', '7.8', True),
               ('D', 'xyz', 9.0),
               ('E', None))
 
@@ -197,7 +209,7 @@ def test_cat():
     expectation = (('foo', 'bar', 'baz'),
                    ('A', 1, 2),
                    ('B', '2', '3.4'),
-                   (u'B', u'3', u'7.8'),
+                   ('B', '3', '7.8'),
                    ('D', 'xyz', 9.0),
                    ('E', None, None))
     ieq(expectation, cat3)
@@ -211,7 +223,7 @@ def test_cat():
                    (None, 'D', False),
                    ('A', 1, 2),
                    ('B', '2', '3.4'),
-                   (u'B', u'3', u'7.8'),
+                   ('B', '3', '7.8'),
                    ('D', 'xyz', 9.0),
                    ('E', None, None))
     ieq(expectation, cat4)
@@ -515,7 +527,7 @@ def test_rowslice():
     table = (('foo', 'bar', 'baz'),
              ('A', 1, 2),
              ('B', '2', '3.4'),
-             (u'B', u'3', u'7.8', True),
+             ('B', '3', '7.8', True),
              ('D', 'xyz', 9.0),
              ('E', None))
 

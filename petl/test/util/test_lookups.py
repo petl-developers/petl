@@ -1,11 +1,16 @@
-from __future__ import absolute_import, print_function, division
-
 import pytest
 
+from petl import (
+    cut,
+    dictlookup,
+    dictlookupone,
+    lookup,
+    lookupone,
+    recordlookup,
+    recordlookupone,
+)
 from petl.errors import DuplicateKeyError, FieldSelectionError
 from petl.test.helpers import eq_
-from petl import cut, lookup, lookupone, dictlookup, dictlookupone, \
-    recordlookup, recordlookupone
 
 
 def test_lookup():

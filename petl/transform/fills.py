@@ -1,11 +1,5 @@
-from __future__ import absolute_import, print_function, division
-
-
-from petl.compat import next
-
-
-from petl.util.base import Table, asindices
 from petl.errors import FieldSelectionError
+from petl.util.base import Table, asindices
 
 
 def filldown(table, *fields, **kwargs):

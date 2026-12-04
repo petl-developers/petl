@@ -1,23 +1,17 @@
-from __future__ import absolute_import, print_function, division
-
-
-import os
 import gc
 import logging
-from datetime import datetime
+import os
 import platform
+from datetime import datetime
 
 import pytest
 
 from petl import config
-from petl.compat import next
-
 from petl.errors import FieldSelectionError
-from petl.test.helpers import ieq, eq_
-from petl.util import nrows
+from petl.test.helpers import eq_, ieq
 from petl.transform.basics import cat
-from petl.transform.sorts import sort, mergesort, issorted
-
+from petl.transform.sorts import issorted, mergesort, sort
+from petl.util import nrows
 
 logger = logging.getLogger(__name__)
 debug = logger.debug
@@ -613,7 +607,7 @@ def test_issorted_empty():
 @pytest.mark.parametrize('reverse', [False, True])
 @pytest.mark.parametrize('strict', [False, True])
 @pytest.mark.parametrize('header, rows', [
-    (('foo',), [(None,), (1,), (b'b',), (u'a',)]),
+    (('foo',), [(None,), (1,), (b'b',), ('a',)]),
     (('foo', 'bar'), [('a', None), ('a', 1), ('a', 'x'), ('b', None)]),
     (('foo', 'bar'), [('a',), ('a', 1), ('b',)]),
 ])

@@ -1,20 +1,15 @@
-# -*- coding: utf-8 -*-
-from __future__ import division, print_function, absolute_import
-
-
 from itertools import chain
 from tempfile import NamedTemporaryFile
 
 import pytest
 
+import petl as etl
+from petl.io.pytables import appendhdf5, fromhdf5, fromhdf5sorted, tohdf5
 from petl.test.helpers import ieq
 from petl.transform.sorts import sort
-import petl as etl
-from petl.io.pytables import fromhdf5, fromhdf5sorted, tohdf5, appendhdf5
-
 
 try:
-    import tables # noqa: F401
+    import tables
 except ImportError as e:
     pytest.skip('SKIP pytables tests: %s' % e, allow_module_level=True)
 else:

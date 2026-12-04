@@ -1,12 +1,9 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
 import itertools
 from contextlib import contextmanager
 
 from petl.compat import text_type
-from petl.util.base import Table, data
 from petl.io.sources import read_source_from_arg, write_source_from_arg
+from petl.util.base import Table, data
 
 
 def fromxlsx(filename, sheet=None, range_string=None, min_row=None,

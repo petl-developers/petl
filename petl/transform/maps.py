@@ -1,15 +1,11 @@
-from __future__ import absolute_import, print_function, division
-
-
 import operator
 from collections import OrderedDict
-from petl.compat import next, string_types, text_type
 
-
-import petl.config as config
+from petl import config
+from petl.compat import string_types, text_type
 from petl.errors import ArgumentError
-from petl.util.base import Table, expr, rowgroupby, Record, iterpeek
 from petl.transform.sorts import sort
+from petl.util.base import Record, Table, expr, iterpeek, rowgroupby
 
 
 def fieldmap(table, mappings=None, failonerror=None, errorvalue=None, trusted=True):
@@ -100,7 +96,7 @@ def iterfieldmap(source, mappings, failonerror, errorvalue, trusted):
     outhdr = mappings.keys()
     yield tuple(outhdr)
 
-    mapfuns = dict()
+    mapfuns = {}
     for outfld, m in mappings.items():
         if m in hdr:
             mapfuns[outfld] = operator.itemgetter(m)
@@ -125,7 +121,7 @@ def iterfieldmap(source, mappings, failonerror, errorvalue, trusted):
     # wrap rows as records
     it = (Record(row, flds) for row in it)
     for row in it:
-        outrow = list()
+        outrow = []
         for outfld in outhdr:
             try:
                 val = mapfuns[outfld](row)

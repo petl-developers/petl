@@ -1,11 +1,9 @@
-from __future__ import absolute_import, print_function, division
-
 from collections import Counter
-from petl.compat import next
+
 from petl.comparison import Comparable
-from petl.util.base import header, Table
-from petl.transform.sorts import sort
 from petl.transform.basics import cut
+from petl.transform.sorts import sort
+from petl.util.base import Table, header
 
 
 def complement(a, b, presorted=False, buffersize=None, tempdir=None,

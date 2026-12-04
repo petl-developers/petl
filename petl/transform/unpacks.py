@@ -1,10 +1,6 @@
-from __future__ import absolute_import, print_function, division
-
-
 import itertools
-from petl.compat import next, text_type
 
-
+from petl.compat import text_type
 from petl.errors import ArgumentError
 from petl.util.base import Table
 
@@ -37,6 +33,9 @@ def unpack(table, field, newfields=None, include_original=False, missing=None):
 
     A missing (``None``) value is treated as an empty sequence: all new
     fields receive `missing` rather than raising a ``TypeError``.
+
+    Short rows are padded with `missing`; an absent sequence is treated
+    as an empty sequence.
 
     Negative field indices count from the end of the header.
     When field names repeat, an index selects that position rather than the
@@ -104,7 +103,9 @@ def iterunpack(source, field, newfields, include_original, missing):
 
     # construct the output data
     for row in it:
-        value = row[field_index]
+        value = row[field_index] if field_index < len(row) else None
+        if len(row) < len(flds):
+            row = list(row) + [missing] * (len(flds) - len(row))
         if include_original:
             out_row = list(row)
         else:
@@ -207,7 +208,7 @@ def iterunpackdict(table, field, keys, includeoriginal, samplesize, missing):
         for row in sample:
             try:
                 keys |= set(row[fidx].keys())
-            except AttributeError:
+            except (AttributeError, IndexError):
                 pass
         it = itertools.chain(sample, it)
         keys = sorted(keys)
@@ -217,6 +218,7 @@ def iterunpackdict(table, field, keys, includeoriginal, samplesize, missing):
     # generate the data rows
     for row in it:
         outrow = list(row)
+        outrow.extend([missing] * (len(flds) - len(outrow)))
         if not includeoriginal:
             del outrow[fidx]
         for key in keys:

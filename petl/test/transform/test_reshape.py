@@ -1,19 +1,15 @@
-from __future__ import absolute_import, print_function, division
-
-
-from datetime import datetime
 import gc
 import os
 import subprocess
 import sys
+from datetime import datetime
 
 import pytest
 
 from petl.errors import ArgumentError, FieldSelectionError
 from petl.test.helpers import ieq
-from petl.transform.reshape import melt, recast, transpose, pivot, flatten, \
-    unflatten
-from petl.transform.regex import split, capture
+from petl.transform.regex import capture, split
+from petl.transform.reshape import flatten, melt, pivot, recast, transpose, unflatten
 
 
 def test_melt_1():
@@ -186,7 +182,7 @@ def test_recast_1():
 @pytest.mark.parametrize('first, second, expected_header', [
     (2024, 'forecast', ('id', 2024, 'forecast')),
     (None, 2024, ('id', None, 2024)),
-    (b'actual', u'forecast', ('id', b'actual', u'forecast')),
+    (b'actual', 'forecast', ('id', b'actual', 'forecast')),
     ('actual', 'forecast', ('id', 'actual', 'forecast')),
     (2024, 2025, ('id', 2024, 2025)),
 ])
@@ -341,7 +337,7 @@ def test_recast_headerless():
 @pytest.fixture(params=[None, 2])
 def recast_cache(request, monkeypatch, tmpdir):
     import petl.config
-    import petl.transform.sorts as sorts
+    from petl.transform import sorts
 
     monkeypatch.setattr(petl.config, 'sort_buffersize', request.param)
     calls = []
@@ -388,7 +384,7 @@ def test_recast_lazy_partial_read(recast_cache):
     reads = []
     table = [('id', 'variable', 'value'), (2, 'a', 20), (1, 'a', 10)]
 
-    class Source(object):
+    class Source:
         def __iter__(self):
             reads.append(True)
             return iter(table)
@@ -412,6 +408,23 @@ def test_recast_lazy_partial_read(recast_cache):
     assert len(calls) == 1
     assert len(reads) == reads_after_sort
 
+
+
+def test_recast_no_key_fields():
+    # no fields remain to infer as key: expect a single wide record
+    # https://github.com/petl-developers/petl/issues/821
+    table = [["variable", "value"], ["age", 12], ["name", "Ada"]]
+    actual = list(recast(table))
+    expect = [("age", "name"), (12, "Ada")]
+    assert actual == expect
+
+
+def test_recast_melted_with_empty_key():
+    table = [["age", "name"], [12, "Ada"]]
+    melted = list(melt(table, key=[]))
+    actual = list(recast(melted))
+    expect = [("age", "name"), (12, "Ada")]
+    assert actual == expect
 
 
 @pytest.mark.parametrize('combine', ['cat', 'stack', 'annex'])
@@ -497,7 +510,7 @@ def test_recast_row_edits_after_partial_read(recast_cache):
 
 
 def test_recast_source_reuses_row(recast_cache):
-    class Source(object):
+    class Source:
         def __iter__(self):
             yield ['id', 'variable', 'value']
             row = [None, 'a', None]
@@ -539,7 +552,7 @@ def test_recast_cache_cleanup(recast_cache):
 def test_recast_sort_error(recast_cache):
     calls, directory, _ = recast_cache
 
-    class Source(object):
+    class Source:
         fail = True
         rows = [('id', 'variable', 'value'), (3, 'a', 30), (1, 'a', 10),
                 (2, 'a', 20), (4, 'a', 40)]
@@ -934,3 +947,13 @@ else:
     raise RuntimeError('recast accepted a missing value field')
 """
     subprocess.check_call([sys.executable, '-O', '-c', code])
+
+
+def test_recast_empty_key_cached_source_changes():
+    table = [('variable', 'value'), ('a', 10), ('b', 20)]
+    view = recast(table, key=[])
+    expected = [('a', 'b'), (10, 20)]
+    assert [row for row in view] == expected
+    table.append(('a', 30))
+    assert [row for row in view] == expected
+    assert [row for row in recast(table, key=[])] == [('a', 'b'), ([10, 30], 20)]

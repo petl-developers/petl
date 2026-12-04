@@ -1,18 +1,12 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
 import os
 import sqlite3
+from contextlib import closing
 from tempfile import NamedTemporaryFile
-from petl.compat import next
 
-
-import petl.io.db as db
-from petl.test.helpers import ieq, eq_
-from petl.io.db import fromdb, todb, appenddb
+from petl.io import db
+from petl.io.db import appenddb, fromdb, todb
 from petl.io.db_create import drop_table
-
+from petl.test.helpers import eq_, ieq
 
 # N.B., this file only tests the DB-related functions using sqlite3,
 # as anything else requires database connection configuration. See
@@ -20,7 +14,7 @@ from petl.io.db_create import drop_table
 # MySQL and Postgres.
 
 
-class LoggingConnection(object):
+class LoggingConnection:
 
     def __init__(self):
         self.sql = []
@@ -44,8 +38,8 @@ def test_drop_table_if_exists_sql():
     drop_table(dbo, 'test_create', commit=False)
     drop_table(dbo, 'test_create', commit=False, if_exists=True)
 
-    eq_([u'DROP TABLE "test_create"',
-         u'DROP TABLE IF EXISTS "test_create"'],
+    eq_(['DROP TABLE "test_create"',
+         'DROP TABLE IF EXISTS "test_create"'],
         dbo.sql)
 
 
@@ -180,12 +174,11 @@ def test_fromdb():
     ieq(expect, actual)  # verify can iterate twice
 
     # test iterators are isolated
-    i1 = iter(actual)
-    i2 = iter(actual)
-    eq_(('foo', 'bar'), next(i1))
-    eq_(('a', 1), next(i1))
-    eq_(('foo', 'bar'), next(i2))
-    eq_(('b', 2), next(i1))
+    with closing(iter(actual)) as i1, closing(iter(actual)) as i2:
+        eq_(('foo', 'bar'), next(i1))
+        eq_(('a', 1), next(i1))
+        eq_(('foo', 'bar'), next(i2))
+        eq_(('b', 2), next(i1))
 
 
 def test_fromdb_mkcursor():

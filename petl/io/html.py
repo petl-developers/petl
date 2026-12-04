@@ -1,19 +1,14 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
 # standard library dependencies
 import io
-from petl.compat import text_type, numeric_types, next, izip_longest, \
-    string_types, callable
+from html import escape as html_escape
+from itertools import zip_longest
 
+from petl.compat import numeric_types, string_types, text_type
 
 # internal dependencies
 from petl.errors import ArgumentError
-from html import escape as html_escape
-
-from petl.util.base import Table, Record
 from petl.io.sources import write_source_from_arg
+from petl.util.base import Record, Table
 
 
 def tohtml(table, source=None, encoding=None, errors='strict', caption=None,
@@ -219,7 +214,7 @@ def _write_row(f, flds, row, lineterminator, vrepr, tr_style, td_styles,
         f.write(("<tr style='%s'>" % tr_css) + lineterminator)
     else:
         f.write("<tr>" + lineterminator)
-    for h, v in izip_longest(flds, row, fillvalue=None):
+    for h, v in zip_longest(flds, row, fillvalue=None):
         r = vrepr(v)
         if truncate:
             r = r[:truncate]

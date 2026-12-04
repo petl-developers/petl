@@ -1,5 +1,3 @@
-from __future__ import absolute_import, division, print_function
-
 import pytest
 
 from petl import (
@@ -490,6 +488,26 @@ def _test_leftjoin(leftjoin_impl):
 
 def test_leftjoin():
     _test_leftjoin(leftjoin)
+
+
+@pytest.mark.parametrize('join_impl', [leftjoin, outerjoin])
+@pytest.mark.parametrize('presorted', [False, True])
+@pytest.mark.parametrize('right, expect', [
+    ((('id', 'shape'),),
+     (('id', 'amount', 'shape'),
+      (None, 10, None), (None, 20, None), (2, 30, None))),
+    ((('id', 'shape'), (None, 'square')),
+     (('id', 'amount', 'shape'),
+      (None, 10, 'square'), (None, 20, 'square'), (2, 30, None))),
+    ((('id', 'shape'), (2, 'circle')),
+     (('id', 'amount', 'shape'),
+      (None, 10, None), (None, 20, None), (2, 30, 'circle'))),
+])
+def test_leftjoin_none_key(join_impl, presorted, right, expect):
+    left = (('id', 'amount'), (None, 10), (None, 20), (2, 30))
+    actual = join_impl(left, right, key='id', presorted=presorted)
+    ieq(expect, actual)
+    ieq(expect, actual)
 
 
 def _test_rightjoin_1(rightjoin_impl):

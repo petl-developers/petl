@@ -1,26 +1,31 @@
-from __future__ import absolute_import, print_function, division
-
-
 import logging
 
 import pytest
 
 import petl as etl
-from petl.test.helpers import ieq, eq_
-from petl.util.vis import lookall
 from petl.errors import DuplicateKeyError
-from petl.transform.intervals import intervallookup, intervallookupone, \
-    facetintervallookup, facetintervallookupone, intervaljoin, \
-    intervalleftjoin, intervaljoinvalues, intervalsubtract, \
-    collapsedintervals, _Interval, intervalantijoin
-
+from petl.test.helpers import eq_, ieq
+from petl.transform.intervals import (
+    _Interval,
+    collapsedintervals,
+    facetintervallookup,
+    facetintervallookupone,
+    intervalantijoin,
+    intervaljoin,
+    intervaljoinvalues,
+    intervalleftjoin,
+    intervallookup,
+    intervallookupone,
+    intervalsubtract,
+)
+from petl.util.vis import lookall
 
 logger = logging.getLogger(__name__)
 debug = logger.debug
 
 
 try:
-    import intervaltree # noqa: F401
+    import intervaltree  # noqa: F401
 except ImportError as e:
     pytest.skip('SKIP interval tests: %s' % e, allow_module_level=True)
 else:

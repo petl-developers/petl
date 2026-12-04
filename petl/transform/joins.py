@@ -1,9 +1,7 @@
-from __future__ import absolute_import, division, print_function
-
 import itertools
 
 from petl.comparison import Comparable, comparable_itemgetter
-from petl.compat import next, text_type
+from petl.compat import text_type
 from petl.errors import ArgumentError
 from petl.transform.basics import cut, cutout, stack
 from petl.transform.dedup import distinct
@@ -413,6 +411,7 @@ def iterjoin(left, right, lkey, rkey, leftouter=False, rightouter=False,
     rgit = itertools.groupby(rit, key=rgetk)
     lrowgrp = []
     rrowgrp = []
+    lgrp_pending = False
 
     # loop until *either* of the iterators is exhausted
     # initialise here to handle empty tables
@@ -421,6 +420,7 @@ def iterjoin(left, right, lkey, rkey, leftouter=False, rightouter=False,
 
         # pick off initial row groups
         lkval, lrowgrp = next(lgit)
+        lgrp_pending = True
         rkval, rrowgrp = next(rgit)
 
         while True:
@@ -429,7 +429,9 @@ def iterjoin(left, right, lkey, rkey, leftouter=False, rightouter=False,
                     for row in joinrows(lrowgrp, None):
                         yield tuple(row)
                 # advance left
+                lgrp_pending = False
                 lkval, lrowgrp = next(lgit)
+                lgrp_pending = True
             elif lkval > rkval:
                 if rightouter:
                     for row in joinrows(None, rrowgrp):
@@ -440,7 +442,9 @@ def iterjoin(left, right, lkey, rkey, leftouter=False, rightouter=False,
                 for row in joinrows(lrowgrp, rrowgrp):
                     yield tuple(row)
                 # advance both
+                lgrp_pending = False
                 lkval, lrowgrp = next(lgit)
+                lgrp_pending = True
                 rkval, rrowgrp = next(rgit)
 
     except StopIteration:
@@ -448,7 +452,8 @@ def iterjoin(left, right, lkey, rkey, leftouter=False, rightouter=False,
 
     # make sure any left rows remaining are yielded
     if leftouter:
-        if lkval > rkval:
+        # an empty right table leaves rkval equal to a None key
+        if lgrp_pending:
             # yield anything that got left hanging
             for row in joinrows(lrowgrp, None):
                 yield tuple(row)
@@ -523,7 +528,7 @@ class CrossJoinView(Table):
 def itercrossjoin(sources, prefix):
 
     # construct fields
-    outhdr = list()
+    outhdr = []
     iterators = [iter(source) for source in sources]
     for i, it in enumerate(iterators):
         fields = next(it)
@@ -535,7 +540,7 @@ def itercrossjoin(sources, prefix):
     yield tuple(outhdr)
 
     for prod in itertools.product(*iterators):
-        outrow = list()
+        outrow = []
         for row in prod:
             outrow.extend(row)
         yield tuple(outrow)

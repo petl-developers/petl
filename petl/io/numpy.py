@@ -1,11 +1,7 @@
-# -*- coding: utf-8 -*-
-from __future__ import division, print_function, absolute_import
-
-
 from itertools import chain
 
-from petl.compat import next, string_types
-from petl.util.base import iterpeek, ValuesView, Table
+from petl.compat import string_types
+from petl.util.base import Table, ValuesView, iterpeek
 from petl.util.materialise import columns
 
 

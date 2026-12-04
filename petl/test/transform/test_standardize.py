@@ -1,11 +1,7 @@
-from __future__ import absolute_import, print_function, division
-
-
 import math
 from decimal import Decimal
 
 import pytest
-
 
 from petl.errors import FieldSelectionError
 from petl.test.helpers import ieq

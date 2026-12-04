@@ -1,11 +1,10 @@
-from __future__ import division, print_function, absolute_import
-
-
 # fromcsv()
 ###########
 
-import petl as etl
 import csv
+
+import petl as etl
+
 # set up a CSV file to demonstrate with
 table1 = [['foo', 'bar'],
           ['a', 1],
@@ -24,6 +23,7 @@ table2
 #########
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['a', 1],
           ['b', 2],

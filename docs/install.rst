@@ -44,7 +44,7 @@ documentation for each file format.
 Also is possible to install some of dependencies when installing `petl` by
 specifying optional extra features, e.g.::
 
-    $ pip install petl['avro', 'interval', 'remote']
+    $ pip install "petl[avro,interval,remote]"
 
 The available extra features are:
 

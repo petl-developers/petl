@@ -1,12 +1,8 @@
-from __future__ import absolute_import, print_function, division
-
-
 import operator
+
 from petl.compat import text_type
-
-
 from petl.errors import DuplicateKeyError
-from petl.util.base import Table, asindices, asdict, Record, rowgetter
+from petl.util.base import Record, Table, asdict, asindices, rowgetter
 
 
 def _setup_lookup(table, key, value):
@@ -85,7 +81,7 @@ def lookup(table, key, value=None, dictionary=None):
     """
 
     if dictionary is None:
-        dictionary = dict()
+        dictionary = {}
 
     # setup
     it, getkey, getvalue = _setup_lookup(table, key, value)
@@ -162,7 +158,7 @@ def lookupone(table, key, value=None, dictionary=None, strict=False):
     """
 
     if dictionary is None:
-        dictionary = dict()
+        dictionary = {}
 
     # setup
     it, getkey, getvalue = _setup_lookup(table, key, value)
@@ -225,7 +221,7 @@ def dictlookup(table, key, dictionary=None):
     """
 
     if dictionary is None:
-        dictionary = dict()
+        dictionary = {}
 
     it = iter(table)
     try:
@@ -306,7 +302,7 @@ def dictlookupone(table, key, dictionary=None, strict=False):
     """
 
     if dictionary is None:
-        dictionary = dict()
+        dictionary = {}
 
     it = iter(table)
     try:
@@ -337,7 +333,7 @@ def recordlookup(table, key, dictionary=None):
     """
 
     if dictionary is None:
-        dictionary = dict()
+        dictionary = {}
 
     it = iter(table)
     try:
@@ -372,7 +368,7 @@ def recordlookupone(table, key, dictionary=None, strict=False):
     """
 
     if dictionary is None:
-        dictionary = dict()
+        dictionary = {}
 
     it = iter(table)
     try:

@@ -1,29 +1,66 @@
-from __future__ import absolute_import, print_function, division
-
-
-from petl.util.base import Table, Record, values, distinctvalues, header, data, \
-    fieldnames, records, dicts, namedtuples, expr, rowgroupby, empty, wrap
-
-from petl.util.lookups import lookup, lookupone, dictlookup, dictlookupone, \
-    recordlookup, recordlookupone
-
-from petl.util.parsers import dateparser, timeparser, datetimeparser, \
-    numparser, boolparser
-
-from petl.util.vis import look, lookall, lookstr, lookallstr, see
-
-from petl.util.random import randomtable, dummytable
-
-from petl.util.counting import parsecounter, parsecounts, typecounter, \
-    typecounts, valuecount, valuecounter, valuecounts, stringpatterncounter, \
-    stringpatterns, rowlengths, nrows
-
-from petl.util.materialise import listoflists, listoftuples, tupleoflists, \
-    tupleoftuples, columns, facetcolumns
-
-from petl.util.timing import progress, log_progress, clock
-
+from petl.util.base import (
+    Record,
+    Table,
+    data,
+    dicts,
+    distinctvalues,
+    empty,
+    expr,
+    fieldnames,
+    header,
+    namedtuples,
+    records,
+    rowgroupby,
+    values,
+    wrap,
+)
+from petl.util.counting import (
+    nrows,
+    parsecounter,
+    parsecounts,
+    rowlengths,
+    stringpatterncounter,
+    stringpatterns,
+    typecounter,
+    typecounts,
+    valuecount,
+    valuecounter,
+    valuecounts,
+)
+from petl.util.lookups import (
+    dictlookup,
+    dictlookupone,
+    lookup,
+    lookupone,
+    recordlookup,
+    recordlookupone,
+)
+from petl.util.materialise import (
+    columns,
+    facetcolumns,
+    listoflists,
+    listoftuples,
+    tupleoflists,
+    tupleoftuples,
+)
+from petl.util.misc import (
+    coalesce,
+    diffheaders,
+    diffvalues,
+    nthword,
+    strjoin,
+    substringafter,
+    substringbefore,
+    typeset,
+)
+from petl.util.parsers import (
+    boolparser,
+    dateparser,
+    datetimeparser,
+    numparser,
+    timeparser,
+)
+from petl.util.random import dummytable, randomtable
 from petl.util.statistics import limits, stats
-
-from petl.util.misc import typeset, diffheaders, diffvalues, nthword, strjoin, \
-    substringbefore, substringafter, coalesce
+from petl.util.timing import clock, log_progress, progress
+from petl.util.vis import look, lookall, lookallstr, lookstr, see

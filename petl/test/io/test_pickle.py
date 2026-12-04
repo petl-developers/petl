@@ -1,13 +1,8 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
+import pickle
 from tempfile import NamedTemporaryFile
-from petl.compat import pickle
 
-
+from petl.io.pickle import appendpickle, frompickle, topickle
 from petl.test.helpers import ieq
-from petl.io.pickle import frompickle, topickle, appendpickle
 
 
 def picklereader(fl):

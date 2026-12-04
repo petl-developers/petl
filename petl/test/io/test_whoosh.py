@@ -1,17 +1,10 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
-import os
 import tempfile
 
 import pytest
 
-from petl.test.helpers import ieq
 import petl as etl
-from petl.io.whoosh import fromtextindex, totextindex, appendtextindex, \
-    searchtextindex
-
+from petl.io.whoosh import appendtextindex, fromtextindex, searchtextindex, totextindex
+from petl.test.helpers import ieq
 
 try:
     import whoosh  # noqa: F401
@@ -19,9 +12,10 @@ except ImportError as e:
     pytest.skip('SKIP whoosh tests: %s' % e, allow_module_level=True)
 else:
 
-    from whoosh.index import create_in
-    from whoosh.fields import *
     import datetime
+
+    from whoosh.fields import *
+    from whoosh.index import create_in
 
     def test_fromindex_dirname():
 
@@ -39,9 +33,9 @@ else:
         writer.commit()
 
         # N.B., fields get sorted
-        expect = ((u'path', u'title'),
-                  (u'/a', u'First document'),
-                  (u'/b', u'Second document'))
+        expect = (('path', 'title'),
+                  ('/a', 'First document'),
+                  ('/b', 'Second document'))
         actual = fromtextindex(dirname)
         ieq(expect, actual)
 
@@ -61,9 +55,9 @@ else:
         writer.commit()
 
         # N.B., fields get sorted
-        expect = ((u'path', u'title'),
-                  (u'/a', u'First document'),
-                  (u'/b', u'Second document'))
+        expect = (('path', 'title'),
+                  ('/a', 'First document'),
+                  ('/b', 'Second document'))
         actual = fromtextindex(ix)
         ieq(expect, actual)
 
@@ -82,9 +76,9 @@ else:
         writer.commit()
 
         # N.B., fields get sorted
-        expect = ((u'docnum', u'path', u'title'),
-                  (0, u'/a', u'First document'),
-                  (1, u'/b', u'Second document'))
+        expect = (('docnum', 'path', 'title'),
+                  (0, '/a', 'First document'),
+                  (1, '/b', 'Second document'))
         actual = fromtextindex(dirname, docnum_field='docnum')
         ieq(expect, actual)
 
@@ -94,9 +88,9 @@ else:
 
         # name fields in ascending order as whoosh sorts fields on the way out
         tbl = (('f0', 'f1', 'f2', 'f3', 'f4'),
-               (u'AAA', 12, 4.3, True, datetime.datetime.now()),
-               (u'BBB', 6, 3.4, False, datetime.datetime(1900, 1, 31)),
-               (u'CCC', 42, 7.8, True, datetime.datetime(2100, 12, 25)))
+               ('AAA', 12, 4.3, True, datetime.datetime.now()),
+               ('BBB', 6, 3.4, False, datetime.datetime(1900, 1, 31)),
+               ('CCC', 42, 7.8, True, datetime.datetime(2100, 12, 25)))
 
         schema = Schema(f0=TEXT(stored=True),
                         f1=NUMERIC(int, stored=True),
@@ -115,9 +109,9 @@ else:
 
         # name fields in ascending order as whoosh sorts fields on the way out
         tbl = (('f0', 'f1', 'f2', 'f3', 'f4'),
-               (u'AAA', 12, 4.3, True, datetime.datetime.now()),
-               (u'BBB', 6, 3.4, False, datetime.datetime(1900, 1, 31)),
-               (u'CCC', 42, 7.8, True, datetime.datetime(2100, 12, 25)))
+               ('AAA', 12, 4.3, True, datetime.datetime.now()),
+               ('BBB', 6, 3.4, False, datetime.datetime(1900, 1, 31)),
+               ('CCC', 42, 7.8, True, datetime.datetime(2100, 12, 25)))
 
         schema = Schema(f0=TEXT(stored=True),
                         f1=NUMERIC(int, stored=True),
@@ -137,9 +131,9 @@ else:
 
         # name fields in ascending order as whoosh sorts fields on the way out
         tbl = (('f0', 'f1', 'f2', 'f3', 'f4'),
-               (u'AAA', 12, 4.3, True, datetime.datetime.now()),
-               (u'BBB', 6, 3.4, False, datetime.datetime(1900, 1, 31)),
-               (u'CCC', 42, 7.8, True, datetime.datetime(2100, 12, 25)))
+               ('AAA', 12, 4.3, True, datetime.datetime.now()),
+               ('BBB', 6, 3.4, False, datetime.datetime(1900, 1, 31)),
+               ('CCC', 42, 7.8, True, datetime.datetime(2100, 12, 25)))
 
         schema = Schema(f0=TEXT(stored=True),
                         f1=NUMERIC(int, stored=True),
@@ -160,9 +154,9 @@ else:
 
         # name fields in ascending order as whoosh sorts fields on the way out
         tbl = (('f0', 'f1', 'f2', 'f3', 'f4'),
-               (u'AAA', 12, 4.3, True, datetime.datetime.now()),
-               (u'BBB', 6, 3.4, False, datetime.datetime(1900, 1, 31)),
-               (u'CCC', 42, 7.8, True, datetime.datetime(2100, 12, 25)))
+               ('AAA', 12, 4.3, True, datetime.datetime.now()),
+               ('BBB', 6, 3.4, False, datetime.datetime(1900, 1, 31)),
+               ('CCC', 42, 7.8, True, datetime.datetime(2100, 12, 25)))
 
         schema = Schema(f0=TEXT(stored=True),
                         f1=NUMERIC(int, stored=True),
@@ -194,17 +188,17 @@ else:
         writer.commit()
 
         # N.B., fields get sorted
-        expect = ((u'path', u'title'),
-                  (u'/a', u'Oranges'))
+        expect = (('path', 'title'),
+                  ('/a', 'Oranges'))
         # N.B., by default whoosh does not do stemming
         actual = searchtextindex(dirname, 'oranges')
         ieq(expect, actual)
         actual = searchtextindex(dirname, 'add*')
         ieq(expect, actual)
 
-        expect = ((u'path', u'title'),
-                  (u'/a', u'Oranges'),
-                  (u'/b', u'Apples'))
+        expect = (('path', 'title'),
+                  ('/a', 'Oranges'),
+                  ('/b', 'Apples'))
         actual = searchtextindex(dirname, 'doc*')
         ieq(expect, actual)
 
@@ -223,9 +217,9 @@ else:
         writer.commit()
 
         # N.B., fields get sorted
-        expect = ((u'path', u'title'),
-                  (u'/a', u'first document'),
-                  (u'/b', u'second document'))
+        expect = (('path', 'title'),
+                  ('/a', 'first document'),
+                  ('/b', 'second document'))
         actual = etl.fromtextindex(dirname).convert('title', 'lower')
         ieq(expect, actual)
 
@@ -241,15 +235,15 @@ def _row_shape_index(stored_count):
                     extra=TEXT(stored=stored_count > 1))
     index = RamStorage().create_index(schema)
     writer = index.writer()
-    writer.add_document(body=u'alpha', extra=u'beta')
+    writer.add_document(body='alpha', extra='beta')
     writer.commit()
     return index
 
 
 @pytest.mark.parametrize(
     ('stored_count', 'fields', 'values'),
-    [(0, (), ()), (1, ('body',), (u'alpha',)),
-     (2, ('body', 'extra'), (u'alpha', u'beta'))],
+    [(0, (), ()), (1, ('body',), ('alpha',)),
+     (2, ('body', 'extra'), ('alpha', 'beta'))],
 )
 @pytest.mark.parametrize('docnum_field', [None, 'docnum'])
 def test_fromindex_row_shape(stored_count, fields, values, docnum_field):
@@ -269,8 +263,8 @@ def test_fromindex_row_shape(stored_count, fields, values, docnum_field):
 
 @pytest.mark.parametrize(
     ('stored_count', 'fields', 'values'),
-    [(0, (), ()), (1, ('body',), (u'alpha',)),
-     (2, ('body', 'extra'), (u'alpha', u'beta'))],
+    [(0, (), ()), (1, ('body',), ('alpha',)),
+     (2, ('body', 'extra'), ('alpha', 'beta'))],
 )
 @pytest.mark.parametrize('docnum_field', [None, 'docnum'])
 @pytest.mark.parametrize('score_field', [None, 'score'])

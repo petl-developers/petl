@@ -1,16 +1,13 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
 import datetime
-import os
 import json
+import os
 import time
 
 import pytest
 
 from petl.compat import text_type
-from petl.io.gsheet import fromgsheet, togsheet, appendgsheet
-from petl.test.helpers import ieq, get_env_vars_named
+from petl.io.gsheet import appendgsheet, fromgsheet, togsheet
+from petl.test.helpers import get_env_vars_named, ieq
 
 gspread = pytest.importorskip("gspread")
 uuid = pytest.importorskip("uuid")

@@ -1,22 +1,32 @@
-from __future__ import absolute_import, division, print_function
-
+import operator
 import re
 import sys
-from itertools import islice, chain, cycle, product,\
-    permutations, combinations, takewhile, dropwhile, \
-    starmap, groupby, tee
-import operator
-from collections import Counter, namedtuple, OrderedDict
-from itertools import compress, combinations_with_replacement
-from petl.compat import imap, izip, izip_longest, ifilter, ifilterfalse, \
-    reduce, next, string_types, text_type
+from collections import Counter, OrderedDict, namedtuple
+from functools import reduce
+from itertools import (
+    chain,
+    combinations,
+    combinations_with_replacement,
+    compress,
+    cycle,
+    dropwhile,
+    filterfalse,
+    groupby,
+    islice,
+    permutations,
+    product,
+    starmap,
+    takewhile,
+    tee,
+    zip_longest,
+)
 
-
-from petl.errors import FieldSelectionError
 from petl.comparison import comparable_itemgetter
+from petl.compat import string_types, text_type
+from petl.errors import FieldSelectionError
 
 
-class IterContainer(object):
+class IterContainer:
 
     def __contains__(self, item):
         for o in self:
@@ -115,13 +125,13 @@ class IterContainer(object):
         return takewhile(predicate, self)
 
     def ifilter(self, predicate):
-        return ifilter(predicate, self)
+        return filter(predicate, self)
 
     def ifilterfalse(self, predicate):
-        return ifilterfalse(predicate, self)
+        return filterfalse(predicate, self)
 
     def imap(self, function):
-        return imap(function, self)
+        return map(function, self)
 
     def starmap(self, function):
         return starmap(function, self)
@@ -148,10 +158,10 @@ class IterContainer(object):
         return combinations_with_replacement(self, *args, **kwargs)
 
     def izip(self, *args, **kwargs):
-        return izip(self, *args, **kwargs)
+        return zip(self, *args, **kwargs)
 
     def izip_longest(self, *args, **kwargs):
-        return izip_longest(self, *args, **kwargs)
+        return zip_longest(self, *args, **kwargs)
 
     def product(self, *args, **kwargs):
         return product(self, *args, **kwargs)
@@ -259,7 +269,7 @@ def itervalues(table, field, **kwargs):
         except IndexError:
             if len(indices) > 1:
                 # try one at a time
-                value = list()
+                value = []
                 for i in indices:
                     if i < len(row):
                         value.append(row[i])
@@ -286,7 +296,7 @@ def asindices(hdr, spec):
     """Convert the given field `spec` into a list of field indices."""
 
     flds = list(map(text_type, hdr))
-    indices = list()
+    indices = []
     if not isinstance(spec, (list, tuple)):
         spec = (spec,)
     for s in spec:
@@ -446,6 +456,14 @@ def dicts(table, *sliceargs, **kwargs):
 
     Short rows are padded with the value of the `missing` keyword argument.
 
+    Materializing this container with ``list(d)`` can traverse the input twice:
+    Python asks for its length to preallocate the list, and calculating that
+    length iterates the table. For expensive transformations or one-shot input,
+    pass the iterator to ``list()`` instead to collect the rows in one pass::
+
+        >>> list(iter(d))
+        [{'foo': 'a', 'bar': 1}, {'foo': 'b', 'bar': 2}]
+
     """
 
     return DictsView(table, *sliceargs, **kwargs)
@@ -492,7 +510,7 @@ def asdict(hdr, row, missing=None):
         items = [(flds[i], row[i]) for i in range(len(flds))]
     except IndexError:
         # short row, fall back to slower for loop
-        items = list()
+        items = []
         for i, f in enumerate(flds):
             try:
                 v = row[i]
@@ -726,7 +744,7 @@ def expr(expression_text, trusted=True):
         _expr_impl = _unsafe_expr
         if trusted is not None and not trusted:
             try:
-                import asteval # noqa: F401
+                import asteval  # noqa: F401
                 _expr_impl = _safe_expr
             except ImportError:
                 pass
@@ -742,7 +760,7 @@ def expr(expression_text, trusted=True):
     return _expr_impl(strexpr)
 
 
-class PetlAstEval(object):
+class PetlAstEval:
     def __init__(self, expression_text):
         from asteval import Interpreter
 

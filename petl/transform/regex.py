@@ -1,15 +1,11 @@
-from __future__ import absolute_import, print_function, division
-
-
-import re
 import operator
-from petl.compat import next, text_type
+import re
 
-
+from petl.compat import text_type
 from petl.errors import ArgumentError
-from petl.util.base import Table, asindices
 from petl.transform.basics import TransformError
 from petl.transform.conversions import convert
+from petl.util.base import Table, asindices
 
 
 def capture(table, field, pattern, newfields=None, include_original=False,

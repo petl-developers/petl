@@ -1,17 +1,12 @@
-# -*- coding: utf-8 -*-
-from __future__ import division, print_function, absolute_import
-
-
 import pytest
 
 import petl as etl
 from petl.compat import integer_types
+from petl.io.pandas import fromdataframe, todataframe
 from petl.test.helpers import ieq
-from petl.io.pandas import todataframe, fromdataframe
-
 
 try:
-    import pandas as pd # noqa: F401
+    import pandas as pd  # noqa: F401
 except ImportError as e:
     pytest.skip('SKIP pandas tests: %s' % e, allow_module_level=True)
 else:

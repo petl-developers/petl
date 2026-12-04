@@ -1,11 +1,8 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
 import itertools
 
-
 from petl.compat import string_types, text_type
-from petl.util.base import Table, iterpeek
 from petl.io.numpy import construct_dtype
+from petl.util.base import Table, iterpeek
 
 
 def frombcolz(source, expression=None, outcols=None, limit=None, skip=0):

@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
 import logging
 import subprocess
 import sys
@@ -9,10 +5,9 @@ import sys
 import pytest
 
 import petl as etl
-from petl.transform.validation import validate
-from petl.test.helpers import ieq
 from petl.errors import FieldSelectionError
-
+from petl.test.helpers import ieq
+from petl.transform.validation import validate
 
 logger = logging.getLogger(__name__)
 debug = logger.debug

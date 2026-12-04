@@ -1,12 +1,18 @@
-from __future__ import absolute_import, print_function, division
-
-
 import pytest
 
 from petl.errors import FieldSelectionError
-from petl.test.helpers import ieq, eq_
-from petl.util.counting import valuecount, valuecounter, valuecounts, \
-    rowlengths, typecounts, parsecounter, parsecounts, stringpatterns, nrows
+from petl.test.helpers import eq_, ieq
+from petl.util.counting import (
+    nrows,
+    parsecounter,
+    parsecounts,
+    rowlengths,
+    stringpatterns,
+    typecounts,
+    valuecount,
+    valuecounter,
+    valuecounts,
+)
 
 
 def test_nrows():
@@ -150,9 +156,9 @@ def test_typecounts():
 
     table = (('foo', 'bar', 'baz'),
              (b'A', 1, 2.),
-             (b'B', u'2', 3.4),
-             (u'B', u'3', 7.8, True),
-             (b'D', u'xyz', 9.0),
+             (b'B', '2', 3.4),
+             ('B', '3', 7.8, True),
+             (b'D', 'xyz', 9.0),
              (b'E', 42))
 
     actual = typecounts(table, 'foo')

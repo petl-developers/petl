@@ -1,14 +1,9 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
-from tempfile import NamedTemporaryFile
 import io
-from petl.test.helpers import eq_
-
+from tempfile import NamedTemporaryFile
 
 from petl.io.markdown import tomarkdown
 from petl.io.sources import MemorySource
+from petl.test.helpers import eq_
 
 
 def _read(fn, encoding='ascii'):
@@ -54,9 +49,9 @@ def test_tomarkdown_escape():
 
 def test_tomarkdown_escape_backslash():
 
-    table = ((u'foo\\|bar', u'baz'),
-             (u'a\\|b', u'C:\\path'),
-             (u'c\\', u'd'))
+    table = (('foo\\|bar', 'baz'),
+             ('a\\|b', 'C:\\path'),
+             ('c\\', 'd'))
 
     f = NamedTemporaryFile(delete=False)
     tomarkdown(table, f.name, encoding='ascii')
@@ -94,7 +89,7 @@ def test_tomarkdown_vrepr_lineterminator():
 
     f = NamedTemporaryFile(delete=False)
     tomarkdown(table, f.name, encoding='ascii', lineterminator='\r\n',
-               vrepr=lambda v: u'' if v is None else u'%r' % (v,))
+               vrepr=lambda v: u'' if v is None else '%r' % (v,))
     expect = (
         u"| foo | bar |\r\n"
         u"| --- | --- |\r\n"
@@ -106,9 +101,9 @@ def test_tomarkdown_vrepr_lineterminator():
 
 def test_tomarkdown_unicode():
 
-    table = ((u'name', u'id'),
-             (u'Արամ Խաչատրյան', 1),
-             (u'Johann Strauß', 2))
+    table = (('name', 'id'),
+             ('Արամ Խաչատրյան', 1),
+             ('Johann Strauß', 2))
 
     f = NamedTemporaryFile(delete=False)
     tomarkdown(table, f.name, encoding='utf-8')

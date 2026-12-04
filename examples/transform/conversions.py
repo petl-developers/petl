@@ -1,10 +1,8 @@
-from __future__ import division, print_function, absolute_import
-
-
 # convert()
 ###########
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           ['A', '2.4', 12],
           ['B', '5.7', 34],
@@ -51,6 +49,7 @@ table12
 ##################
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz', 'quux'],
           ['1', '3.0', '9+3j', 'aaa'],
           ['2', '1.3', '7+2j', None]]

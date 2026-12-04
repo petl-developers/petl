@@ -1,5 +1,3 @@
-from __future__ import absolute_import, print_function, division
-
 import pytest
 
 from petl.errors import ArgumentError
@@ -162,6 +160,30 @@ def test_unpackdict():
     ieq(expect2, table2)  # check twice
 
 
+@pytest.mark.parametrize('keys', [None, ['a']])
+def test_unpackdict_short_rows(keys):
+    # a row too short to hold the field counts as a missing value
+    table = [['foo', 'bar'],
+             [1, {'a': 'x'}],
+             [2]]
+    expect = [('foo', 'a'),
+              (1, 'x'),
+              (2, None)]
+    ieq(expect, unpackdict(table, 'bar', keys=keys))
+    ieq(expect, unpackdict(table, 'bar', keys=keys))  # check twice
+
+
+def test_unpackdict_short_rows_keep_columns_aligned():
+    table = [['foo', 'bar', 'baz'],
+             [1, 2, {'a': 'x'}],
+             [1]]
+    expect = [('foo', 'bar', 'a'),
+              (1, 2, 'x'),
+              (1, None, None)]
+    ieq(expect, unpackdict(table, 'baz', keys=['a']))
+    ieq(expect, unpackdict(table, 'baz', keys=['a']))  # check twice
+
+
 @pytest.mark.parametrize('field', [1, -1])
 @pytest.mark.parametrize('keys, expected', [
     (None, [('id', 'a', 'b'), (1, 2, 3), (2, 4, '?')]),
@@ -231,3 +253,23 @@ def test_unpack_missing_values():
                (1, ('a', 'b'), 'a'),
                (2, None, None))
     ieq(expect4, table4)
+
+
+@pytest.mark.parametrize('include_original', [False, True])
+@pytest.mark.parametrize('missing', [None, 'missing'])
+def test_unpack_short_rows(include_original, missing):
+    source = [('id', 'other', 'parts'), (1,), (2, 'present'), (3, 'present', ['a'])]
+    result = unpack(source, 'parts', ['first', 'second'],
+                    include_original=include_original, missing=missing)
+    if include_original:
+        expected = [('id', 'other', 'parts', 'first', 'second'),
+                    (1, missing, missing, missing, missing),
+                    (2, 'present', missing, missing, missing),
+                    (3, 'present', ['a'], 'a', missing)]
+    else:
+        expected = [('id', 'other', 'first', 'second'),
+                    (1, missing, missing, missing),
+                    (2, 'present', missing, missing),
+                    (3, 'present', 'a', missing)]
+    assert list(result) == expected
+    assert list(result) == expected

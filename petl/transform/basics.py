@@ -1,20 +1,15 @@
-from __future__ import absolute_import, print_function, division
-
-
 # standard library dependencies
-from itertools import islice, chain
+import logging
 from collections import deque
 from collections.abc import Iterator
-from itertools import count
-from petl.compat import izip, izip_longest, next, string_types, text_type
+from itertools import chain, count, islice, zip_longest
 
+from petl.compat import string_types, text_type
 
 # internal dependencies
 from petl.errors import FieldSelectionError
-from petl.util.base import asindices, rowgetter, Record, Table
+from petl.util.base import Record, Table, asindices, rowgetter
 
-
-import logging
 logger = logging.getLogger(__name__)
 warning = logger.warning
 info = logger.info
@@ -274,7 +269,7 @@ def cat(*tables, **kwargs):
         ... table4 = [['foo', 'bar', 'baz'],
         ...           ['A', 1, 2],
         ...           ['B', '2', '3.4'],
-        ...           [u'B', u'3', u'7.8', True],
+        ...           ['B', '3', '7.8', True],
         ...           ['D', 'xyz', 9.0],
         ...           ['E', None]]
         >>> table5 = etl.cat(table4)
@@ -411,7 +406,7 @@ def itercat(sources, missing, header):
 
         # now construct and yield the data rows
         for row in it:
-            outrow = list()
+            outrow = []
             for idx in indices:
                 if idx is None or idx >= len(row):
                     # field not in table, or short row
@@ -449,7 +444,7 @@ def stack(*tables, **kwargs):
         ... table4 = [['foo', 'bar', 'baz'],
         ...           ['A', 1, 2],
         ...           ['B', '2', '3.4'],
-        ...           [u'B', u'3', u'7.8', True],
+        ...           ['B', '3', '7.8', True],
         ...           ['D', 'xyz', 9.0],
         ...           ['E', None]]
         >>> table5 = etl.stack(table4)
@@ -1062,8 +1057,8 @@ def iterannex(tables, missing):
             hdrs.append([])
     outhdr = tuple(chain(*hdrs))
     yield outhdr
-    for rows in izip_longest(*its):
-        outrow = list()
+    for rows in zip_longest(*its):
+        outrow = []
         for i, row in enumerate(rows):
             lh = len(hdrs[i])
             if row is None:  # handle uneven length tables
@@ -1131,7 +1126,7 @@ def iteraddrownumbers(table, start, step, field):
     outhdr = [field]
     outhdr.extend(hdr)
     yield tuple(outhdr)
-    for row, n in izip(it, count(start, step)):
+    for row, n in zip(it, count(start, step)):
         outrow = [n]
         outrow.extend(row)
         yield tuple(outrow)
@@ -1192,7 +1187,7 @@ def iteraddcolumn(table, field, col, index, missing):
     yield tuple(outhdr)
 
     exhausted = object()
-    for row, val in izip_longest(it, col, fillvalue=exhausted):
+    for row, val in zip_longest(it, col, fillvalue=exhausted):
         outrow = [] if row is exhausted else list(islice(row, width))
         outrow.extend([missing] * (width - len(outrow)))
         outrow.insert(index, missing if val is exhausted else val)

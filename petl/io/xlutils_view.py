@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # Copyright (c) 2013 Simplistix Ltd
 #
 # This Software is released under the MIT License:
@@ -7,10 +6,9 @@
 
 
 from datetime import datetime, time
-from petl.compat import xrange
 
 
-class Index(object):
+class Index:
     def __init__(self, name):
         self.name = name
 
@@ -34,7 +32,7 @@ class Col(Index):
         return col_by_name(self.name)
 
 
-class SheetView(object):
+class SheetView:
     """
     A view on a sheet in a workbook. Should be created by indexing a
     :class:`View`.
@@ -72,7 +70,7 @@ class SheetView(object):
                         stop = max(0, max_n + stop_val)
                     elif stop_val > 0:
                         stop = min(max_n, stop_val)
-            setattr(self, name, xrange(start, stop))
+            setattr(self, name, range(start, stop))
 
     def __row(self, rowx):
         from xlrd import XL_CELL_DATE, xldate_as_tuple
@@ -97,7 +95,7 @@ class SheetView(object):
         return self.__class__(self.book, self.sheet, *slices)
         
 
-class View(object):
+class View:
     """
     A view wrapper around a :class:`~xlrd.Book` that allows for easy
     iteration over the data in a group of cells.

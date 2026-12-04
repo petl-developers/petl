@@ -1,9 +1,7 @@
-from __future__ import absolute_import, print_function, division
+import sys
 
-
-from petl.compat import maxint
 from petl.test.helpers import eq_
-from petl.util.parsers import numparser, datetimeparser, boolparser
+from petl.util.parsers import boolparser, datetimeparser, numparser
 
 
 def test_numparser():
@@ -11,7 +9,7 @@ def test_numparser():
     parsenumber = numparser()
     assert parsenumber('1') == 1
     assert parsenumber('1.0') == 1.0
-    assert parsenumber(str(maxint + 1)) == maxint + 1
+    assert parsenumber(str(sys.maxsize + 1)) == sys.maxsize + 1
     assert parsenumber('3+4j') == 3 + 4j
     assert parsenumber('aaa') == 'aaa'
     assert parsenumber(None) is None
@@ -22,7 +20,7 @@ def test_numparser_strict():
     parsenumber = numparser(strict=True)
     assert parsenumber('1') == 1
     assert parsenumber('1.0') == 1.0
-    assert parsenumber(str(maxint + 1)) == maxint + 1
+    assert parsenumber(str(sys.maxsize + 1)) == sys.maxsize + 1
     assert parsenumber('3+4j') == 3 + 4j
     try:
         parsenumber('aaa')
@@ -65,3 +63,20 @@ def test_boolparser_non_strict():
     eq_(' Maybe ', parsebool(' Maybe '))
     assert parsebool(None) is None
     eq_(2, parsebool(2))
+
+
+def test_numparser_attempts_integer_conversion_once():
+    class FloatValue:
+        def __init__(self):
+            self.int_calls = 0
+
+        def __int__(self):
+            self.int_calls += 1
+            raise ValueError('not an integer')
+
+        def __float__(self):
+            return 1.25
+
+    value = FloatValue()
+    assert numparser()(value) == 1.25
+    assert value.int_calls == 1

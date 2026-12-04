@@ -1,14 +1,12 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, division, print_function
-
 import sys
 from collections import OrderedDict
-from datetime import datetime, date, time
+from datetime import date, datetime, time
 from decimal import Decimal
+from itertools import zip_longest
 
-from petl.compat import izip_longest, text_type, string_types
+from petl.compat import string_types
 from petl.io.sources import read_source_from_arg, write_source_from_arg
-from petl.transform.headers import skip, setheader
+from petl.transform.headers import setheader, skip
 from petl.util.base import Table, dicts, fieldnames, iterpeek, wrap
 
 # region API
@@ -410,7 +408,7 @@ def _build_schema_fields_from_values(peek, props):
 
 
 def _update_field_defs_from(props, row, fields, previous, fill_missing):
-    for prop, val in izip_longest(props, row):
+    for prop, val in zip_longest(props, row):
         if prop is None:
             break
         dprev = previous.get(prop + '_prec')
@@ -595,7 +593,7 @@ def _raise_error(ErrorType, new_message):
         raise ErrorType(new_message).with_traceback(tracebk)
     finally:
         exinf = None
-        tracebk = None  # noqa: F841
+        tracebk = None
 
 
 Table.toavro = toavro

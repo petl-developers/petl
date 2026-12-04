@@ -1,10 +1,8 @@
-from __future__ import division, print_function, absolute_import
-
-
 # intervallookup()
 ##################
 
 import petl as etl
+
 table = [['start', 'stop', 'value'],
          [1, 4, 'foo'],
          [3, 7, 'bar'],
@@ -23,6 +21,7 @@ lkp.search(4)
 lkp.search(5)
 
 import petl as etl
+
 table = [['start', 'stop', 'value'],
          [1, 4, 'foo'],
          [3, 7, 'bar'],
@@ -46,6 +45,7 @@ lkp.search(5)
 #####################
 
 import petl as etl
+
 table = [['start', 'stop', 'value'],
          [1, 4, 'foo'],
          [3, 7, 'bar'],
@@ -68,6 +68,7 @@ lkp.search(5)
 #######################
 
 import petl as etl
+
 table = (('type', 'start', 'stop', 'value'),
          ('apple', 1, 4, 'foo'),
          ('apple', 3, 7, 'bar'),
@@ -90,6 +91,7 @@ lkp['orange'].search(5)
 ################
 
 import petl as etl
+
 left = [['begin', 'end', 'quux'],
         [1, 2, 'a'],
         [2, 4, 'b'],
@@ -114,6 +116,7 @@ table2.lookall()
 
 # with facet key
 import petl as etl
+
 left = (('fruit', 'begin', 'end'),
         ('apple', 1, 2),
         ('apple', 2, 4),
@@ -135,6 +138,7 @@ table3.lookall()
 ####################
 
 import petl as etl
+
 left = [['begin', 'end', 'quux'],
         [1, 2, 'a'],
         [2, 4, 'b'],

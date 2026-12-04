@@ -1,7 +1,5 @@
-from __future__ import absolute_import, print_function, division
-
-
 import petl as etl
+
 table = [['foo', 'bar'],
          ['a', 1],
          ['b', None]]

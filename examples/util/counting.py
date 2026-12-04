@@ -1,10 +1,8 @@
-from __future__ import division, print_function, absolute_import
-
-
 # nrows()
 #########
 
 import petl as etl
+
 table = [['foo', 'bar'], ['a', 1], ['b', 2]]
 etl.nrows(table)
 
@@ -13,6 +11,7 @@ etl.nrows(table)
 ##############
 
 import petl as etl
+
 table = [['foo', 'bar'],
          ['a', 1],
          ['b', 2],
@@ -24,6 +23,7 @@ etl.valuecount(table, 'foo', 'b')
 ################
 
 import petl as etl
+
 table = [['foo', 'bar'],
          ['a', True],
          ['b'],
@@ -36,6 +36,7 @@ etl.valuecounter(table, 'foo').most_common()
 ###############
 
 import petl as etl
+
 table = [['foo', 'bar', 'baz'],
          ['a', True, 0.12],
          ['a', True, 0.17],
@@ -50,10 +51,11 @@ etl.valuecounts(table, 'foo', 'bar')
 ################
 
 import petl as etl
+
 table = [['foo', 'bar', 'baz'],
          ['A', 'aaa', 2],
-         ['B', u'2', '3.4'],
-         [u'B', u'3', u'7.8', True],
+         ['B', '2', '3.4'],
+         ['B', '3', '7.8', True],
          ['D', '3.7', 9.0],
          ['E', 42]]
 counter, errors = etl.parsecounter(table, 'bar')
@@ -65,10 +67,11 @@ errors.most_common()
 ###############
 
 import petl as etl
+
 table = [['foo', 'bar', 'baz'],
          ['A', 'aaa', 2],
-         ['B', u'2', '3.4'],
-         [u'B', u'3', u'7.8', True],
+         ['B', '2', '3.4'],
+         ['B', '3', '7.8', True],
          ['D', '3.7', 9.0],
          ['E', 42]]
 etl.parsecounts(table, 'bar')
@@ -78,11 +81,12 @@ etl.parsecounts(table, 'bar')
 ###############
 
 import petl as etl
+
 table = [['foo', 'bar', 'baz'],
          ['A', 1, 2],
-         ['B', u'2', '3.4'],
-         [u'B', u'3', u'7.8', True],
-         ['D', u'xyz', 9.0],
+         ['B', '2', '3.4'],
+         ['B', '3', '7.8', True],
+         ['D', 'xyz', 9.0],
          ['E', 42]]
 etl.typecounter(table, 'foo').most_common()
 etl.typecounter(table, 'bar').most_common()
@@ -93,11 +97,12 @@ etl.typecounter(table, 'baz').most_common()
 ##############
 
 import petl as etl
+
 table = [['foo', 'bar', 'baz'],
          [b'A', 1, 2],
          [b'B', '2', b'3.4'],
          ['B', '3', '7.8', True],
-         ['D', u'xyz', 9.0],
+         ['D', 'xyz', 9.0],
          ['E', 42]]
 etl.typecounts(table, 'foo')
 etl.typecounts(table, 'bar')
@@ -108,12 +113,13 @@ etl.typecounts(table, 'baz')
 ##################
 
 import petl as etl
+
 table = [['foo', 'bar'],
          ['Mr. Foo', '123-1254'],
          ['Mrs. Bar', '234-1123'],
          ['Mr. Spo', '123-1254'],
-         [u'Mr. Baz', u'321 1434'],
-         [u'Mrs. Baz', u'321 1434'],
+         ['Mr. Baz', '321 1434'],
+         ['Mrs. Baz', '321 1434'],
          ['Mr. Quux', '123-1254-XX']]
 etl.stringpatterns(table, 'foo')
 etl.stringpatterns(table, 'bar')
@@ -123,10 +129,11 @@ etl.stringpatterns(table, 'bar')
 ###############
 
 import petl as etl
+
 table = [['foo', 'bar', 'baz'],
          ['A', 1, 2],
          ['B', '2', '3.4'],
-         [u'B', u'3', u'7.8', True],
+         ['B', '3', '7.8', True],
          ['D', 'xyz', 9.0],
          ['E', None],
          ['F', 9]]

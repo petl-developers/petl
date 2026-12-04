@@ -1,10 +1,8 @@
-from __future__ import division, print_function, absolute_import
-
-
 # toarray()
 ###########
 
 import petl as etl
+
 table = [('foo', 'bar', 'baz'),
          ('apples', 1, 2.5),
          ('oranges', 3, 4.4),
@@ -22,8 +20,10 @@ a
 # fromarray()
 #############
 
-import petl as etl
 import numpy as np
+
+import petl as etl
+
 a = np.array([('apples', 1, 2.5),
               ('oranges', 3, 4.4),
               ('pears', 7, 0.1)],
@@ -36,6 +36,7 @@ table
 #################
 
 import petl as etl
+
 table = [('foo', 'bar', 'baz'),
          ('apples', 1, 2.5),
          ('oranges', 3, 4.4),

@@ -1,11 +1,8 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
 # validate()
 ############
 
 import petl as etl
+
 # define some validation constraints
 header = ('foo', 'bar', 'baz')
 constraints = [

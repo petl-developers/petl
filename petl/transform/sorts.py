@@ -1,21 +1,17 @@
-from __future__ import absolute_import, print_function, division
-
-
-import os
 import heapq
-from tempfile import NamedTemporaryFile
 import itertools
 import logging
+import operator
+import os
+import pickle
 from collections import namedtuple
 from collections.abc import Iterator
-import operator
-from petl.compat import pickle, next, text_type
+from tempfile import NamedTemporaryFile
 
-
-import petl.config as config
+from petl import config
 from petl.comparison import comparable_itemgetter
+from petl.compat import text_type
 from petl.util.base import Table, asindices
-
 
 logger = logging.getLogger(__name__)
 warning = logger.warning
@@ -202,11 +198,11 @@ def _shortlistmergesorted(key=None, reverse=False, *iterables):
     if key is not None:
         opkwargs = {'key': key}
     else:
-        opkwargs = dict()
+        opkwargs = {}
     # populate initial shortlist
     # (remember some iterables might be empty)
-    iterators = list()
-    shortlist = list()
+    iterators = []
+    shortlist = []
     for iterable in iterables:
         it = iter(iterable)
         try:
@@ -382,7 +378,7 @@ class SortView(Table):
                 yield tuple(row)
 
 
-class _NamedTempFileDeleteOnGC(object):
+class _NamedTempFileDeleteOnGC:
 
     def __init__(self, name):
         self.name = name
@@ -528,7 +524,7 @@ def itermergesort(sources, key, header, missing, reverse):
 
     if header is None:
         # determine output fields by gathering all fields found in the sources
-        outhdr = list()
+        outhdr = []
         for hdr in src_hdrs:
             for f in list(map(text_type, hdr)):
                 if f not in outhdr:

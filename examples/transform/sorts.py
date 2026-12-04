@@ -1,10 +1,8 @@
-from __future__ import absolute_import, print_function, division
-
-
 # sort()
 ########
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['C', 2],
           ['A', 9],
@@ -25,6 +23,7 @@ table4
 #############
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['A', 9],
           ['C', 2],
@@ -44,6 +43,7 @@ table3.lookall()
 ############
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           ['a', 1, True],
           ['b', 3, True],
