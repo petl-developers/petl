@@ -1,10 +1,11 @@
+from petl.errors import FieldSelectionError
 from petl.util.base import Table, asindices
 
 
 def clampvalues(table, field, low, high):
     """Clamp numeric values in a field so they never fall below `low` or
     exceed `high`. Values already within the range are left unchanged.
-    Non-numeric values (e.g. ``None``) are passed through as-is.
+    Non-numeric values (e.g. ``None``, ``bool``) are passed through as-is.
 
     For example::
 
@@ -61,23 +62,26 @@ class ClampValuesView(Table):
             header = next(it)
         except StopIteration:
             return
-        yield header  # pass header row through unchanged
-
-        # find the index of the target field
+        # find and validate the index of the target field before yielding header
         idx = asindices(header, self.field)[0]
-        if -len(header) <= idx < 0:
+        if idx < -len(header):
+            raise FieldSelectionError(self.field)
+        if idx < 0:
             idx += len(header)
+
+        yield header  # pass header row through unchanged
 
         low, high = self.low, self.high
         for row in it:
             row = list(row)
-            val = row[idx]
-            if val is not None:
-                try:
-                    if val < low:
-                        row[idx] = low
-                    elif val > high:
-                        row[idx] = high
-                except TypeError:
-                    pass  # non-comparable type: leave value unchanged
+            if idx < len(row):
+                val = row[idx]
+                if val is not None and not isinstance(val, bool):
+                    try:
+                        if val < low:
+                            row[idx] = low
+                        elif val > high:
+                            row[idx] = high
+                    except TypeError:
+                        pass  # non-comparable type: leave value unchanged
             yield tuple(row)
