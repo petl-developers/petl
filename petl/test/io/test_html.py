@@ -1,10 +1,20 @@
 import io
+from fractions import Fraction
 from tempfile import NamedTemporaryFile
 
 import pytest
 
 from petl.io.html import tohtml
 from petl.test.helpers import eq_
+
+
+def test_tohtml_fraction(tmpdir):
+    filename = str(tmpdir.join('table.html'))
+    tohtml([('value',), (Fraction(1, 2),), (True,)], filename)
+    with io.open(filename, encoding='utf-8') as source:
+        output = source.read()
+    assert "<td style='text-align: right'>1/2</td>" in output
+    assert '<td>True</td>' in output
 
 
 def test_tohtml():

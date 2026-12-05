@@ -1,10 +1,20 @@
 from datetime import datetime
 from decimal import Decimal
+from fractions import Fraction
 
 import pytest
 
 from petl.comparison import Comparable
 from petl.test.helpers import eq_, ieq
+
+
+def test_comparable_fraction():
+    value = Fraction(1, 2)
+    assert Comparable(value) < Comparable(1)
+    assert Comparable(0) < Comparable(value)
+    values = ['text', Fraction(3, 2), Decimal('0.75'), None, value, 1]
+    assert sorted(values, key=Comparable) == [
+        None, value, Decimal('0.75'), 1, Fraction(3, 2), 'text']
 
 
 def test_comparable():

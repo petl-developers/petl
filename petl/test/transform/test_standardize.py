@@ -1,5 +1,6 @@
 import math
 from decimal import Decimal
+from fractions import Fraction
 
 import pytest
 
@@ -7,6 +8,19 @@ from petl.errors import FieldSelectionError
 from petl.test.helpers import ieq
 from petl.transform.standardize import standardize
 from petl.util.base import wrap
+
+
+@pytest.mark.parametrize('values', [
+    (Fraction(1, 3), Fraction(2, 3), Fraction(1)),
+    (Fraction(1, 2), Decimal('1.5'), 2.5),
+])
+def test_standardize_fraction_values(values):
+    table = [('value',)] + [(value,) for value in values]
+    table.extend([(True,), (None,), ('unchanged',)])
+    actual = standardize(table, 'value').values('value').list()
+    assert actual[:3] == pytest.approx((-1.224744871391589, 0,
+                                        1.224744871391589))
+    assert actual[3:] == [True, None, 'unchanged']
 
 
 def test_standardize_overwrite_single_field():
