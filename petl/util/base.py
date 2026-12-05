@@ -714,7 +714,6 @@ def iterrecords(table, *sliceargs, **kwargs):
 
 
 _RESTRICTED = None
-_expr_impl = None
 _expr_regex = None
 
 
@@ -739,15 +738,13 @@ def expr(expression_text, trusted=True):
     will change to ``False``.
     """
 
-    global _expr_impl
-    if _expr_impl is None:
-        _expr_impl = _unsafe_expr
-        if trusted is not None and not trusted:
-            try:
-                import asteval  # noqa: F401
-                _expr_impl = _safe_expr
-            except ImportError:
-                pass
+    expr_impl = _unsafe_expr
+    if trusted is not None and not trusted:
+        try:
+            import asteval  # noqa: F401
+            expr_impl = _safe_expr
+        except ImportError:
+            pass
 
     def _expr_repl(matchobj):
         return "rec['%s']" % matchobj.group(1)
@@ -757,7 +754,7 @@ def expr(expression_text, trusted=True):
         _expr_regex = re.compile(r'\{([^}]+)\}')
     strexpr = _expr_regex.sub(_expr_repl, expression_text)
 
-    return _expr_impl(strexpr)
+    return expr_impl(strexpr)
 
 
 class PetlAstEval:
