@@ -103,6 +103,14 @@ def test_lookupone_headerless():
         lookupone(table, 'foo', 'bar')
 
 
+def test_lookup_short_rows():
+    t1 = (('foo', 'bar', 'baz'), ('a', 1), ('b', 2, True))
+    eq_({'a': [('a', 1, None)], 'b': [('b', 2, True)]}, lookup(t1, 'foo'))
+    eq_({'a': [None], 'b': [True]}, lookup(t1, 'foo', 'baz'))
+    eq_({'a': ('a', 1, None), 'b': ('b', 2, True)}, lookupone(t1, 'foo'))
+    eq_({'a': None, 'b': True}, lookupone(t1, 'foo', 'baz'))
+
+
 def test_dictlookup():
 
     t1 = (('foo', 'bar'), ('a', 1), ('b', 2), ('b', 3))
