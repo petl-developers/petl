@@ -170,7 +170,7 @@ class UnpackDictView(Table):
                  samplesize=1000, missing=None):
         self.table = table
         self.field = field
-        self.keys = keys
+        self.keys = None if keys is None else tuple(keys)
         self.includeoriginal = includeoriginal
         self.samplesize = samplesize
         self.missing = missing
