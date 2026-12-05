@@ -160,6 +160,16 @@ def test_unpackdict():
     ieq(expect2, table2)  # check twice
 
 
+def test_unpackdict_keys_iterator():
+    table = [['id', 'details'],
+             [1, {'a': 2, 'b': 3}]]
+    result = unpackdict(table, 'details', keys=iter(['a', 'b']))
+    expected = [('id', 'a', 'b'),
+                (1, 2, 3)]
+    assert list(result) == expected
+    assert list(result) == expected
+
+
 @pytest.mark.parametrize('keys', [None, ['a']])
 def test_unpackdict_short_rows(keys):
     # a row too short to hold the field counts as a missing value
