@@ -168,9 +168,12 @@ filter, join and sort.
 
 **Kapow Katalyst**
 
-- http://kapowsoftware.com/products/kapow-katalyst-platform/index.php
-- http://kapowsoftware.com/products/kapow-katalyst-platform/extraction-browser.php
-- http://kapowsoftware.com/products/kapow-katalyst-platform/transformation-normalization.php
+- `Kapow Katalyst platform (archived)
+  <https://web.archive.org/web/20130109111506/http://kapowsoftware.com/products/kapow-katalyst-platform/index.php>`_
+- `Extraction browser (archived)
+  <https://web.archive.org/web/20110805092557/http://kapowsoftware.com/products/kapow-katalyst-platform/extraction-browser.php>`_
+- `Transformation normalization (archived)
+  <https://web.archive.org/web/20110819224143/http://kapowsoftware.com/products/kapow-katalyst-platform/transformation-normalization.php>`_
 
 **Flat File Checker (FlaFi)**
 
@@ -302,13 +305,16 @@ new step.
 - http://stackoverflow.com/questions/3762199/etl-using-python
 - http://www.jonathanlevin.co.uk/2008/03/open-source-etl-tools-vs-commerical-etl.html
 - http://www.quora.com/ETL/Why-should-I-use-an-existing-ETL-vs-writing-my-own-in-Python-for-my-data-warehouse-needs
-- http://synful.us/archives/41/the-poor-mans-etl-python
+- `The Poor Man's ETL in Python (archived)
+  <https://web.archive.org/web/20101109072442/http://synful.us/archives/41/the-poor-mans-etl-python>`_
 - http://www.gossamer-threads.com/lists/python/python/418041?do=post_view_threaded#418041
 - http://code.activestate.com/lists/python-list/592134/
-- http://fuzzytolerance.info/code/open-source-etl-tools/
+- `Open source ETL tools (archived)
+  <https://web.archive.org/web/20110207230331/http://fuzzytolerance.info/code/open-source-etl-tools/>`_
 - http://www.protocolostomy.com/2009/12/28/codekata-4-data-munging/
 - http://www.hanselman.com/blog/ParsingCSVsAndPoorMansWebLogAnalysisWithPowerShell.aspx - nice example of a data transformation problem, done in PowerShell
-- http://www.datascience.co.nz/blog/2011/04/01/the-science-of-data-munging/
+- `The science of data munging (archived)
+  <https://web.archive.org/web/20140716165433/http://www.datascience.co.nz/blog/2011/04/01/the-science-of-data-munging/>`_
 - `Data Aggregation and Group Operations
   <https://wesmckinney.com/book/data-aggregation>`_ - a chapter from
   Wes McKinney's *Python for Data Analysis*, on grouping with pandas
