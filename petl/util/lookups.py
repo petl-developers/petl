@@ -14,6 +14,11 @@ def _setup_lookup(table, key, value):
     except StopIteration:
         hdr = []
 
+    # pad short rows, as dictlookup() does
+    width = len(hdr)
+    it = (row if len(row) >= width else tuple(row) + (None,) * (width - len(row))
+          for row in it)
+
     # prepare key getter
     keyindices = asindices(hdr, key)
     assert len(keyindices) > 0, 'no key selected'
