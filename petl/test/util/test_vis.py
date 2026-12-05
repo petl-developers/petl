@@ -1,4 +1,5 @@
 import logging
+from fractions import Fraction
 
 import pytest
 
@@ -8,6 +9,19 @@ from petl.util.vis import look, lookstr, see
 
 logger = logging.getLogger(__name__)
 debug = logger.debug
+
+
+@pytest.mark.parametrize('style, expected', [
+    ('grid', '|   1/2 |'),
+    ('simple', '  1/2'),
+    ('minimal', '  1/2'),
+])
+def test_look_fraction(style, expected):
+    table = [('value',), (Fraction(1, 2),), (True,)]
+    output = repr(look(table, style=style, vrepr=str))
+    assert expected in output.splitlines()
+    boolean = '| True  |' if style == 'grid' else 'True '
+    assert boolean in output.splitlines()
 
 
 def test_look():
