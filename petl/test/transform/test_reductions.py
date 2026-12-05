@@ -9,6 +9,8 @@ from petl.transform.reductions import (
     Conflict,
     aggregate,
     fold,
+    groupselectfirst,
+    groupselectlast,
     groupselectmax,
     groupselectmin,
     merge,
@@ -91,6 +93,20 @@ def test_rowreduce_empty():
     actual = rowreduce(table, key='foo', reducer=reducer, 
                        header=('foo', 'bar'))
     ieq(expect, actual)
+
+
+@pytest.mark.parametrize('presorted', [False, True])
+def test_rowreduce_no_header(presorted):
+    reducer = lambda key, rows: (key, len(list(rows)))
+    with pytest.raises(FieldSelectionError):
+        rowreduce([], key='foo', reducer=reducer, presorted=presorted).nrows()
+
+
+@pytest.mark.parametrize('select', [groupselectfirst, groupselectlast])
+@pytest.mark.parametrize('presorted', [False, True])
+def test_groupselectfirstlast_no_header(select, presorted):
+    with pytest.raises(FieldSelectionError):
+        select([], 'foo', presorted=presorted).nrows()
 
 
 def test_aggregate_simple():
@@ -656,6 +672,12 @@ def test_mergeduplicates_empty():
     expect = (('foo', 'bar'),)
     actual = mergeduplicates(table, key='foo')
     ieq(expect, actual)
+
+
+@pytest.mark.parametrize('presorted', [False, True])
+def test_mergeduplicates_no_header(presorted):
+    with pytest.raises(FieldSelectionError):
+        mergeduplicates([], key='foo', presorted=presorted).nrows()
 
 
 def test_mergeduplicates_shortrows():
