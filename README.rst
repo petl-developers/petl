@@ -19,6 +19,9 @@ Resources
 DevOps Status
 -------------
 
+See the `CI and release workflows <docs/contributing.rst#ci-and-release-workflows>`_
+section of the contributor guide for an explanation of these checks and releases.
+
 +------------+---------------------+-------------------+
 | Workflow   |                                         |
 +============+=====================+===================+
