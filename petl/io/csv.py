@@ -37,6 +37,9 @@ def fromcsv(source=None, encoding=None, errors='strict', header=None,
     ``strip_nulls=True`` to remove NUL characters from the decoded input
     before CSV parsing. By default the input is passed through unchanged.
 
+    For files without a header row, supply the field names as ``header``.
+    A header iterator is read on first use and reused on subsequent passes.
+
     CSV format arguments are passed to :func:`csv.reader`. For example, to
     override the delimiter from the default dialect, use the `delimiter`
     keyword argument.

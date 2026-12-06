@@ -2,7 +2,10 @@ import csv
 import gzip
 import logging
 import os
+import pickle
+from concurrent.futures import ThreadPoolExecutor
 from tempfile import NamedTemporaryFile
+from threading import Event
 
 import pytest
 
@@ -364,7 +367,59 @@ def test_tocsv_appendcsv_gz():
         eq_(expect, actual)
     finally:
         o.close()
-        
+
+
+@pytest.mark.parametrize('reader, raw', [
+    (fromcsv, b'101,Alice\n102,Bob\n'),
+    (fromtsv, b'101\tAlice\n102\tBob\n'),
+])
+def test_csv_iterator_header(reader, raw):
+    fields = ['old', 'name']
+    table = reader(MemorySource(raw), header=iter(fields))
+    fields[0] = 'id'  # The iterator is consumed on first use.
+    assert table.header() == ('id', 'name')
+    assert list(iter(table.dicts())) == [
+        {'id': '101', 'name': 'Alice'},
+        {'id': '102', 'name': 'Bob'},
+    ]
+    assert list(iter(table)) == [('id', 'name'), ('101', 'Alice'), ('102', 'Bob')]
+
+
+def test_fromcsv_mutable_header():
+    header = ['name']
+    table = fromcsv(MemorySource(b'Alice\n'), header=header)
+    assert table.header() == ('name',)
+    header[0] = 'customer'
+    assert table.header() == ('customer',)
+
+
+def test_fromcsv_concurrent_header_reads():
+    reading = Event()
+    second_reader = Event()
+
+    def fields():
+        yield 'id'
+        reading.set()
+        assert second_reader.wait(5)
+        yield 'name'
+
+    table = fromcsv(MemorySource(b'101,Alice\n'), header=fields())
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(table.header)
+        assert reading.wait(5)
+        second_reader.set()
+        assert table.header() == ('id', 'name')
+        assert first.result() == ('id', 'name')
+    assert table.header() == ('id', 'name')
+
+
+def test_fromcsv_pickle_iterator_header():
+    table = fromcsv(MemorySource(b'101,Alice\n'), header=iter(['id', 'name']))
+    restored = pickle.loads(pickle.dumps(table))
+    assert restored.header() == ('id', 'name')
+    assert restored.header() == ('id', 'name')
+
+
 def test_fromcsv_header():
 
     header = ['foo', 'bar']
