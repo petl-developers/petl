@@ -2,7 +2,10 @@ import csv
 import gzip
 import logging
 import os
+import pickle
+from concurrent.futures import ThreadPoolExecutor
 from tempfile import NamedTemporaryFile
+from threading import Event
 
 import pytest
 
@@ -388,6 +391,33 @@ def test_fromcsv_mutable_header():
     assert table.header() == ('name',)
     header[0] = 'customer'
     assert table.header() == ('customer',)
+
+
+def test_fromcsv_concurrent_header_reads():
+    reading = Event()
+    second_reader = Event()
+
+    def fields():
+        yield 'id'
+        reading.set()
+        assert second_reader.wait(5)
+        yield 'name'
+
+    table = fromcsv(MemorySource(b'101,Alice\n'), header=fields())
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(table.header)
+        assert reading.wait(5)
+        second_reader.set()
+        assert table.header() == ('id', 'name')
+        assert first.result() == ('id', 'name')
+    assert table.header() == ('id', 'name')
+
+
+def test_fromcsv_pickle_iterator_header():
+    table = fromcsv(MemorySource(b'101,Alice\n'), header=iter(['id', 'name']))
+    restored = pickle.loads(pickle.dumps(table))
+    assert restored.header() == ('id', 'name')
+    assert restored.header() == ('id', 'name')
 
 
 def test_fromcsv_header():
