@@ -1,6 +1,7 @@
 import csv
 import io
 import logging
+from collections.abc import Iterator
 
 from petl.util.base import Table, data
 
@@ -46,6 +47,8 @@ class CSVView(Table):
         self.strip_nulls = strip_nulls
 
     def __iter__(self):
+        if isinstance(self._header, Iterator):
+            self._header = tuple(self._header)
         if self._header is not None:
             yield tuple(self._header)
         with self.source.open('rb') as buf:

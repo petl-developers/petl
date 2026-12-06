@@ -364,7 +364,32 @@ def test_tocsv_appendcsv_gz():
         eq_(expect, actual)
     finally:
         o.close()
-        
+
+
+@pytest.mark.parametrize('reader, raw', [
+    (fromcsv, b'101,Alice\n102,Bob\n'),
+    (fromtsv, b'101\tAlice\n102\tBob\n'),
+])
+def test_csv_iterator_header(reader, raw):
+    fields = ['old', 'name']
+    table = reader(MemorySource(raw), header=iter(fields))
+    fields[0] = 'id'  # The iterator is consumed on first use.
+    assert table.header() == ('id', 'name')
+    assert list(iter(table.dicts())) == [
+        {'id': '101', 'name': 'Alice'},
+        {'id': '102', 'name': 'Bob'},
+    ]
+    assert list(iter(table)) == [('id', 'name'), ('101', 'Alice'), ('102', 'Bob')]
+
+
+def test_fromcsv_mutable_header():
+    header = ['name']
+    table = fromcsv(MemorySource(b'Alice\n'), header=header)
+    assert table.header() == ('name',)
+    header[0] = 'customer'
+    assert table.header() == ('customer',)
+
+
 def test_fromcsv_header():
 
     header = ['foo', 'bar']
