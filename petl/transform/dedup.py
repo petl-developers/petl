@@ -1,5 +1,6 @@
 import operator
 
+from petl.comparison import _itemgetter_with_default
 from petl.compat import text_type
 from petl.transform.sorts import sort
 from petl.util.base import Table, asindices, itervalues
@@ -13,12 +14,13 @@ def _keygetter(indices):
     # as operator.itemgetter, with None for a value a short row lacks, which
     # is how the sort that comes first reads it
     getter = operator.itemgetter(*indices)
+    getter_with_default = _itemgetter_with_default(*indices)
 
     def getkey(row):
         try:
             return getter(row)
         except IndexError:
-            return getter(_padded(row, max(indices) + 1))
+            return getter_with_default(row)
 
     return getkey
 

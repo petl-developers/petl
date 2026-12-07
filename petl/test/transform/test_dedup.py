@@ -307,6 +307,21 @@ def test_short_rows():
     ieq((('foo', 'bar'), ('B',), ('A', 1)), distinct(table, 'bar'))
     ieq((('foo', 'bar'), ('B',), ('C', None)), conflicts(table, 'bar'))
 
+
+def test_short_rows_with_negative_key():
+    # a negative index counts from the end of each row, and the sort reads it
+    # that way
+
+    table = (('foo', 'bar'),
+             ('x',),
+             (),
+             ('x', None),
+             ())
+
+    ieq((('foo', 'bar'), (), ('x',)), distinct(table, -1))
+    ieq((('foo', 'bar'), (), ('x', None), ()), duplicates(table, (-1, 1)))
+    ieq((('foo', 'bar'), ('x',)), unique(table, (-1, 1)))
+
 def test_isunique():
 
     table = (('foo', 'bar'), ('a', 1), ('b',), ('b', 2), ('c', 3, True))
