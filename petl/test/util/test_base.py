@@ -1,3 +1,4 @@
+import builtins
 import pickle
 import shelve
 import sys
@@ -451,11 +452,33 @@ def test_expr_untrusted_then_trusted(trusted):
 
 def test_expr_untrusted_without_asteval(monkeypatch):
     monkeypatch.setitem(sys.modules, 'asteval', None)
-    with pytest.raises(ImportError, match="pip install asteval"):
+    with pytest.raises(ImportError, match="pip install asteval") as exc_info:
         expr('{foo} + 1', trusted=False)
+    assert "trusted=True" not in str(exc_info.value)
     fu = expr('{foo} + 1', trusted=True)
     assert isinstance(fu, FunctionType)
     eq_(4, fu({'foo': 3}))
+
+
+def test_expr_untrusted_asteval_dependency_error_propagates(monkeypatch):
+    real_import = builtins.__import__
+    original = ModuleNotFoundError(
+        "No module named 'missing_dep'", name='missing_dep')
+
+    def fake_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name == 'asteval':
+            raise original
+        return real_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.delitem(sys.modules, 'asteval', raising=False)
+    monkeypatch.setattr(builtins, '__import__', fake_import)
+    with pytest.raises(ModuleNotFoundError) as exc_info:
+        expr('{foo} + 1', trusted=False)
+    assert exc_info.value is original
+    assert exc_info.value.name == 'missing_dep'
+    assert exc_info.value.__cause__ is None
+    assert not exc_info.value.__suppress_context__
+    assert "pip install asteval" not in str(exc_info.value)
 
 
 def test_expr_untrusted():

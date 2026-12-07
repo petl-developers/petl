@@ -733,8 +733,10 @@ def expr(expression_text, trusted=True):
     expression is trusted and doesn't contains any type of code injection.
     If the expression is trusted, it will be evaluated using ``eval``,
     otherwise it will be evaluated using the `asteval` library.
-    ``trusted=False`` requires ``asteval``; if it cannot be imported, an
-    ``ImportError`` is raised.
+    ``trusted=False`` requires ``asteval``. If the top-level ``asteval``
+    module is not installed, an ``ImportError`` is raised telling the
+    caller to install it (``pip install asteval``). Other import errors
+    are propagated unchanged.
 
     Note that in further versions of petl, the default value of ``trusted`` 
     will change to ``False``.
@@ -744,10 +746,12 @@ def expr(expression_text, trusted=True):
     if trusted is not None and not trusted:
         try:
             import asteval  # noqa: F401
-        except ImportError:
+        except ModuleNotFoundError as exc:
+            if exc.name != 'asteval':
+                raise
             raise ImportError(
                 "untrusted expressions require asteval; "
-                "pip install asteval, or pass trusted=True"
+                "pip install asteval"
             ) from None
         expr_impl = _safe_expr
 
