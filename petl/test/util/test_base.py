@@ -451,7 +451,9 @@ def test_expr_untrusted_then_trusted(trusted):
 
 def test_expr_untrusted_without_asteval(monkeypatch):
     monkeypatch.setitem(sys.modules, 'asteval', None)
-    fu = expr('{foo} + 1', trusted=False)
+    with pytest.raises(ImportError, match="pip install asteval"):
+        expr('{foo} + 1', trusted=False)
+    fu = expr('{foo} + 1', trusted=True)
     assert isinstance(fu, FunctionType)
     eq_(4, fu({'foo': 3}))
 

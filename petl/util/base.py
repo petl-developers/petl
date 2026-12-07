@@ -732,7 +732,9 @@ def expr(expression_text, trusted=True):
     The ``trusted`` keyword argument can be used to specify whether the
     expression is trusted and doesn't contains any type of code injection.
     If the expression is trusted, it will be evaluated using ``eval``,
-    otherwise it will be evaluated using the `asteval` library if available.
+    otherwise it will be evaluated using the `asteval` library.
+    ``trusted=False`` requires ``asteval``; if it cannot be imported, an
+    ``ImportError`` is raised.
 
     Note that in further versions of petl, the default value of ``trusted`` 
     will change to ``False``.
@@ -742,9 +744,12 @@ def expr(expression_text, trusted=True):
     if trusted is not None and not trusted:
         try:
             import asteval  # noqa: F401
-            expr_impl = _safe_expr
         except ImportError:
-            pass
+            raise ImportError(
+                "untrusted expressions require asteval; "
+                "pip install asteval, or pass trusted=True"
+            ) from None
+        expr_impl = _safe_expr
 
     def _expr_repl(matchobj):
         return "rec['%s']" % matchobj.group(1)
