@@ -1,8 +1,28 @@
 import operator
 
+from petl.comparison import _itemgetter_with_default
 from petl.compat import text_type
 from petl.transform.sorts import sort
 from petl.util.base import Table, asindices, itervalues
+
+
+def _padded(row, width):
+    return tuple(row) + (None,) * (width - len(row))
+
+
+def _keygetter(indices):
+    # as operator.itemgetter, with None for a value a short row lacks, which
+    # is how the sort that comes first reads it
+    getter = operator.itemgetter(*indices)
+    getter_with_default = _itemgetter_with_default(*indices)
+
+    def getkey(row):
+        try:
+            return getter(row)
+        except IndexError:
+            return getter_with_default(row)
+
+    return getkey
 
 
 def duplicates(table, key=None, presorted=False, buffersize=None, tempdir=None, 
@@ -100,9 +120,7 @@ def iterduplicates(source, key):
         indices = asindices(hdr, key)
         
     # now use field indices to construct a _getkey function
-    # N.B., this may raise an exception on short rows, depending on
-    # the field selection
-    getkey = operator.itemgetter(*indices)
+    getkey = _keygetter(indices)
     
     previous = None
     previous_yielded = False
@@ -203,9 +221,7 @@ def iterunique(source, key):
         indices = asindices(hdr, key)
         
     # now use field indices to construct a _getkey function
-    # N.B., this may raise an exception on short rows, depending on
-    # the field selection
-    getkey = operator.itemgetter(*indices)
+    getkey = _keygetter(indices)
 
     try:
         prev = next(it)
@@ -341,9 +357,7 @@ def iterconflicts(source, key, missing, exclude, include):
     indices = asindices(hdr, key)
                     
     # now use field indices to construct a _getkey function
-    # N.B., this may raise an exception on short rows, depending on
-    # the field selection
-    getkey = operator.itemgetter(*indices)
+    getkey = _keygetter(indices)
     
     previous = None
     previous_yielded = False
@@ -427,12 +441,11 @@ class DistinctView(Table):
             indices = asindices(hdr, self.key)
 
         # now use field indices to construct a _getkey function
-        # N.B., this may raise an exception on short rows, depending on
-        # the field selection
-        getkey = operator.itemgetter(*indices)
+        getkey = _keygetter(indices)
 
         INIT = object()
         if self.count is not None:
+            width = len(hdr)
             hdr = tuple(hdr) + (self.count,)
             yield hdr
             previous = INIT
@@ -446,12 +459,12 @@ class DistinctView(Table):
                     if kprev == kcurr:
                         n_dup += 1
                     else:
-                        yield tuple(previous) + (n_dup,)
+                        yield _padded(previous, width) + (n_dup,)
                         n_dup = 1
                         previous = row
             # deal with last row
             if previous is not INIT:
-                yield tuple(previous) + (n_dup,)
+                yield _padded(previous, width) + (n_dup,)
         else:
             yield tuple(hdr)
             previous_keys = INIT
