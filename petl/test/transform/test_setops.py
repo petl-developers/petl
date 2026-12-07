@@ -10,6 +10,7 @@ from petl.transform.setops import (
     recordcomplement,
     recorddiff,
 )
+from petl.transform.sorts import sort
 
 
 def _test_complement_1(complement_impl):
@@ -133,12 +134,27 @@ def _test_complement_none(complement_impl):
     ieq(expectation, result)
 
 
+def _test_complement_rows_unlike_header(complement_impl):
+    # rows are compared whole, also when they are shorter or longer than the
+    # header, and whatever order they arrive in
+    short = (('foo', 'bar'), ('x', None), ('x',))
+    oneshort = (('foo', 'bar'), ('x',))
+    ieq((('foo', 'bar'), ('x', None)), complement_impl(short, oneshort))
+    ieq((('foo', 'bar'),), complement_impl(oneshort, short))
+
+    long = (('foo', 'bar'), (1, 'a', 'z'), (1, 'a', 'b'))
+    onelong = (('foo', 'bar'), (1, 'a', 'b'))
+    ieq((('foo', 'bar'), (1, 'a', 'z')), complement_impl(long, onelong))
+    ieq((('foo', 'bar'),), complement_impl(onelong, long))
+
+
 def _test_complement(f):
     _test_complement_1(f)
     _test_complement_2(f)
     _test_complement_3(f)
     _test_complement_4(f)
     _test_complement_none(f)
+    _test_complement_rows_unlike_header(f)
 
 
 def test_complement():
@@ -414,12 +430,36 @@ def _test_intersection_empty(intersection_impl):
     ieq(expectation, result)
 
 
+def _test_intersection_rows_unlike_header(intersection_impl):
+    # rows are compared whole, also when they are shorter or longer than the
+    # header, and whatever order they arrive in
+    short = (('foo', 'bar'), ('x', None), ('x',))
+    oneshort = (('foo', 'bar'), ('x',))
+    ieq(oneshort, intersection_impl(short, oneshort))
+    ieq(oneshort, intersection_impl(oneshort, short))
+
+    long = (('foo', 'bar'), (1, 'a', 'z'), (1, 'a', 'b'))
+    onelong = (('foo', 'bar'), (1, 'a', 'b'))
+    ieq(onelong, intersection_impl(long, onelong))
+    ieq(onelong, intersection_impl(onelong, long))
+
+
 def _test_intersection(intersection_impl):
     _test_intersection_1(intersection_impl)
     _test_intersection_2(intersection_impl)
     _test_intersection_3(intersection_impl)
     _test_intersection_4(intersection_impl)
     _test_intersection_empty(intersection_impl)
+    _test_intersection_rows_unlike_header(intersection_impl)
+
+
+def test_presorted_rows_unlike_header():
+    # tables sorted by petl are in the order of their header's fields only
+    short = sort((('foo', 'bar'), ('x', None), ('x',)))
+    oneshort = (('foo', 'bar'), ('x',))
+    ieq((('foo', 'bar'), ('x', None)),
+        complement(short, oneshort, presorted=True))
+    ieq(oneshort, intersection(short, oneshort, presorted=True))
 
 
 def test_intersection():

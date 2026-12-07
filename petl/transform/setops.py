@@ -1,4 +1,5 @@
 from collections import Counter
+from itertools import groupby
 
 from petl.comparison import Comparable
 from petl.transform.basics import cut
@@ -118,13 +119,32 @@ class ComplementView(Table):
         return itercomplement(self.a, self.b, self.strict)
 
 
+def _lexical(rows, hdr):
+    # The sort compares the fields of the header only, and takes a missing
+    # value as None, so rows that differ in length or beyond the header come
+    # out in the order they went in. The merges below compare whole rows: put
+    # each such run of rows in that order.
+    n = len(hdr)
+
+    def getkey(row):
+        return row[:n] + (None,) * (n - len(row))
+
+    for _, run in groupby(rows, key=getkey):
+        run = list(run)
+        if len(run) > 1:
+            run.sort(key=Comparable)
+        yield from run
+
+
 def itercomplement(ta, tb, strict):
     # coerce rows to tuples to ensure hashable and comparable
     ita = (tuple(row) for row in iter(ta))
     itb = (tuple(row) for row in iter(tb))
     ahdr = tuple(next(ita))
-    next(itb)  # ignore b fields
+    bhdr = next(itb)  # ignore b fields
     yield ahdr
+    ita = _lexical(ita, ahdr)
+    itb = _lexical(itb, bhdr)
 
     try:
         a = next(ita)
@@ -407,8 +427,10 @@ def iterintersection(a, b):
     ita = iter(a)
     itb = iter(b)
     ahdr = next(ita)
-    next(itb)  # ignore b header
+    bhdr = next(itb)  # ignore b header
     yield tuple(ahdr)
+    ita = _lexical((tuple(row) for row in ita), ahdr)
+    itb = _lexical((tuple(row) for row in itb), bhdr)
     try:
         a = tuple(next(ita))
         b = tuple(next(itb))
