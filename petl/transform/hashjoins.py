@@ -1,5 +1,6 @@
 import operator
 
+from petl.comparison import _itemgetter_with_default
 from petl.compat import text_type
 from petl.transform.basics import stack
 from petl.transform.joins import _nonkey_indices, keys_from_args
@@ -368,9 +369,9 @@ def iterhashantijoin(left, right, lkey, rkey):
     lkind = asindices(lhdr, lkey)
     rkind = asindices(rhdr, rkey)
     
-    # construct functions to extract key values from both tables
-    lgetk = operator.itemgetter(*lkind)
-    rgetk = operator.itemgetter(*rkind)
+    # a key missing from a short row reads as None, as in antijoin()
+    lgetk = _itemgetter_with_default(*lkind)
+    rgetk = _itemgetter_with_default(*rkind)
     
     rkeys = set()
     for rrow in rit:
