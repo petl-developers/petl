@@ -281,6 +281,32 @@ def test_key_distinct_count():
     ieq(expect, result)
 
 
+def test_short_rows():
+    # a value missing from a short row is compared as None, as the sort
+    # that comes first does
+
+    table = (('foo', 'bar'),
+             ('A', 1),
+             ('B',),
+             ('A', 1),
+             ('B',),
+             ('C', None))
+
+    ieq((('foo', 'bar'), ('A', 1), ('A', 1), ('B',), ('B',)),
+        duplicates(table))
+    ieq((('foo', 'bar'), ('C', None)), unique(table))
+    ieq((('foo', 'bar'), ('A', 1), ('B',), ('C', None)), distinct(table))
+    # the count goes under its own field
+    ieq((('foo', 'bar', 'n'), ('A', 1, 2), ('B', None, 2), ('C', None, 1)),
+        distinct(table, count='n'))
+
+    # keyed on the field the short rows lack
+    ieq((('foo', 'bar'), ('B',), ('B',), ('C', None), ('A', 1), ('A', 1)),
+        duplicates(table, 'bar'))
+    ieq((('foo', 'bar'),), unique(table, 'bar'))
+    ieq((('foo', 'bar'), ('B',), ('A', 1)), distinct(table, 'bar'))
+    ieq((('foo', 'bar'), ('B',), ('C', None)), conflicts(table, 'bar'))
+
 def test_isunique():
 
     table = (('foo', 'bar'), ('a', 1), ('b',), ('b', 2), ('c', 3, True))
