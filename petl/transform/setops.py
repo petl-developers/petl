@@ -1,5 +1,5 @@
 from collections import Counter
-from itertools import groupby
+from itertools import groupby, repeat
 
 from petl.comparison import Comparable
 from petl.transform.basics import cut
@@ -127,13 +127,17 @@ def _lexical(rows, hdr):
     n = len(hdr)
 
     def getkey(row):
-        return row[:n] + (None,) * (n - len(row))
+        # what the sort compares, so a run here is a run of its ties
+        return Comparable(row[:n] + (None,) * (n - len(row)))
 
     for _, run in groupby(rows, key=getkey):
-        run = list(run)
-        if len(run) > 1:
-            run.sort(key=Comparable)
-        yield from run
+        # rows that are the same are counted and not kept: in a table of
+        # few distinct rows, a run of them can be most of the table
+        counted = [(row, sum(1 for _ in same)) for row, same in groupby(run)]
+        if len(counted) > 1:
+            counted.sort(key=lambda item: Comparable(item[0]))
+        for row, count in counted:
+            yield from repeat(row, count)
 
 
 def itercomplement(ta, tb, strict):

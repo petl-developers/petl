@@ -466,6 +466,25 @@ def test_intersection():
     _test_intersection(intersection)
 
 
+def test_rows_unlike_header_with_list_and_tuple_values():
+    # the sort takes a list and a tuple with the same items as equal
+    table = (('foo',), ([1], 'z'), ((1,), 'a'))
+    one = (('foo',), ((1,), 'a'))
+    ieq((('foo',), ([1], 'z')), complement(table, one))
+    ieq(one, intersection(table, one))
+
+
+def test_rows_unlike_header_among_duplicates():
+    # each of the rows that are the same is still counted
+    table = (('foo', 'bar'),
+             ('x', None), ('x',), ('x', None), ('x', None), ('x',))
+    other = (('foo', 'bar'), ('x', None), ('x',))
+    for buffersize in None, 2:
+        ieq((('foo', 'bar'), ('x',), ('x', None), ('x', None)),
+            complement(table, other, buffersize=buffersize))
+        ieq((('foo', 'bar'), ('x',), ('x', None)),
+            intersection(table, other, buffersize=buffersize))
+
 def test_hashcomplement():
     _test_complement(hashcomplement)
 
