@@ -5,6 +5,12 @@ from petl.errors import DuplicateKeyError
 from petl.util.base import Record, Table, asdict, asindices, rowgetter
 
 
+def _padrows(it, width):
+    # pad short rows so a missing field reads as None
+    return (row if len(row) >= width else tuple(row) + (None,) * (width - len(row))
+            for row in it)
+
+
 def _setup_lookup(table, key, value):
 
     # obtain iterator and header row
@@ -14,10 +20,7 @@ def _setup_lookup(table, key, value):
     except StopIteration:
         hdr = []
 
-    # pad short rows, as dictlookup() does
-    width = len(hdr)
-    it = (row if len(row) >= width else tuple(row) + (None,) * (width - len(row))
-          for row in it)
+    it = _padrows(it, len(hdr))
 
     # prepare key getter
     keyindices = asindices(hdr, key)
@@ -234,6 +237,7 @@ def dictlookup(table, key, dictionary=None):
     except StopIteration:
         hdr = []
     flds = list(map(text_type, hdr))
+    it = _padrows(it, len(hdr))
     keyindices = asindices(hdr, key)
     assert len(keyindices) > 0, 'no key selected'
     getkey = operator.itemgetter(*keyindices)
@@ -315,6 +319,7 @@ def dictlookupone(table, key, dictionary=None, strict=False):
     except StopIteration:
         hdr = []
     flds = list(map(text_type, hdr))
+    it = _padrows(it, len(hdr))
     keyindices = asindices(hdr, key)
     assert len(keyindices) > 0, 'no key selected'
     getkey = operator.itemgetter(*keyindices)
@@ -346,6 +351,7 @@ def recordlookup(table, key, dictionary=None):
     except StopIteration:
         hdr = []
     flds = list(map(text_type, hdr))
+    it = _padrows(it, len(hdr))
     keyindices = asindices(hdr, key)
     assert len(keyindices) > 0, 'no key selected'
     getkey = operator.itemgetter(*keyindices)
@@ -381,6 +387,7 @@ def recordlookupone(table, key, dictionary=None, strict=False):
     except StopIteration:
         hdr = []
     flds = list(map(text_type, hdr))
+    it = _padrows(it, len(hdr))
     keyindices = asindices(hdr, key)
     assert len(keyindices) > 0, 'no key selected'
     getkey = operator.itemgetter(*keyindices)
