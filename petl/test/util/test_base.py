@@ -4,6 +4,7 @@ from contextlib import closing
 
 import pytest
 
+import petl as etl
 from petl.errors import FieldSelectionError
 from petl.test.helpers import eq_, ieq
 from petl.util.base import (
@@ -19,6 +20,26 @@ from petl.util.base import (
     values,
 )
 from petl.util.lookups import recordlookup
+
+
+def test_tabulate():
+    starts = []
+
+    @etl.tabulate
+    def numbers(stop, *, start):
+        starts.append(start)
+        yield ('number',)
+        for n in range(start, stop):
+            yield (n,)
+
+    table = numbers(4, start=2)
+    assert starts == []
+    first = iter(table)
+    assert next(first) == ('number',)
+    assert next(first) == (2,)
+    assert table.values('number').list() == [2, 3]
+    assert list(first) == [(3,)]
+    assert starts == [2, 2]
 
 
 def test_header():
