@@ -42,6 +42,21 @@ def test_tabulate():
     assert starts == [2, 2]
 
 
+@etl.tabulate
+def _number_rows(stop, *, start):
+    yield ('number',)
+    for n in range(start, stop):
+        yield (n,)
+
+
+def test_tabulate_pickle():
+    table = _number_rows(4, start=2)
+    restored = pickle.loads(pickle.dumps(table))
+    expected = [('number',), (2,), (3,)]
+    assert list(restored) == expected
+    assert list(restored) == expected
+
+
 def test_header():
     table = (('foo', 'bar'), ('a', 1), ('b', 2))
     actual = header(table)

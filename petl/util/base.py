@@ -315,20 +315,21 @@ def tabulate(func):
 
     @wraps(func)
     def make_table(*args, **kwargs):
-        return _GeneratorTable(func, args, kwargs)
+        return _GeneratorTable(make_table, args, kwargs)
 
     return make_table
 
 
 class _GeneratorTable(Table):
 
-    def __init__(self, func, args, kwargs):
-        self.func = func
+    def __init__(self, factory, args, kwargs):
+        # Keep the decorated function, which pickle can look up by name.
+        self.factory = factory
         self.args = args
         self.kwargs = kwargs
 
     def __iter__(self):
-        return self.func(*self.args, **self.kwargs)
+        return self.factory.__wrapped__(*self.args, **self.kwargs)
 
 
 def asindices(hdr, spec):
