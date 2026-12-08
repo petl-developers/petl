@@ -1,4 +1,6 @@
 import sys
+from decimal import Decimal
+from fractions import Fraction
 
 from petl.test.helpers import eq_
 from petl.util.parsers import boolparser, datetimeparser, numparser
@@ -80,3 +82,13 @@ def test_numparser_attempts_integer_conversion_once():
     value = FloatValue()
     assert numparser()(value) == 1.25
     assert value.int_calls == 1
+
+
+def test_numparser_keeps_non_integral_numbers():
+    for strict in (False, True):
+        parsenumber = numparser(strict=strict)
+        for v in (2.7, -0.5, float('inf'), Decimal('2.5'), Fraction(1, 3),
+                  3 + 4j):
+            assert parsenumber(v) == v
+            assert type(parsenumber(v)) is type(v)
+        assert parsenumber(True) == 1
