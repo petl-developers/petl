@@ -11,6 +11,7 @@ from petl.util.base import (
     namedtuples,
     records,
     rowgroupby,
+    tabulate,
     values,
     wrap,
 )
