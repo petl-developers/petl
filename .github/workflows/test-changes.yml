@@ -305,6 +305,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # setuptools-scm needs the release tags and commit history
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
@@ -336,3 +338,28 @@ jobs:
           python -m venv "$RUNNER_TEMP/petl-sdist"
           "$RUNNER_TEMP/petl-sdist/bin/python" -m pip install --no-deps dist/*.tar.gz
           "$RUNNER_TEMP/petl-sdist/bin/python" -I -c 'import petl; assert list(petl.fromdicts([{"name": "Ada"}])) == [("name",), ("Ada",)]'
+      - name: Verify installed versions agree
+        run: |
+          for distribution in wheel sdist; do
+            bin="$RUNNER_TEMP/petl-$distribution/bin"
+            version=$("$bin/python" -I - <<'PY'
+          from importlib.metadata import version
+          import petl
+
+          metadata_version = version('petl')
+          assert petl.__version__ == metadata_version, (petl.__version__, metadata_version)
+          print(metadata_version)
+          PY
+            )
+            cli_version=$("$bin/petl" --version)
+            if [ "$cli_version" != "$version" ]; then
+              echo "$distribution CLI reports $cli_version, expected $version" >&2
+              exit 1
+            fi
+            if [ "$distribution" = wheel ]; then
+              wheel_version=$version
+            elif [ "$version" != "$wheel_version" ]; then
+              echo "sdist reports $version, wheel reports $wheel_version" >&2
+              exit 1
+            fi
+          done
