@@ -419,10 +419,18 @@ def stringpatterncounter(table, field):
 Table.stringpatterncounter = stringpatterncounter
 
 
+class _ProfileView(Table):
+
+    def __reduce__(self):
+        # Preserve the aggregate rows without serializing the upstream data.
+        return wrap, (self.tuple(),)
+
+
 def stringpatterns(table, field):
     """
     Profile string patterns in the given field, returning a table of patterns,
-    counts and frequencies. E.g.::
+    counts and frequencies. These are recomputed on each iteration; pickling
+    the result saves a snapshot of the pattern counts and frequencies. E.g.::
 
         >>> import petl as etl
         >>> table = [['foo', 'bar'],
@@ -456,16 +464,24 @@ def stringpatterns(table, field):
 
     """
 
-    counter = stringpatterncounter(table, field)
-    output = [('pattern', 'count', 'frequency')]
-    counter = counter.most_common()
-    total = sum(c[1] for c in counter)
-    cnts = [(c[0], c[1], float(c[1])/total) for c in counter]
-    output.extend(cnts)
-    return wrap(output)
+    return StringPatternsView(table, field)
 
 
 Table.stringpatterns = stringpatterns
+
+
+class StringPatternsView(_ProfileView):
+
+    def __init__(self, table, field):
+        self.table = table
+        self.field = field
+
+    def __iter__(self):
+        yield ('pattern', 'count', 'frequency')
+        counter = stringpatterncounter(self.table, self.field)
+        total = sum(counter.values())
+        for pattern, count in counter.most_common():
+            yield (pattern, count, float(count)/total)
 
 
 def rowlengths(table):
@@ -491,16 +507,24 @@ def rowlengths(table):
         |      4 |     1 |
         +--------+-------+
 
-    Useful for finding potential problems in data files.
+    Useful for finding potential problems in data files. Counts are recomputed
+    each time the result is iterated. Pickling the result saves a snapshot of
+    the row length counts.
 
     """
 
-    counter = Counter()
-    for row in data(table):
-        counter[len(row)] += 1
-    output = [('length', 'count')]
-    output.extend(counter.most_common())
-    return wrap(output)
+    return RowLengthsView(table)
 
 
 Table.rowlengths = rowlengths
+
+
+class RowLengthsView(_ProfileView):
+
+    def __init__(self, table):
+        self.table = table
+
+    def __iter__(self):
+        yield ('length', 'count')
+        counter = Counter(len(row) for row in data(self.table))
+        yield from counter.most_common()
