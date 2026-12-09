@@ -814,6 +814,34 @@ def test_pivot_headerless():
             pass
 
 
+def test_transpose_short_rows():
+    # cells a short row lacks are missing values
+    table1 = (('id', 'colour', 'size'),
+              (1, 'blue', 'L'),
+              (2, 'red'),
+              (3,))
+    expect = (('id', 1, 2, 3),
+              ('colour', 'blue', 'red', None),
+              ('size', 'L', None, None))
+    ieq(expect, transpose(table1))
+
+
+def test_pivot_short_rows():
+    # cells a short row lacks are missing values, as for the same rows
+    # padded with None
+    table1 = (('region', 'gender', 'units'),
+              ('east', 'boy', 12),
+              ('east', 'girl'),
+              ('west', 'boy', 15),
+              ('west',))
+    padded = [row + (None,) * (3 - len(row)) for row in table1]
+    expect = (('region', None, 'boy', 'girl'),
+              ('east', None, [12], [None]),
+              ('west', [None], [15], None))
+    ieq(expect, pivot(table1, 'region', 'gender', 'units', list))
+    ieq(expect, pivot(padded, 'region', 'gender', 'units', list))
+
+
 def test_flatten():
 
     table1 = (('foo', 'bar', 'baz'),
