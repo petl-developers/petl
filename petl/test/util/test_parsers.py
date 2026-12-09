@@ -92,3 +92,4 @@ def test_numparser_keeps_non_integral_numbers():
             assert parsenumber(v) == v
             assert type(parsenumber(v)) is type(v)
         assert parsenumber(True) == 1
+        assert type(parsenumber(True)) is int
