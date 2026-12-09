@@ -283,6 +283,23 @@ def test_search_unicode():
     ieq(expect, actual)
 
 
+def test_search_short_rows():
+    tbl = (('foo', 'bar', 'baz'),
+           ('a', 'Nx', 'xy'),
+           ('b', 'yy'),
+           ('c',))
+    expect = (('foo', 'bar', 'baz'),
+              ('a', 'Nx', 'xy'))
+    ieq(expect, search(tbl, 'baz', 'N|x'))
+    ieq(expect, search(tbl, ('bar', 'baz'), 'N|x'))
+    ieq(search(tbl, 'N|x'), search(tbl, ('foo', 'bar', 'baz'), 'N|x'))
+    expect = (('foo', 'bar', 'baz'),
+              ('b', 'yy'),
+              ('c',))
+    ieq(expect, searchcomplement(tbl, 'baz', 'N|x'))
+    ieq(expect, searchcomplement(tbl, ('bar', 'baz'), 'N|x'))
+
+
 def test_splitdown():
 
     tbl = (('name', 'roles'),

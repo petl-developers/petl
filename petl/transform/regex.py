@@ -1,4 +1,3 @@
-import operator
 import re
 
 from petl.compat import text_type
@@ -351,12 +350,10 @@ def itersearch(table, pattern, field, flags, complement):
         test = lambda r: any(prog.search(text_type(v)) for v in r)
     else:
         indices = asindices(hdr, field)
-        if len(indices) == 1:
-            index = indices[0]
-            test = lambda r: prog.search(text_type(r[index]))
-        else:
-            getvals = operator.itemgetter(*indices)
-            test = lambda r: any(prog.search(text_type(v)) for v in getvals(r))
+        # a cell missing from a short row has nothing to match, as in the
+        # whole-row search above
+        test = lambda r: any(prog.search(text_type(r[i]))
+                             for i in indices if i < len(r))
     # complement==False, return rows that match
     if not complement:
         for row in it:
