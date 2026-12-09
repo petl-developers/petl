@@ -756,12 +756,12 @@ def iterintervaljoin(left, right, lstart, lstop, rstart, rstop, lkey,
     if lprefix is None:
         outhdr = list(lflds)
     else:
-        outhdr = list(lprefix + f for f in lflds)
+        outhdr = list(text_type(lprefix) + f for f in lflds)
     if not anti:
         if rprefix is None:
             outhdr.extend(rflds)
         else:
-            outhdr.extend(rprefix + f for f in rflds)
+            outhdr.extend(text_type(rprefix) + f for f in rflds)
     yield tuple(outhdr)
     
     # create getters for start and stop positions

@@ -602,6 +602,12 @@ else:
         ieq(expect, actual)
         ieq(expect, actual)
 
+        # a prefix that is not text is converted, as join() does
+        actual = intervaljoin(left, right, rprefix=1)
+        expect = (('start', 'stop', 'quux', '1start', '1stop', '1value'),
+                  (1, 2, 'a', 1, 4, 'foo'))
+        ieq(expect, actual)
+
     def test_intervalleftjoin():
 
         left = (('begin', 'end', 'quux'),
