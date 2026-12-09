@@ -1,7 +1,7 @@
 from collections import Counter
 
 from petl.compat import string_types
-from petl.util.base import Table, data, values, wrap
+from petl.util.base import Table, data, tabulate, values
 
 
 def nrows(table):
@@ -419,10 +419,12 @@ def stringpatterncounter(table, field):
 Table.stringpatterncounter = stringpatterncounter
 
 
+@tabulate
 def stringpatterns(table, field):
     """
     Profile string patterns in the given field, returning a table of patterns,
-    counts and frequencies. E.g.::
+    counts and frequencies. The counts and frequencies are recomputed each
+    time the result is iterated. E.g.::
 
         >>> import petl as etl
         >>> table = [['foo', 'bar'],
@@ -456,18 +458,17 @@ def stringpatterns(table, field):
 
     """
 
+    yield ('pattern', 'count', 'frequency')
     counter = stringpatterncounter(table, field)
-    output = [('pattern', 'count', 'frequency')]
-    counter = counter.most_common()
-    total = sum(c[1] for c in counter)
-    cnts = [(c[0], c[1], float(c[1])/total) for c in counter]
-    output.extend(cnts)
-    return wrap(output)
+    total = sum(counter.values())
+    for pattern, count in counter.most_common():
+        yield (pattern, count, float(count)/total)
 
 
 Table.stringpatterns = stringpatterns
 
 
+@tabulate
 def rowlengths(table):
     """
     Report on row lengths found in the table. E.g.::
@@ -491,16 +492,14 @@ def rowlengths(table):
         |      4 |     1 |
         +--------+-------+
 
-    Useful for finding potential problems in data files.
+    Useful for finding potential problems in data files. Counts are recomputed
+    each time the result is iterated.
 
     """
 
-    counter = Counter()
-    for row in data(table):
-        counter[len(row)] += 1
-    output = [('length', 'count')]
-    output.extend(counter.most_common())
-    return wrap(output)
+    yield ('length', 'count')
+    counter = Counter(len(row) for row in data(table))
+    yield from counter.most_common()
 
 
 Table.rowlengths = rowlengths

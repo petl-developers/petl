@@ -219,6 +219,21 @@ def test_stringpatterns():
     ieq(expect, actual)
 
 
+@pytest.mark.parametrize('profile, args, header, before, after', [
+    (rowlengths, (), ('length', 'count'), (1, 1), (1, 2)),
+    (stringpatterns, ('code',), ('pattern', 'count', 'frequency'),
+     ('A9', 1, 1.0), ('A9', 2, 1.0)),
+])
+def test_profile_reflects_source_changes(profile, args, header, before, after):
+    source = [('code',)]
+    view = profile(source, *args)
+    ieq([header], view)
+    source.append(('A1',))
+    ieq([header, before], view)
+    source.append(('B2',))
+    ieq([header, after], view)
+
+
 @pytest.mark.parametrize('error_type', [KeyboardInterrupt, SystemExit, GeneratorExit])
 @pytest.mark.parametrize('as_table', [False, True])
 def test_parser_process_control_exceptions(error_type, as_table):
