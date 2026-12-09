@@ -111,6 +111,19 @@ def test_lookup_short_rows():
     eq_({'a': None, 'b': True}, lookupone(t1, 'foo', 'baz'))
 
 
+def test_dictlookup_recordlookup_short_rows():
+    t1 = (('foo', 'bar', 'baz'), ('a', 1), ('b', 2, True))
+    expect = {None: [{'foo': 'a', 'bar': 1, 'baz': None}],
+              True: [{'foo': 'b', 'bar': 2, 'baz': True}]}
+    eq_(expect, dictlookup(t1, 'baz'))
+    eq_({k: v[0] for k, v in expect.items()}, dictlookupone(t1, 'baz'))
+    actual = recordlookup(t1, ('foo', 'baz'))
+    eq_([('a', None), ('b', True)], sorted(actual))
+    eq_(None, actual['a', None][0].baz)
+    actual = recordlookupone(t1, ('foo', 'baz'))
+    eq_(1, actual['a', None].bar)
+
+
 def test_dictlookup():
 
     t1 = (('foo', 'bar'), ('a', 1), ('b', 2), ('b', 3))

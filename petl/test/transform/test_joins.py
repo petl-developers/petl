@@ -1139,6 +1139,21 @@ def _test_antijoin_uneven_rows(antijoin_impl):
                (5, 'white'))
     ieq(expect3, table3)
 
+    # rows too short to hold the key: the missing key reads as None
+    table4 = (('id', 'colour'),
+              (),
+              (0, 'blue'),
+              (2, 'red'))
+    table5 = (('identifier', 'shape'),
+              (),
+              (2, 'square'))
+    ieq((('id', 'colour'), (0, 'blue')),
+        antijoin_impl(table4, table5, lkey='id', rkey='identifier'))
+    ieq((('id', 'colour'), (), (0, 'blue')),
+        antijoin_impl(table4, (('identifier',), (2,)), lkey='id', rkey='identifier'))
+    ieq((('id', 'colour'), (), (0, 'blue'), (2, 'red')),
+        antijoin_impl(table4, (('identifier',), (3,)), lkey='id', rkey='identifier'))
+
 def _test_antijoin(antijoin_impl):
     _test_antijoin_basics(antijoin_impl)
     _test_antijoin_empty(antijoin_impl)

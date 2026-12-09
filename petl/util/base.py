@@ -2,7 +2,7 @@ import operator
 import re
 import sys
 from collections import Counter, OrderedDict, namedtuple
-from functools import reduce
+from functools import reduce, wraps
 from itertools import (
     chain,
     combinations,
@@ -290,6 +290,46 @@ class TableWrapper(Table):
 
 
 wrap = TableWrapper
+
+
+def tabulate(func):
+    """Decorate a row generator to make a reusable table.
+
+    Yield the header first, followed by the data rows. Each iteration calls
+    the generator function again with the original arguments. If the function
+    reads from a file or another one-shot source, open it inside the function
+    so each iterator starts at the beginning.
+
+    >>> import petl as etl
+    >>> @etl.tabulate
+    ... def squares(n):
+    ...     yield ('n', 'square')
+    ...     for i in range(n):
+    ...         yield (i, i * i)
+    >>> table = squares(3)
+    >>> table.header()
+    ('n', 'square')
+    >>> table.values('square').list()
+    [0, 1, 4]
+    """
+
+    @wraps(func)
+    def make_table(*args, **kwargs):
+        return _GeneratorTable(make_table, args, kwargs)
+
+    return make_table
+
+
+class _GeneratorTable(Table):
+
+    def __init__(self, factory, args, kwargs):
+        # Keep the decorated function, which pickle can look up by name.
+        self.factory = factory
+        self.args = args
+        self.kwargs = kwargs
+
+    def __iter__(self):
+        return self.factory.__wrapped__(*self.args, **self.kwargs)
 
 
 def asindices(hdr, spec):
