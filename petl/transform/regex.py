@@ -449,7 +449,29 @@ def splitdown(table, field, pattern, maxsplit=0, flags=0):
         +------------+--------------------+
         | 'John Doe' | 'sailor'           |
         +------------+--------------------+
-    
+
+    A missing (``None``) value is treated as missing data: the row is kept
+    once, with ``None`` in the field, rather than raising a ``TypeError``.
+    A row shorter than the header reads the cells it lacks as ``None``.
+    E.g.::
+
+        >>> table3 = [['name', 'roles'],
+        ...           ['Jane Doe', 'president,engineer'],
+        ...           ['John Doe', None],
+        ...           ['Jim Doe']]
+        >>> etl.splitdown(table3, 'roles', ',').lookall()
+        +------------+-------------+
+        | name       | roles       |
+        +============+=============+
+        | 'Jane Doe' | 'president' |
+        +------------+-------------+
+        | 'Jane Doe' | 'engineer'  |
+        +------------+-------------+
+        | 'John Doe' | None        |
+        +------------+-------------+
+        | 'Jim Doe'  | None        |
+        +------------+-------------+
+
     """
 
     return SplitDownView(table, field, pattern, maxsplit, flags)
