@@ -1,7 +1,7 @@
 from collections import Counter
 
 from petl.compat import string_types
-from petl.util.base import Table, data, tabulate, values
+from petl.util.base import Table, data, values, wrap
 
 
 def nrows(table):
@@ -419,12 +419,18 @@ def stringpatterncounter(table, field):
 Table.stringpatterncounter = stringpatterncounter
 
 
-@tabulate
+class _ProfileView(Table):
+
+    def __reduce__(self):
+        # Preserve the aggregate rows without serializing the upstream data.
+        return wrap, (self.tuple(),)
+
+
 def stringpatterns(table, field):
     """
     Profile string patterns in the given field, returning a table of patterns,
-    counts and frequencies. The counts and frequencies are recomputed each
-    time the result is iterated. E.g.::
+    counts and frequencies. These are recomputed on each iteration; pickling
+    the result saves a snapshot of the pattern counts and frequencies. E.g.::
 
         >>> import petl as etl
         >>> table = [['foo', 'bar'],
@@ -458,17 +464,26 @@ def stringpatterns(table, field):
 
     """
 
-    yield ('pattern', 'count', 'frequency')
-    counter = stringpatterncounter(table, field)
-    total = sum(counter.values())
-    for pattern, count in counter.most_common():
-        yield (pattern, count, float(count)/total)
+    return StringPatternsView(table, field)
 
 
 Table.stringpatterns = stringpatterns
 
 
-@tabulate
+class StringPatternsView(_ProfileView):
+
+    def __init__(self, table, field):
+        self.table = table
+        self.field = field
+
+    def __iter__(self):
+        yield ('pattern', 'count', 'frequency')
+        counter = stringpatterncounter(self.table, self.field)
+        total = sum(counter.values())
+        for pattern, count in counter.most_common():
+            yield (pattern, count, float(count)/total)
+
+
 def rowlengths(table):
     """
     Report on row lengths found in the table. E.g.::
@@ -493,13 +508,23 @@ def rowlengths(table):
         +--------+-------+
 
     Useful for finding potential problems in data files. Counts are recomputed
-    each time the result is iterated.
+    each time the result is iterated. Pickling the result saves a snapshot of
+    the row length counts.
 
     """
 
-    yield ('length', 'count')
-    counter = Counter(len(row) for row in data(table))
-    yield from counter.most_common()
+    return RowLengthsView(table)
 
 
 Table.rowlengths = rowlengths
+
+
+class RowLengthsView(_ProfileView):
+
+    def __init__(self, table):
+        self.table = table
+
+    def __iter__(self):
+        yield ('length', 'count')
+        counter = Counter(len(row) for row in data(self.table))
+        yield from counter.most_common()
