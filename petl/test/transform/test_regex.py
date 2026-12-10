@@ -1,9 +1,13 @@
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
 import pytest
 
 from petl.errors import ArgumentError
 from petl.test.helpers import eq_, ieq
 from petl.transform.basics import TransformError
 from petl.transform.regex import capture, search, searchcomplement, split, splitdown
+from petl.util.base import values
 
 
 def test_capture():
@@ -48,6 +52,59 @@ def test_capture():
                    ('4', '19', 'C', '12'))
     result = capture(table, 'variable', '(\\w)(\\d+)')
     ieq(expectation, result)
+    result = capture(table, 'variable', '(\\w)(\\d+)', newfields=False)
+    assert result.header() == expectation[0]
+
+
+def test_capture_iterator_newfields():
+    table = [('id', 'code'), (7, 'A12'), (8, 'B34')]
+    names = iter(['letter', 'number'])
+    result = capture(table, 'code', r'([A-Z])(\d+)', names)
+    expected = [('id', 'letter', 'number'), (7, 'A', '12'), (8, 'B', '34')]
+    assert list(names) == []
+    assert result.header() == expected[0]
+    assert list(result) == expected
+
+
+def test_capture_rereads_repeatable_newfields():
+    fields = ['before']
+    view = capture([('code',), ('A',)], 'code', '(.)', fields)
+    assert view.header() == ('before',)
+    fields[:] = ['after']
+    assert view.header() == ('after',)
+
+
+def test_capture_does_not_read_newfields_view_on_creation():
+    reads = []
+
+    class Names:
+        def __iter__(self):
+            reads.append(None)
+            return iter([('name',), ('letter',), ('number',)])
+
+    view = capture([('code',), ('A1',)], 'code', '(.)(.)', values(Names(), 'name'))
+    assert reads == []
+    assert view.header() == ('letter', 'number')
+
+
+def test_capture_concurrent_headers():
+    barrier = None
+
+    def name(value):
+        if barrier is not None:
+            barrier.wait(timeout=10)
+        return value
+
+    expected = ('letter', 'number')
+    view = capture([('code',), ('A1',)], 'code', '(.)(.)', map(name, expected))
+    # The names are already read, so the readers below never reach the
+    # barrier. If the names were read while traversing, each reader would
+    # take one name and wait for the other, splitting the header.
+    barrier = Barrier(2)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        readers = [pool.submit(view.header) for _ in range(2)]
+        assert [reader.result() for reader in readers] == [expected, expected]
+    assert view.header() == expected
 
 
 def test_capture_negative_index():

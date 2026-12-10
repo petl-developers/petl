@@ -1,4 +1,5 @@
 import re
+from collections.abc import Iterator
 
 from petl.compat import text_type
 from petl.errors import ArgumentError
@@ -59,6 +60,9 @@ def capture(table, field, pattern, newfields=None, include_original=False,
     By default the field on which the capture is performed is omitted. It can
     be included using the `include_original` argument.
 
+    A one-shot iterator supplied as ``newfields`` is read when the view is
+    created.
+
     The ``fill`` parameter can be used to provide a list or tuple of values to
     use if the regular expression does not match. The ``fill`` parameter
     should contain as many values as there are capturing groups in the regular
@@ -84,6 +88,8 @@ class CaptureView(Table):
         self.source = source
         self.field = field
         self.pattern = pattern
+        if isinstance(newfields, Iterator):
+            newfields = tuple(newfields)
         self.newfields = newfields
         self.include_original = include_original
         self.flags = flags
