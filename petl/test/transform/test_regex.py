@@ -388,3 +388,35 @@ def test_split_iterable_newfields_missing_values():
     result = split(table, 'variable', 'd', iter(['variable', 'day']))
     ieq(expectation, result)
     ieq(expectation, result)  # check twice
+
+
+def test_short_rows():
+    # cells a short row lacks are missing values, and the other cells keep
+    # their columns
+    table = (('id', 'variable', 'note'),
+             (1, 'A_1', 'x'),
+             (2, 'B_2'),
+             (3,))
+    ieq((('id', 'note', 'treat', 'time'),
+         (1, 'x', 'A', '1'),
+         (2, None, 'B', '2'),
+         (3, None, '', '')),
+        capture(table, 'variable', r'(\w)_(\d)', ('treat', 'time'),
+                fill=('', '')))
+    ieq((('id', 'note', 'treat', 'time'),
+         (1, 'x', 'A', '1'),
+         (2, None, 'B', '2'),
+         (3, None, None, None)),
+        split(table, 'variable', '_', ('treat', 'time')))
+    ieq((('id', 'variable', 'note', 'first'),
+         (1, 'A_1', 'x', 'x'),
+         (2, 'B_2', None, None),
+         (3, None, None, None)),
+        split(table, 'note', ',', ('first',), include_original=True))
+    ieq((('id', 'variable', 'note'),
+         (1, 'A', 'x'),
+         (1, '1', 'x'),
+         (2, 'B', None),
+         (2, '2', None),
+         (3, None, None)),
+        splitdown(table, 'variable', '_'))
