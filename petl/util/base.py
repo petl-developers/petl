@@ -754,7 +754,6 @@ def iterrecords(table, *sliceargs, **kwargs):
 
 
 _RESTRICTED = None
-_expr_impl = None
 _expr_regex = None
 
 
@@ -773,21 +772,28 @@ def expr(expression_text, trusted=True):
     The ``trusted`` keyword argument can be used to specify whether the
     expression is trusted and doesn't contains any type of code injection.
     If the expression is trusted, it will be evaluated using ``eval``,
-    otherwise it will be evaluated using the `asteval` library if available.
+    otherwise it will be evaluated using the `asteval` library.
+    ``trusted=False`` requires ``asteval``. If the top-level ``asteval``
+    module is not installed, an ``ImportError`` is raised telling the
+    caller to install it (``pip install asteval``). Other import errors
+    are propagated unchanged.
 
     Note that in further versions of petl, the default value of ``trusted`` 
     will change to ``False``.
     """
 
-    global _expr_impl
-    if _expr_impl is None:
-        _expr_impl = _unsafe_expr
-        if trusted is not None and not trusted:
-            try:
-                import asteval  # noqa: F401
-                _expr_impl = _safe_expr
-            except ImportError:
-                pass
+    expr_impl = _unsafe_expr
+    if trusted is not None and not trusted:
+        try:
+            import asteval  # noqa: F401
+        except ModuleNotFoundError as exc:
+            if exc.name != 'asteval':
+                raise
+            raise ImportError(
+                "untrusted expressions require asteval; "
+                "pip install asteval"
+            ) from None
+        expr_impl = _safe_expr
 
     def _expr_repl(matchobj):
         return "rec['%s']" % matchobj.group(1)
@@ -797,7 +803,7 @@ def expr(expression_text, trusted=True):
         _expr_regex = re.compile(r'\{([^}]+)\}')
     strexpr = _expr_regex.sub(_expr_repl, expression_text)
 
-    return _expr_impl(strexpr)
+    return expr_impl(strexpr)
 
 
 class PetlAstEval:

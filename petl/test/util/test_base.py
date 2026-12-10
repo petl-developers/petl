@@ -1,13 +1,18 @@
+import builtins
 import pickle
 import shelve
+import sys
 from contextlib import closing
+from types import FunctionType, ModuleType
 
 import pytest
 
 import petl as etl
+import petl.util.base as base
 from petl.errors import FieldSelectionError
 from petl.test.helpers import eq_, ieq
 from petl.util.base import (
+    PetlAstEval,
     data,
     dicts,
     expr,
@@ -448,6 +453,68 @@ def _has_asteval():
         return True
     except ImportError:
         return False
+
+
+@pytest.mark.parametrize('trusted_values', [(True, False), (False, True, None)],
+                         ids=['trusted-first', 'untrusted-first'])
+def test_expr_selects_impl_per_call(monkeypatch, trusted_values):
+    monkeypatch.setitem(sys.modules, 'asteval', ModuleType('asteval'))
+    monkeypatch.setattr(base, '_safe_expr', lambda s: ('safe', s))
+    monkeypatch.setattr(base, '_unsafe_expr', lambda s: ('unsafe', s))
+    for trusted in trusted_values:
+        expected = 'safe' if trusted is False else 'unsafe'
+        eq_((expected, "rec['foo']+1"), expr('{foo}+1', trusted=trusted))
+
+
+@pytest.mark.skipif(not _has_asteval(), reason='asteval is not installed')
+@pytest.mark.parametrize('trusted', [True, None])
+def test_expr_trusted_then_untrusted(trusted):
+    trusted_expr = expr('{foo} + 1', trusted=trusted)
+    assert isinstance(trusted_expr, FunctionType)
+    untrusted_expr = expr('{foo} + 1', trusted=False)
+    assert isinstance(untrusted_expr, PetlAstEval)
+    eq_(4, untrusted_expr({'foo': 3}))
+
+
+@pytest.mark.skipif(not _has_asteval(), reason='asteval is not installed')
+@pytest.mark.parametrize('trusted', [True, None])
+def test_expr_untrusted_then_trusted(trusted):
+    untrusted_expr = expr('{foo} + 1', trusted=False)
+    assert isinstance(untrusted_expr, PetlAstEval)
+    trusted_expr = expr('{foo} + 1', trusted=trusted)
+    assert isinstance(trusted_expr, FunctionType)
+    eq_(4, trusted_expr({'foo': 3}))
+
+
+def test_expr_untrusted_without_asteval(monkeypatch):
+    monkeypatch.setitem(sys.modules, 'asteval', None)
+    with pytest.raises(ImportError, match="pip install asteval") as exc_info:
+        expr('{foo} + 1', trusted=False)
+    assert "trusted=True" not in str(exc_info.value)
+    fu = expr('{foo} + 1', trusted=True)
+    assert isinstance(fu, FunctionType)
+    eq_(4, fu({'foo': 3}))
+
+
+def test_expr_untrusted_asteval_dependency_error_propagates(monkeypatch):
+    real_import = builtins.__import__
+    original = ModuleNotFoundError(
+        "No module named 'missing_dep'", name='missing_dep')
+
+    def fake_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name == 'asteval':
+            raise original
+        return real_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.delitem(sys.modules, 'asteval', raising=False)
+    monkeypatch.setattr(builtins, '__import__', fake_import)
+    with pytest.raises(ModuleNotFoundError) as exc_info:
+        expr('{foo} + 1', trusted=False)
+    assert exc_info.value is original
+    assert exc_info.value.name == 'missing_dep'
+    assert exc_info.value.__cause__ is None
+    assert not exc_info.value.__suppress_context__
+    assert "pip install asteval" not in str(exc_info.value)
 
 
 def test_expr_untrusted():
