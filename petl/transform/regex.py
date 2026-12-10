@@ -349,7 +349,9 @@ def itersearch(table, pattern, field, flags, complement):
         # search whole row
         test = lambda r: any(prog.search(text_type(v)) for v in r)
     else:
-        indices = asindices(hdr, field)
+        # count negative indices from the header, not from a short row
+        indices = [i + len(hdr) if i < 0 else i
+                   for i in asindices(hdr, field)]
         # a cell missing from a short row has nothing to match, as in the
         # whole-row search above
         test = lambda r: any(prog.search(text_type(r[i]))
