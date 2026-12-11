@@ -5,13 +5,16 @@ Version History
 ----------------
 
 ..
-    Please don't add your changes into this document because it becomes a hotspot for merge conflicts.
-    All changes will be inserted before the release, using the title of the pull request merged since the last version.
+    Please don't add your pull request changes into this document because it becomes a hotspot for merge conflicts.
+    All changes will be inserted once before the release, using the title of the pull requests merged since the last version.
 
 ..
-    Retrive the closed PRs for including in the changes.rst:
-    〉 gh pr list --state=closed --json title,author,number --template '{{range .}}* {{.title}}{{println}}  By :user:`{{.author.login}}`, :issue:`{{.number}}`.{{println}}{{println}}{{end}}' --limit 50
-    〉 gh pr list --state=closed  --json title,author,number,closedAt --jq 'sort_by(.closedAt) | reverse | .[] | "* \(.title)\n  By :user:`\(.author.login)`, :issue:`\(.number)`.\n"' --limit 40
+    Retrieve the merged PRs for including in the changes.rst:
+    〉 gh pr list --state=merged --json title,author,number,mergedAt --jq 'sort_by(.mergedAt) | reverse | .[] | "* \(.title)\n  By :user:`\(.author.login)`, :issue:`\(.number)`.\n"' --limit 40
+    〉 gh pr list --search 'is:pr state:merged sort:merged-desc merged:>2026-12-01' --json title,author,number --template '{{range .}}* {{.title}}{{println}}  By :user:`{{.author.login}}`, :issue:`{{.number}}`.{{println}}{{println}}{{end}}' --limit 40
+
+..
+    The next version number and closed PRs will be inserted at the next line bellow.
 
 Version 1.8.1
 ~~~~~~~~~~~~~
