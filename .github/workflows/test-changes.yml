@@ -161,9 +161,9 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.python == matrix.primary
         run: |
           echo "::notice file=requirements-remote.txt,line=4,title=SMB environment configuration::Setup SMB environment variable to trigger testing in Petl"
-          echo 'PETL_TEST_SMB=smb://WORKGROUP;petl:test@localhost/public/' >> $GITHUB_ENV
+          echo 'PETL_TEST_SMB=smb://WORKGROUP;petl:test@localhost/public/' >> "$GITHUB_ENV"
           echo "::notice file=requirements-remote.txt,line=5,title=SFTP environment configuration::Setup SFTP environment variable to trigger testing in Petl"
-          echo 'PETL_TEST_SFTP=sftp://petl:test@localhost:2244/public/' >> $GITHUB_ENV
+          echo 'PETL_TEST_SFTP=sftp://petl:test@localhost:2244/public/' >> "$GITHUB_ENV"
           echo "::group::Install remote test dependencies"
           python -m pip install --prefer-binary -r requirements-remote.txt
           echo "::endgroup::"
