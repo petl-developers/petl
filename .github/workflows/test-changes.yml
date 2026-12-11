@@ -84,6 +84,15 @@ jobs:
             python: "3.6"
           - os: "macos-latest"
             python: "3.7"
+          # macos CI is to slow. Skip testing with some python versions.
+          - os: "macos-latest"
+            python: "3.9"
+          - os: "macos-latest"
+            python: "3.11"
+          - os: "macos-latest"
+            python: "3.12"
+          - os: "macos-latest"
+            python: "3.13"
           # python 3.7 too slow on ubuntu-latest
           - os: "ubuntu-latest"
             python: "3.7"
