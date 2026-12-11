@@ -283,6 +283,26 @@ def test_search_unicode():
     ieq(expect, actual)
 
 
+def test_search_short_rows():
+    tbl = (('foo', 'bar', 'baz'),
+           ('a', 'Nx', 'xy'),
+           ('b', 'yy'),
+           ('c',))
+    expect = (('foo', 'bar', 'baz'),
+              ('a', 'Nx', 'xy'))
+    ieq(expect, search(tbl, 'baz', 'N|x'))
+    ieq(expect, search(tbl, ('bar', 'baz'), 'N|x'))
+    ieq(search(tbl, 'N|x'), search(tbl, ('foo', 'bar', 'baz'), 'N|x'))
+    # negative indices name header columns, not the end of a short row
+    ieq(search(tbl, 'baz', 'y'), search(tbl, -1, 'y'))
+    ieq(search(tbl, 'bar', 'N'), search(tbl, -2, 'N'))
+    expect = (('foo', 'bar', 'baz'),
+              ('b', 'yy'),
+              ('c',))
+    ieq(expect, searchcomplement(tbl, 'baz', 'N|x'))
+    ieq(expect, searchcomplement(tbl, ('bar', 'baz'), 'N|x'))
+
+
 def test_splitdown():
 
     tbl = (('name', 'roles'),
