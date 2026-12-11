@@ -234,6 +234,7 @@ jobs:
         shell: bash
         run: |
           echo "::group::List Installed Packages for Throubleshooting"
+          # shellcheck disable=SC2129
           printf '\n## Installed Packages for python ${{ matrix.python }}\n\n' >> "${GITHUB_STEP_SUMMARY}";
           echo "- Python Version: $(python --version)" >> "${GITHUB_STEP_SUMMARY}";
           echo "- Pytest Version: $(pytest --version)" >> "${GITHUB_STEP_SUMMARY}";
@@ -271,6 +272,7 @@ jobs:
 
       - name: Print source code coverage
         run: |
+          # shellcheck disable=SC2129
           printf '\n## Coverage for python ${{ matrix.python }} with mode ${{ matrix.mode }}\n\n' >> "${GITHUB_STEP_SUMMARY}";
           printf '```text' >> "${GITHUB_STEP_SUMMARY}";
           coverage report -m >> "${GITHUB_STEP_SUMMARY}";
