@@ -30,6 +30,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ inputs.branch_commit_or_ref || github.ref }}
+          fetch-depth: 0 # setuptools-scm reads git tags to guess the next version
 
       - id: setup-python
         name: Set up Python ${{ matrix.python }}
