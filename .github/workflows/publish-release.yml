@@ -17,6 +17,7 @@ jobs:
       matrix:
         python: ["3.10"]
     runs-on: ubuntu-latest
+    if: github.repository == 'petl-developers/petl'
     environment:
       name: pypi
       url: https://pypi.org/p/petl
