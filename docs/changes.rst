@@ -11,7 +11,7 @@ Version History
 ..
     Retrive the closed PRs for including in the changes.rst:
     〉 gh pr list --state=closed --json title,author,number --template '{{range .}}* {{.title}}{{println}}  By :user:`{{.author.login}}`, :issue:`{{.number}}`.{{println}}{{println}}{{end}}' --limit 50
-    〉 〉gh pr list --state=closed  --json title,author,number,closedAt --jq 'sort_by(.closedAt) | reverse | .[] | "* \(.title)\n  By :user:`\(.author.login)`, :issue:`\(.number)`.\n"' --limit 40
+    〉 gh pr list --state=closed  --json title,author,number,closedAt --jq 'sort_by(.closedAt) | reverse | .[] | "* \(.title)\n  By :user:`\(.author.login)`, :issue:`\(.number)`.\n"' --limit 40
 
 Version 1.8.1
 ~~~~~~~~~~~~~
