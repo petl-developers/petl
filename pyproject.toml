@@ -21,9 +21,7 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
-
-license = { text = "MIT" }
-# license = "MIT"
+license = "MIT"
 # license-files = ["LICENSE.txt"]  #? python3.8 doesn't allow both license and license-files entries.
 
 dynamic = ["optional-dependencies", "version"]
