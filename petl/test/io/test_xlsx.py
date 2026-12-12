@@ -260,6 +260,21 @@ def test_fromxlsx_invalid_range(xlsx_test_filename, read_only,
                       read_only=read_only))
 
 
+@pytest.mark.parametrize('read_only', [False, True])
+@pytest.mark.parametrize('bound', ['min_row', 'max_row', 'min_col', 'max_col'])
+@pytest.mark.parametrize('index', [0, -1])
+def test_fromxlsx_rejects_nonpositive_bounds(xlsx_test_filename, read_only,
+                                            bound, index):
+    table = fromxlsx(xlsx_test_filename, read_only=read_only, **{bound: index})
+    with pytest.raises(ValueError, match=bound):
+        list(table)
+
+
+def test_fromxlsx_ignores_bounds_for_explicit_range(xlsx_test_filename):
+    table = fromxlsx(xlsx_test_filename, range_string='B2', max_row=0)
+    ieq(((1,),), table)
+
+
 def test_fromxlsx_offset(xlsx_test_filename):
     tbl = fromxlsx(xlsx_test_filename, "Sheet1", min_row=2, min_col=2)
     expect = ((1,), (2,), (2,), (datetime(2012, 1, 1, 0, 0),))
