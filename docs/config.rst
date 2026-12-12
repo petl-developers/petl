@@ -104,6 +104,30 @@ pipeline instead of being replaced by an error value.
 An omitted ``failonerror``, or ``failonerror=None``, uses the configured
 default. Passing ``False`` explicitly still overrides a global ``True``.
 
+CSV and TSV text encoding
+-------------------------
+
+``csv_encoding`` and ``csv_encoding_errors`` provide defaults for
+:func:`petl.io.csv.fromcsv`, :func:`petl.io.csv.tocsv`,
+:func:`petl.io.csv.appendcsv`, :func:`petl.io.csv.teecsv` and their TSV
+counterparts. Initially they are ``None`` (Python's default text encoding)
+and ``'strict'``. Explicit ``encoding`` and ``errors`` arguments override
+these defaults; an omitted argument or ``None`` uses the configuration.
+
+For example, configure a workflow that uses Latin-1 text files::
+
+    import petl as etl
+
+    etl.config.csv_encoding = 'latin-1'
+    etl.config.csv_encoding_errors = 'strict'
+    table = etl.fromcsv('input.csv')
+    etl.tocsv(table, 'output.csv')
+    etl.tocsv(table, 'unicode-output.csv', encoding='utf-8')
+
+CSV input and tee views capture these defaults when created. Writers use
+those configured when called. Changing the defaults does not update
+existing views.
+
 When defaults are read
 ----------------------
 
