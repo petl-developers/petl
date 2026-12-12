@@ -488,7 +488,8 @@ def test_expr_untrusted_then_trusted(trusted):
 
 @pytest.mark.skipif(not _has_asteval(), reason='asteval is not installed')
 @pytest.mark.parametrize('text', ['{foo} > 1\nleaked = 42',
-                                  '{foo} > 1; leaked = 42'])
+                                  '{foo} > 1; leaked = 42',
+                                  '', '   ', '# a comment'])
 def test_expr_untrusted_rejects_statements(text):
     with pytest.raises(SyntaxError, match='not a single expression'):
         expr(text, trusted=False)
