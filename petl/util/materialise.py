@@ -145,6 +145,7 @@ def facetcolumns(table, key, missing=None):
         {'foo': ['b', 'b'], 'bar': [2, 3], 'baz': [True, None]}
 
     Short rows are padded with `missing`; values beyond the header are ignored.
+    This applies to the key fields as well as the output columns.
 
     """
 
@@ -158,8 +159,11 @@ def facetcolumns(table, key, missing=None):
     indices = asindices(hdr, key)
     assert len(indices) > 0, 'no key field selected'
     getkey = operator.itemgetter(*indices)
+    width = len(flds)
 
     for row in it:
+        if len(row) != width:
+            row = tuple(islice(chain(row, repeat(missing)), width))
         kv = getkey(row)
         if kv not in fct:
             cols = {}
@@ -168,7 +172,7 @@ def facetcolumns(table, key, missing=None):
             fct[kv] = cols
         else:
             cols = fct[kv]
-        for f, v in zip(flds, chain(row, repeat(missing))):
+        for f, v in zip(flds, row):
             cols[f].append(v)
 
     return fct

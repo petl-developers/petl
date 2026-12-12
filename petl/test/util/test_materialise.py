@@ -48,6 +48,15 @@ def test_facetcolumns_headerless():
         facetcolumns(table, 'foo')
 
 
+@pytest.mark.parametrize("key, group", [("tier", "NA"), (("region", -1), ("CA", "NA"))])
+def test_facetcolumns_ragged_key(key, group):
+    table = [("region", "tier"), ("CA",), ("CA", "NA", "extra")]
+
+    assert facetcolumns(table, key, missing="NA") == {
+        group: {"region": ["CA", "CA"], "tier": ["NA", "NA"]}
+    }
+
+
 @pytest.mark.parametrize('missing', [None, 'NA', [], {}])
 def test_columns_ragged_rows(missing):
     table = [['NA', 'group', 'value'],
