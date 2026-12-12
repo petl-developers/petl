@@ -1,10 +1,11 @@
 # internal dependencies
+from petl import config
 from petl.io.csv_py3 import appendcsv_impl, fromcsv_impl, teecsv_impl, tocsv_impl
 from petl.io.sources import read_source_from_arg, write_source_from_arg
 from petl.util.base import Table
 
 
-def fromcsv(source=None, encoding=None, errors='strict', header=None,
+def fromcsv(source=None, encoding=None, errors=None, header=None,
             strip_nulls=False, **csvargs):
     """
     Extract a table from a delimited file. E.g.::
@@ -37,6 +38,11 @@ def fromcsv(source=None, encoding=None, errors='strict', header=None,
     ``strip_nulls=True`` to remove NUL characters from the decoded input
     before CSV parsing. By default the input is passed through unchanged.
 
+    If ``encoding`` or ``errors`` is omitted or ``None``, use
+    ``petl.config.csv_encoding`` or ``petl.config.csv_encoding_errors``.
+    These defaults are captured when the view is created. Initially they
+    are ``None`` (Python's default encoding) and ``'strict'``.
+
     For files without a header row, supply the field names as ``header``.
     A header iterator is read on first use and reused on subsequent passes.
 
@@ -49,13 +55,15 @@ def fromcsv(source=None, encoding=None, errors='strict', header=None,
 
     """
 
+    encoding = config.csv_encoding if encoding is None else encoding
+    errors = config.csv_encoding_errors if errors is None else errors
     source = read_source_from_arg(source)
     csvargs.setdefault('dialect', 'excel')
     return fromcsv_impl(source=source, encoding=encoding, errors=errors,
                         header=header, strip_nulls=strip_nulls, **csvargs)
 
 
-def fromtsv(source=None, encoding=None, errors='strict', header=None,
+def fromtsv(source=None, encoding=None, errors=None, header=None,
             strip_nulls=False, **csvargs):
     """
     Convenience function, as :func:`petl.io.csv.fromcsv` but with different
@@ -68,7 +76,7 @@ def fromtsv(source=None, encoding=None, errors='strict', header=None,
                    strip_nulls=strip_nulls, **csvargs)
 
 
-def tocsv(table, source=None, encoding=None, errors='strict', write_header=True,
+def tocsv(table, source=None, encoding=None, errors=None, write_header=True,
           **csvargs):
     """
     Write the table to a CSV file. E.g.::
@@ -92,11 +100,17 @@ def tocsv(table, source=None, encoding=None, errors='strict', write_header=True,
     :func:`csv.writer`. So, e.g., to override the delimiter from the default
     CSV dialect, provide the `delimiter` keyword argument.
 
+    If ``encoding`` or ``errors`` is omitted or ``None``, use
+    ``petl.config.csv_encoding`` or ``petl.config.csv_encoding_errors``.
+    The initial defaults preserve Python's encoding and strict error handling.
+
     Note that if a file already exists at the given location, it will be
     overwritten.
 
     """
 
+    encoding = config.csv_encoding if encoding is None else encoding
+    errors = config.csv_encoding_errors if errors is None else errors
     source = write_source_from_arg(source)
     csvargs.setdefault('dialect', 'excel')
     tocsv_impl(table, source=source, encoding=encoding, errors=errors,
@@ -106,7 +120,7 @@ def tocsv(table, source=None, encoding=None, errors='strict', write_header=True,
 Table.tocsv = tocsv
 
 
-def appendcsv(table, source=None, encoding=None, errors='strict',
+def appendcsv(table, source=None, encoding=None, errors=None,
               write_header=False, **csvargs):
     """
     Append data rows to an existing CSV file. As :func:`petl.io.csv.tocsv`
@@ -119,6 +133,8 @@ def appendcsv(table, source=None, encoding=None, errors='strict',
 
     """
 
+    encoding = config.csv_encoding if encoding is None else encoding
+    errors = config.csv_encoding_errors if errors is None else errors
     source = write_source_from_arg(source, mode='ab')
     csvargs.setdefault('dialect', 'excel')
     appendcsv_impl(table, source=source, encoding=encoding, errors=errors,
@@ -128,7 +144,7 @@ def appendcsv(table, source=None, encoding=None, errors='strict',
 Table.appendcsv = appendcsv
 
 
-def totsv(table, source=None, encoding=None, errors='strict',
+def totsv(table, source=None, encoding=None, errors=None,
           write_header=True, **csvargs):
     """
     Convenience function, as :func:`petl.io.csv.tocsv` but with different
@@ -144,7 +160,7 @@ def totsv(table, source=None, encoding=None, errors='strict',
 Table.totsv = totsv
 
 
-def appendtsv(table, source=None, encoding=None, errors='strict',
+def appendtsv(table, source=None, encoding=None, errors=None,
               write_header=False, **csvargs):
     """
     Convenience function, as :func:`petl.io.csv.appendcsv` but with different
@@ -160,13 +176,17 @@ def appendtsv(table, source=None, encoding=None, errors='strict',
 Table.appendtsv = appendtsv
 
 
-def teecsv(table, source=None, encoding=None, errors='strict', write_header=True,
+def teecsv(table, source=None, encoding=None, errors=None, write_header=True,
            **csvargs):
     """
     Returns a table that writes rows to a CSV file as they are iterated over.
+    Encoding and error defaults are taken from :mod:`petl.config` when the
+    view is created, as for :func:`petl.io.csv.fromcsv`.
 
     """
 
+    encoding = config.csv_encoding if encoding is None else encoding
+    errors = config.csv_encoding_errors if errors is None else errors
     source = write_source_from_arg(source)
     csvargs.setdefault('dialect', 'excel')
     return teecsv_impl(table, source=source, encoding=encoding,
@@ -177,7 +197,7 @@ def teecsv(table, source=None, encoding=None, errors='strict', write_header=True
 Table.teecsv = teecsv
 
 
-def teetsv(table, source=None, encoding=None, errors='strict', write_header=True,
+def teetsv(table, source=None, encoding=None, errors=None, write_header=True,
            **csvargs):
     """
     Convenience function, as :func:`petl.io.csv.teecsv` but with different
