@@ -74,8 +74,8 @@ def melt(table, key=None, variables=None, variablefield='variable',
         |  3 |   12 | 'height' |  34.5 |
         +----+------+----------+-------+
 
-    Negative field indices are relative to the header. If a row is missing
-    a selected variable, no record is emitted for that variable.
+    Negative field indices are relative to the header. Short rows use
+    ``None`` for missing key fields and omit missing variables.
 
     See also :func:`petl.transform.reshape.recast`.
 
@@ -148,7 +148,11 @@ def itermelt(source, key, variables, variablefield, valuefield):
 
     # construct the output data
     for row in it:
-        k = getkey(row)
+        try:
+            k = getkey(row)
+        except IndexError:
+            # Keep available measurements even when a trailing key is absent.
+            k = tuple(row[i] if i < len(row) else None for i in key_indices)
         for v, i in columns:
             try:
                 o = list(k)  # populate with key values initially

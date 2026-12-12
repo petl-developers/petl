@@ -106,6 +106,19 @@ def test_melt_negative_key_on_long_row():
     ieq(expect, melt(table, key=-1))
 
 
+@pytest.mark.parametrize('key', [('sku', -1), ('sku', 'price')])
+def test_melt_short_row_keeps_the_available_key_fields(key):
+    table = [('sku', 'qty', 'price'), ('A', 2), ('B', 3, 10)]
+    expect = [('sku', 'price', 'variable', 'value'),
+              ('A', None, 'qty', 2), ('B', 10, 'qty', 3)]
+    ieq(expect, melt(table, key=key))
+
+
+def test_melt_missing_key_and_no_selected_variables():
+    table = [('sku', 'qty', 'price'), ('A', 2), ('B', 3, 10)]
+    ieq([('price', 'variable', 'value')], melt(table, key=-1, variables=-4))
+
+
 def test_melt_out_of_range_negative_variable_on_long_row():
     table = [('sku', 'price'), ('A', 10, 99)]
     ieq([('sku', 'variable', 'value'), ('A', -1, 10)],
