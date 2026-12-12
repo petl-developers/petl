@@ -1,3 +1,4 @@
+import ast
 import operator
 import re
 import sys
@@ -810,8 +811,14 @@ class PetlAstEval:
     def __init__(self, expression_text):
         from asteval import Interpreter
 
-        self.aeval = Interpreter()
         code = "def expr(rec):\n    return %s\n" % expression_text
+        # Check the source before the interpreter runs it: anything after the
+        # expression would run here, and a syntax error would only show on
+        # the first row.
+        tree = ast.parse(code)
+        if len(tree.body) != 1 or len(tree.body[0].body) != 1:
+            raise SyntaxError("not a single expression: %r" % expression_text)
+        self.aeval = Interpreter()
         self.aeval(code)
 
     def __repr__(self):
