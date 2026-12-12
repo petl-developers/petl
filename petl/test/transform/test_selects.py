@@ -373,7 +373,8 @@ def test_facet_empty():
 
 
 def test_select_untrusted():
- 
+    pytest.importorskip('asteval')
+
     table = (('foo', 'bar', 'baz'),
              ('a', 4, 9.3),
              ('a', 2, 88.2),

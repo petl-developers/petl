@@ -950,9 +950,9 @@ class ConvertToIncrementingCounterView(Table):
         hdr = next(it)
         table = itertools.chain([hdr], it)
         value = self.value
-        vidx = hdr.index(value)
+        vidx = asindices(hdr, value)[0]
         outhdr = list(hdr)
-        outhdr[vidx] = '%s_id' % value
+        outhdr[vidx] = '%s_id' % hdr[vidx]
         yield tuple(outhdr)
         offset, multiplier = self.autoincrement
         for n, (_, group) in enumerate(rowgroupby(table, value)):
@@ -974,6 +974,10 @@ class EnumerateDistinctView(Table):
 
     def __iter__(self):
         offset, multiplier = self.autoincrement
-        yield ('id', self.value)
-        for n, (v, _) in enumerate(rowgroupby(self.table, self.value)):
+        it = iter(self.table)
+        hdr = next(it)
+        table = itertools.chain([hdr], it)
+        vidx = asindices(hdr, self.value)[0]
+        yield ('id', hdr[vidx])
+        for n, (v, _) in enumerate(rowgroupby(table, vidx)):
             yield ((n * multiplier) + offset, v)

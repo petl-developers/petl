@@ -1557,6 +1557,14 @@ def test_unjoin_negative_value_index():
     ieq((('customer_id', 'customer_name'), (1, 'Alice'), (2, 'Bob')), right)
 
 
+@pytest.mark.parametrize('value', [1, -1])
+def test_unjoin_implicit_key_value_index(value):
+    table = (('foo', 'bar'), (1, 'apple'), (2, 'apple'), (3, 'orange'))
+    left, right = unjoin(table, value)
+    ieq((('foo', 'bar_id'), (1, 1), (2, 1), (3, 2)), left)
+    ieq((('id', 'bar'), (1, 'apple'), (2, 'orange')), right)
+
+
 def test_unjoin_explicit_key_2():
     
     table3 = (('Employee', 'Skill', 'Current Work Location'),

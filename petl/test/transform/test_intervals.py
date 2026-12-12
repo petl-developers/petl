@@ -579,6 +579,35 @@ else:
         ieq(expect, actual)
         ieq(expect, actual)
 
+    def test_intervaljoin_single_prefix():
+
+        left = (('start', 'stop', 'quux'),
+                (1, 2, 'a'),
+                (9, 14, 'd'))
+
+        right = (('start', 'stop', 'value'),
+                 (1, 4, 'foo'))
+
+        # each prefix applies on its own, as for join()
+        actual = intervaljoin(left, right, rprefix='r_')
+        expect = (('start', 'stop', 'quux', 'r_start', 'r_stop', 'r_value'),
+                  (1, 2, 'a', 1, 4, 'foo'))
+        ieq(expect, actual)
+        ieq(expect, actual)
+
+        actual = intervalleftjoin(left, right, lprefix='l_')
+        expect = (('l_start', 'l_stop', 'l_quux', 'start', 'stop', 'value'),
+                  (1, 2, 'a', 1, 4, 'foo'),
+                  (9, 14, 'd', None, None, None))
+        ieq(expect, actual)
+        ieq(expect, actual)
+
+        # a prefix that is not text is converted, as join() does
+        actual = intervaljoin(left, right, rprefix=1)
+        expect = (('start', 'stop', 'quux', '1start', '1stop', '1value'),
+                  (1, 2, 'a', 1, 4, 'foo'))
+        ieq(expect, actual)
+
     def test_intervalleftjoin():
 
         left = (('begin', 'end', 'quux'),

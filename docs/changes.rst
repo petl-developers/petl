@@ -5,12 +5,109 @@ Version History
 ----------------
 
 ..
-    Please don't add your changes into this document because it becomes a hotspot for merge conflicts.
-    All changes will be inserted before the release, using the title of the pull request merged since the last version.
+    Please don't add your pull request changes into this document because it becomes a hotspot for merge conflicts.
+    All changes will be inserted once before the release, using the title of the pull requests merged since the last version.
 
 ..
-    Retrive the closed PRs for including in the changes.rst:
-    〉 gh pr list --state=closed --json title,author,number --template '{{range .}}* {{.title}}{{println}}  By :user:`{{.author.login}}`, :issue:`{{.number}}`.{{println}}{{println}}{{end}}' --limit 50
+    Retrieve the merged PRs for including in the changes.rst:
+    〉 gh pr list --state=merged --json title,author,number,mergedAt --jq 'sort_by(.mergedAt) | reverse | .[] | "* \(.title)\n  By :user:`\(.author.login)`, :issue:`\(.number)`.\n"' --limit 40
+    〉 gh pr list --search 'is:pr state:merged sort:merged-desc merged:>2026-12-01' --json title,author,number --template '{{range .}}* {{.title}}{{println}}  By :user:`{{.author.login}}`, :issue:`{{.number}}`.{{println}}{{println}}{{end}}' --limit 40
+
+..
+    The next version number and closed PRs will be inserted at the next line bellow.
+
+Version 1.8.2
+~~~~~~~~~~~~~
+
+* Add fetch-depth option to checkout action in CI workflows that publishes to PyPI and Test PyPI
+  By :user:`juarezr`, :issue:`923`.
+
+* Enable PyPI Trusted Publishing in the CI release workflow
+  By :user:`juarezr`, :issue:`922`.
+
+* Document validating join keys across snapshots
+  By :user:`laotoutou`, :issue:`920`.
+
+* Add asteval dependency to test exec function in the CI
+  By :user:`juarezr`, :issue:`918`.
+
+* Fix unjoin() without a key when the value is a field index
+  By :user:`Xeltic69`, :issue:`916`.
+
+* Treat short rows as missing values in transpose() and pivot()
+  By :user:`Leeyuno0419`, :issue:`915`.
+
+* Treat short rows as missing values in capture(), split() and splitdown()
+  By :user:`Leeyuno0419`, :issue:`914`.
+
+* Fix search() IndexError on short rows when a field is given
+  By :user:`dylanpulver`, :issue:`913`.
+
+* Fix interval joins ignoring rprefix when lprefix is not given
+  By :user:`Xeltic69`, :issue:`912`.
+
+* Recompute row lengths and string patterns on each traversal
+  By :user:`FranklinNexus`, :issue:`911`.
+
+* Keep non-integral numbers unchanged in numparser()
+  By :user:`dylanpulver`, :issue:`910`.
+
+* Fix dictlookup and recordlookup IndexError on short rows
+  By :user:`dylanpulver`, :issue:`909`.
+
+* Add a tabulate decorator for generator-backed tables
+  By :user:`FranklinNexus`, :issue:`908`.
+
+* Fix hashantijoin IndexError on rows missing the key
+  By :user:`dylanpulver`, :issue:`907`.
+
+* Treat short rows as missing values in distinct(), duplicates(), unique() and conflicts()
+  By :user:`Leeyuno0419`, :issue:`906`.
+
+* Fix complement() and intersection() missing rows shorter or longer than the header
+  By :user:`Leeyuno0419`, :issue:`905`.
+
+* Document CI checks and the release workflow
+  By :user:`FranklinNexus`, :issue:`904`.
+
+* Keep CSV and TSV field names when a header iterator is read again
+  By :user:`anlonely`, :issue:`903`.
+
+* Select expr() implementation per call instead of caching the first choice
+  By :user:`emreocell`, :issue:`902`.
+
+* Hide internal module paths in API reference signatures
+  By :user:`FranklinNexus`, :issue:`901`.
+
+* docs: archive remaining related-work links
+  By :user:`NginxL`, :issue:`900`.
+
+* Fix lookup and lookupone IndexError on short rows
+  By :user:`dylanpulver`, :issue:`899`.
+
+* Fix unpackdict with iterator keys
+  By :user:`TheVoidJulius`, :issue:`898`.
+
+* fix(clampvalues): validate field early, guard ragged rows, skip booleans
+  By :user:`Songram-Biswas`, :issue:`896`.
+
+* Restore petl.base as the I/O base module
+  By :user:`TheVoidJulius`, :issue:`895`.
+
+* Fix leftjoin and outerjoin dropping None-key rows when the right table is empty
+  By :user:`dylanpulver`, :issue:`894`.
+
+* Restore PyF, SAS and IncPy references in Related Work
+  By :user:`FranklinNexus`, :issue:`892`.
+
+* Fix quoting in the optional dependency install example
+  By :user:`2000gautammehta-cell`, :issue:`891`.
+
+* docs: document the onlinestats helper
+  By :user:`HendyGH`, :issue:`890`.
+
+* Refactor source code sorting imports statements and removing python2.x compatibility shims
+  By :user:`juarezr`, :issue:`889`.
 
 Version 1.8.1
 ~~~~~~~~~~~~~

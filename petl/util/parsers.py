@@ -1,4 +1,5 @@
 import datetime
+import numbers
 
 
 def datetimeparser(fmt, strict=True):
@@ -169,11 +170,16 @@ def numparser(strict=False):
     """Return a function that will attempt to parse the value as a number,
     trying :func:`int`, :func:`float` and :func:`complex` in
     that order. If all fail, return the value as-is, unless ``strict=True``,
-    in which case raise the underlying exception.
+    in which case raise the underlying exception. A value that is already a
+    number but not an integer, e.g., a :class:`float`, is returned as-is.
 
     """
 
     def f(v):
+        if (isinstance(v, numbers.Number)
+                and not isinstance(v, numbers.Integral)):
+            # already a number, and int() would truncate it
+            return v
         try:
             return int(v)
         except (ValueError, TypeError):

@@ -84,6 +84,15 @@ jobs:
             python: "3.6"
           - os: "macos-latest"
             python: "3.7"
+          # macos CI is to slow. Skip testing with some python versions.
+          - os: "macos-latest"
+            python: "3.9"
+          - os: "macos-latest"
+            python: "3.11"
+          - os: "macos-latest"
+            python: "3.12"
+          - os: "macos-latest"
+            python: "3.13"
           # python 3.7 too slow on ubuntu-latest
           - os: "ubuntu-latest"
             python: "3.7"
@@ -161,9 +170,9 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.python == matrix.primary
         run: |
           echo "::notice file=requirements-remote.txt,line=4,title=SMB environment configuration::Setup SMB environment variable to trigger testing in Petl"
-          echo 'PETL_TEST_SMB=smb://WORKGROUP;petl:test@localhost/public/' >> $GITHUB_ENV
+          echo 'PETL_TEST_SMB=smb://WORKGROUP;petl:test@localhost/public/' >> "$GITHUB_ENV"
           echo "::notice file=requirements-remote.txt,line=5,title=SFTP environment configuration::Setup SFTP environment variable to trigger testing in Petl"
-          echo 'PETL_TEST_SFTP=sftp://petl:test@localhost:2244/public/' >> $GITHUB_ENV
+          echo 'PETL_TEST_SFTP=sftp://petl:test@localhost:2244/public/' >> "$GITHUB_ENV"
           echo "::group::Install remote test dependencies"
           python -m pip install --prefer-binary -r requirements-remote.txt
           echo "::endgroup::"
@@ -225,6 +234,7 @@ jobs:
         shell: bash
         run: |
           echo "::group::List Installed Packages for Throubleshooting"
+          # shellcheck disable=SC2129
           printf '\n## Installed Packages for python ${{ matrix.python }}\n\n' >> "${GITHUB_STEP_SUMMARY}";
           echo "- Python Version: $(python --version)" >> "${GITHUB_STEP_SUMMARY}";
           echo "- Pytest Version: $(pytest --version)" >> "${GITHUB_STEP_SUMMARY}";
@@ -262,6 +272,7 @@ jobs:
 
       - name: Print source code coverage
         run: |
+          # shellcheck disable=SC2129
           printf '\n## Coverage for python ${{ matrix.python }} with mode ${{ matrix.mode }}\n\n' >> "${GITHUB_STEP_SUMMARY}";
           printf '```text' >> "${GITHUB_STEP_SUMMARY}";
           coverage report -m >> "${GITHUB_STEP_SUMMARY}";
@@ -299,23 +310,29 @@ jobs:
           cd docs
           sphinx-build -W -b singlehtml -d ../build/doctrees . ../build/singlehtml
 
-  validate-distributions:
+  test-packaging:
     needs: run-guard
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout source code at ${{ inputs.branch_commit_or_ref || github.ref }}
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0  # setuptools-scm needs the release tags and commit history
+          ref: ${{ inputs.branch_commit_or_ref || github.ref }}
+          fetch-depth: 0 # setuptools-scm reads git tags to guess the next version
+
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: "3.10"
-      - name: Build both distribution formats
+
+      - id: build-package
+        name: Build both distribution formats
         run: |
           python -m pip install --upgrade build
           python -m build --outdir dist
-      - name: Check expected files in source distribution
+
+      - id: test-sdist
+        name: Check expected files in source distribution
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -328,7 +345,9 @@ jobs:
           for required in ('README.txt', 'setup.py', 'petl/__init__.py'):
               assert required in files, f'Missing from sdist: {required}'
           PY
-      - name: Install wheel in a clean environment
+
+      - id: test-wheel
+        name: Install wheel in a clean environment
         run: |
           python -m venv "$RUNNER_TEMP/petl-wheel"
           "$RUNNER_TEMP/petl-wheel/bin/python" -m pip install --no-deps dist/*.whl
@@ -363,3 +382,44 @@ jobs:
               exit 1
             fi
           done
+
+  # Upload only from the canonical repo on master / manual dispatch so fork PRs
+  # keep packaging validation without needing the protected testpypi environment.
+  test-publish-testpypi:
+    needs: test-packaging
+    runs-on: ubuntu-latest
+    if: |
+      github.repository == 'petl-developers/petl' &&
+      github.event_name != 'pull_request' &&
+      (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
+    environment:
+      name: testpypi
+    permissions:
+      # IMPORTANT: this permission is mandatory for PyPI Trusted Publishing
+      id-token: write
+    steps:
+      - name: Checkout source code at ${{ inputs.branch_commit_or_ref || github.ref }}
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.branch_commit_or_ref || github.ref }}
+          fetch-depth: 0 # setuptools-scm reads git tags to guess the next version
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"
+
+      - id: build-package
+        name: Build both distribution formats
+        run: |
+          python -m pip install --upgrade build
+          python -m build --outdir dist
+
+      - id: publish-package-to-testpypi
+        name: Publish the package to Test PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          print-hash: true
+          skip-existing: true
+          # password: ${{ secrets.TESTPYPI_API_TOKEN }}
