@@ -328,7 +328,7 @@ jobs:
       - id: build-package
         name: Build both distribution formats
         run: |
-          python -m pip install --upgrade build
+          python -m pip install --upgrade build setuptools-scm
           python -m build --outdir dist
 
       - id: test-sdist
@@ -359,6 +359,8 @@ jobs:
           "$RUNNER_TEMP/petl-sdist/bin/python" -I -c 'import petl; assert list(petl.fromdicts([{"name": "Ada"}])) == [("name",), ("Ada",)]'
       - name: Verify installed versions agree
         run: |
+          git describe --tags --match 'v[0-9]*' --abbrev=0
+          expected_version=$(python -m setuptools_scm)
           for distribution in wheel sdist; do
             bin="$RUNNER_TEMP/petl-$distribution/bin"
             version=$("$bin/python" -I - <<'PY'
@@ -375,10 +377,8 @@ jobs:
               echo "$distribution CLI reports $cli_version, expected $version" >&2
               exit 1
             fi
-            if [ "$distribution" = wheel ]; then
-              wheel_version=$version
-            elif [ "$version" != "$wheel_version" ]; then
-              echo "sdist reports $version, wheel reports $wheel_version" >&2
+            if [ "$version" != "$expected_version" ]; then
+              echo "$distribution reports $version, expected $expected_version from source" >&2
               exit 1
             fi
           done
