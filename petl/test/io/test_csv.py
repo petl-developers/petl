@@ -456,10 +456,10 @@ def test_csv_configured_errors(reader, monkeypatch):
     monkeypatch.setattr(config, 'csv_encoding', 'ascii', raising=False)
     monkeypatch.setattr(config, 'csv_encoding_errors', 'ignore', raising=False)
     table = reader(MemorySource(b'name\ncaf\xff\n'))
-    monkeypatch.setattr(config, 'csv_encoding_errors', 'strict')
-    assert list(table) == [('name',), ('caf',)]
     with pytest.raises(UnicodeDecodeError):
         list(reader(MemorySource(b'name\ncaf\xff\n'), errors='strict'))
+    monkeypatch.setattr(config, 'csv_encoding_errors', 'strict')
+    assert list(table) == [('name',), ('caf',)]
     assert list(reader(MemorySource('name\ncafé\n'.encode()),
                        encoding='utf-8')) == [('name',), ('café',)]
 
