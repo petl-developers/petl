@@ -779,6 +779,11 @@ def expr(expression_text, trusted=True):
     caller to install it (``pip install asteval``). Other import errors
     are propagated unchanged.
 
+    With ``trusted=False`` the expression must be a single expression.
+    Statements after it, an empty or comment-only expression, and syntax
+    errors raise ``SyntaxError`` when the function is constructed, not
+    when it is first called.
+
     Note that in further versions of petl, the default value of ``trusted`` 
     will change to ``False``.
     """
@@ -816,7 +821,8 @@ class PetlAstEval:
         # expression would run here, and a syntax error would only show on
         # the first row.
         tree = ast.parse(code)
-        if len(tree.body) != 1 or len(tree.body[0].body) != 1:
+        body = tree.body[0].body if len(tree.body) == 1 else []
+        if len(body) != 1 or body[0].value is None:
             raise SyntaxError("not a single expression: %r" % expression_text)
         self.aeval = Interpreter()
         self.aeval(code)
