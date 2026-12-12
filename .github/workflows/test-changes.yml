@@ -318,6 +318,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ inputs.branch_commit_or_ref || github.ref }}
+          fetch-depth: 0 # setuptools-scm reads git tags to guess the next version
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -327,7 +328,7 @@ jobs:
       - id: build-package
         name: Build both distribution formats
         run: |
-          python -m pip install --upgrade build
+          python -m pip install --upgrade build setuptools-scm
           python -m build --outdir dist
 
       - id: test-sdist
@@ -356,6 +357,31 @@ jobs:
           python -m venv "$RUNNER_TEMP/petl-sdist"
           "$RUNNER_TEMP/petl-sdist/bin/python" -m pip install --no-deps dist/*.tar.gz
           "$RUNNER_TEMP/petl-sdist/bin/python" -I -c 'import petl; assert list(petl.fromdicts([{"name": "Ada"}])) == [("name",), ("Ada",)]'
+      - name: Verify installed versions agree
+        run: |
+          git describe --tags --match 'v[0-9]*' --abbrev=0
+          expected_version=$(python -m setuptools_scm)
+          for distribution in wheel sdist; do
+            bin="$RUNNER_TEMP/petl-$distribution/bin"
+            version=$("$bin/python" -I - <<'PY'
+          from importlib.metadata import version
+          import petl
+
+          metadata_version = version('petl')
+          assert petl.__version__ == metadata_version, (petl.__version__, metadata_version)
+          print(metadata_version)
+          PY
+            )
+            cli_version=$("$bin/petl" --version)
+            if [ "$cli_version" != "$version" ]; then
+              echo "$distribution CLI reports $cli_version, expected $version" >&2
+              exit 1
+            fi
+            if [ "$version" != "$expected_version" ]; then
+              echo "$distribution reports $version, expected $expected_version from source" >&2
+              exit 1
+            fi
+          done
 
   # Upload only from the canonical repo on master / manual dispatch so fork PRs
   # keep packaging validation without needing the protected testpypi environment.
