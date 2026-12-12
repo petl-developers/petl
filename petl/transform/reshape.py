@@ -74,6 +74,9 @@ def melt(table, key=None, variables=None, variablefield='variable',
         |  3 |   12 | 'height' |  34.5 |
         +----+------+----------+-------+
 
+    Negative field indices are relative to the header. Short rows use
+    ``None`` for missing key fields and omit missing variables.
+
     See also :func:`petl.transform.reshape.recast`.
 
     """
@@ -112,27 +115,30 @@ def itermelt(source, key, variables, variablefield, valuefield):
         return
 
     # determine key and variable field indices
+    positions = range(len(hdr))
     key_indices = variables_indices = None
     if key is not None:
-        key_indices = asindices(hdr, key)
+        key_indices = [positions[i] for i in asindices(hdr, key)]
     if variables is not None:
         if not isinstance(variables, (list, tuple)):
             variables = (variables,)
-        variables_indices = asindices(hdr, variables)
+        # Resolve against the header once, even if individual rows are longer
+        # or shorter. A variable outside the header has no value to emit.
+        variables_indices = [i + len(hdr) if i < 0 else i
+                             for i in asindices(hdr, variables)]
 
     if key is None:
         # assume key is fields not in variables
-        selected = {i + len(hdr) if i < 0 else i for i in variables_indices}
-        key_indices = [i for i in range(len(hdr))
-                       if i not in selected]
+        selected = set(variables_indices)
+        key_indices = [i for i in positions if i not in selected]
     if variables is None:
         # assume variables are fields not in key
-        selected = {i + len(hdr) if i < 0 else i for i in key_indices}
-        variables_indices = [i for i in range(len(hdr))
-                             if i not in selected]
+        selected = set(key_indices)
+        variables_indices = [i for i in positions if i not in selected]
         variables = [hdr[i] for i in variables_indices]
 
     getkey = rowgetter(*key_indices)
+    columns = [(v, i) for v, i in zip(variables, variables_indices) if i >= 0]
 
     # determine the output fields
     outhdr = [hdr[i] for i in key_indices]
@@ -142,8 +148,12 @@ def itermelt(source, key, variables, variablefield, valuefield):
 
     # construct the output data
     for row in it:
-        k = getkey(row)
-        for v, i in zip(variables, variables_indices):
+        try:
+            k = getkey(row)
+        except IndexError:
+            # Keep available measurements even when a trailing key is absent.
+            k = tuple(row[i] if i < len(row) else None for i in key_indices)
+        for v, i in columns:
             try:
                 o = list(k)  # populate with key values initially
                 o.append(v)  # add variable
