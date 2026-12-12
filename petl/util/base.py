@@ -1,6 +1,7 @@
 import operator
 import re
 import sys
+import threading
 from collections import Counter, OrderedDict, namedtuple
 from functools import reduce, wraps
 from itertools import (
@@ -813,16 +814,19 @@ class PetlAstEval:
         self.aeval = Interpreter()
         code = "def expr(rec):\n    return %s\n" % expression_text
         self.aeval(code)
+        # One interpreter holds the record and the errors for every call.
+        self._lock = threading.Lock()
 
     def __repr__(self):
         return self.aeval.expr
     
     def __call__(self, rec):
-        self.aeval.symtable['rec'] = rec
-        evaluated = self.aeval("expr(rec)")
-        if len(self.aeval.error) > 0:
-            err = [e.get_error()[-1] for e in self.aeval.error]
-            msg = "\n".join(err)
+        with self._lock:
+            self.aeval.symtable['rec'] = rec
+            evaluated = self.aeval("expr(rec)")
+            errors = [e.get_error()[-1] for e in self.aeval.error]
+        if errors:
+            msg = "\n".join(errors)
             raise ValueError("Failed to evaluate expression due to: %s" % msg)
         return evaluated
 
