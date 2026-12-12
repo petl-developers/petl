@@ -24,8 +24,9 @@ def fromxlsx(filename, sheet=None, range_string=None, min_row=None,
     in a range must be at least 1.
 
     The `min_row`, `min_col`, `max_row` and `max_col` arguments can be
-    used to limit the range of cells to extract. They will be ignored
-    if `range_string` is provided.
+    used to limit the range of cells to extract. Row and column indices
+    start at 1. A value below 1 raises `ValueError`. These arguments are
+    ignored if `range_string` is provided.
 
     The `read_only` argument determines how openpyxl returns the loaded 
     workbook. Default is `False` as it prevents some LibreOffice files
@@ -60,6 +61,13 @@ class XLSXView(Table):
     def __iter__(self):
         import openpyxl
         from openpyxl.utils.cell import range_boundaries
+
+        if self.range_string is None:
+            for name in ('min_row', 'min_col', 'max_row', 'max_col'):
+                index = getattr(self, name)
+                if index is not None and index < 1:
+                    raise ValueError('%s must be at least 1' % name)
+
         source = read_source_from_arg(self.filename)
         with source.open('rb') as source2:
             wb = openpyxl.load_workbook(filename=source2,
