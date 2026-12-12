@@ -89,6 +89,29 @@ def test_melt_negative_variable():
     ieq(expect, melt(table, variables=-2))
 
 
+@pytest.mark.parametrize('key', ['sku', None])
+def test_melt_negative_variable_on_ragged_rows(key):
+    table = [('sku', 'qty', 'price'), ('A', 2), ('B', 3, 10), ('C', 4, 20, 99)]
+    if key is None:
+        expect = [('sku', 'qty', 'variable', 'value'),
+                  ('B', 3, -1, 10), ('C', 4, -1, 20)]
+    else:
+        expect = [('sku', 'variable', 'value'), ('B', -1, 10), ('C', -1, 20)]
+    ieq(expect, melt(table, key=key, variables=-1))
+
+
+def test_melt_negative_key_on_long_row():
+    table = [('sku', 'qty', 'price'), ('A', 2, 10, 99)]
+    expect = [('price', 'variable', 'value'), (10, 'sku', 'A'), (10, 'qty', 2)]
+    ieq(expect, melt(table, key=-1))
+
+
+def test_melt_out_of_range_negative_variable_on_long_row():
+    table = [('sku', 'price'), ('A', 10, 99)]
+    ieq([('sku', 'variable', 'value'), ('A', -1, 10)],
+        melt(table, key='sku', variables=(-3, -1)))
+
+
 @pytest.mark.parametrize('hdr', [(), ('id', 'value', 'group')])
 def test_melt_missing_negative_variable(hdr):
     expect = [hdr + ('variable', 'value')]
