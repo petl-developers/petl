@@ -1241,6 +1241,9 @@ def addfieldusingcontext(table, field, query):
     parameter is a function operating on the current, previous and next rows
     and returning the value.
 
+    As with :func:`addfield`, short rows are padded with ``None`` and long
+    rows are trimmed to the header width before the calculation.
+
     """
 
     return AddFieldUsingContextView(table, field, query)
@@ -1261,11 +1264,8 @@ class AddFieldUsingContextView(Table):
 
 
 def iteraddfieldusingcontext(table, field, query):
-    it = iter(table)
-    try:
-        hdr = tuple(next(it))
-    except StopIteration:
-        hdr = ()
+    it = iter(stack(table))
+    hdr = next(it)
     flds = list(map(text_type, hdr))
     yield hdr + (field,)
     flds.append(field)

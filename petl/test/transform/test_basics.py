@@ -882,6 +882,18 @@ def test_addfieldusingcontext_stateful():
     ieq(expect, table3)
 
 
+def test_addfieldusingcontext_uneven_rows():
+    table = [("amount", "note"), (3,), (4, "x", 99), (5, "y")]
+
+    def running_total(prv, cur, nxt):
+        return cur.amount + (prv.total if prv is not None else 0)
+
+    actual = addfieldusingcontext(table, "total", running_total)
+    expected = [("amount", "note", "total"), (3, None, 3), (4, "x", 7), (5, "y", 12)]
+    assert list(actual) == expected
+    assert list(actual) == expected
+
+
 def test_addfieldusingcontext_empty():
     table = empty()
     expect = (('foo',),)
