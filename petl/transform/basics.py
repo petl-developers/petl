@@ -1264,7 +1264,8 @@ class AddFieldUsingContextView(Table):
 
 
 def iteraddfieldusingcontext(table, field, query):
-    it = iter(stack(table))
+    # Materialize iterator headers before stack measures their width.
+    it = iter(stack(map(tuple, table)))
     hdr = next(it)
     flds = list(map(text_type, hdr))
     yield hdr + (field,)

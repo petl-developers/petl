@@ -894,6 +894,12 @@ def test_addfieldusingcontext_uneven_rows():
     assert list(actual) == expected
 
 
+def test_addfieldusingcontext_iterator_header():
+    table = [iter(["amount"]), (3,)]
+    actual = addfieldusingcontext(table, "double", lambda prv, cur, nxt: cur.amount * 2)
+    assert list(iter(actual)) == [("amount", "double"), (3, 6)]
+
+
 def test_addfieldusingcontext_empty():
     table = empty()
     expect = (('foo',),)
