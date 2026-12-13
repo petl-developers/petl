@@ -156,7 +156,20 @@ class DbView(Table):
         else:
             raise ArgumentError('unsupported database object type: %r' % self.dbo)
 
-        return _iter(self.dbo, self.query, *self.args, **self.kwargs)
+        rows = _iter(self.dbo, self.query, *self.args, **self.kwargs)
+        return _iter_with_view(self, rows)
+
+
+def _iter_with_view(view, rows):
+    # Holding a reference to the view stops DbView.__del__ from closing a
+    # connection the view owns while its rows are still being read, e.g. when
+    # iterating fromdb(...) directly without keeping the view in a variable.
+    try:
+        yield from rows
+    finally:
+        # drop the reference once the rows are done, so a traceback retained
+        # after a failed query does not keep the view and its connection alive
+        del view
 
 
 def _iter_dbapi_mkcurs(mkcurs, query, *args, **kwargs):
