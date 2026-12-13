@@ -209,7 +209,9 @@ def aggregate(table, key, aggregation=None, value=None, presorted=False,
     `buffersize`, `tempdir` and `cache` arguments under the
     :func:`petl.transform.sorts.sort` function.
 
-    If `key` is None, sorting is not necessary.
+    A callable `key` receives a record and returns its group key. Both
+    sorting and grouping use this callable, so it should give consistent
+    results for the same row. If `key` is None, sorting is not necessary.
 
     If both `key` and `value` are None, a callable `aggregation` receives an
     iterator of whole records, with values accessible by field name or index.

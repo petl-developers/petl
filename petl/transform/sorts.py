@@ -9,9 +9,9 @@ from collections.abc import Iterator
 from tempfile import NamedTemporaryFile
 
 from petl import config
-from petl.comparison import comparable_itemgetter
+from petl.comparison import Comparable, comparable_itemgetter
 from petl.compat import text_type
-from petl.util.base import Table, asindices
+from petl.util.base import Record, Table, asindices
 
 logger = logging.getLogger(__name__)
 warning = logger.warning
@@ -100,6 +100,17 @@ def sort(table, key=None, reverse=False, buffersize=None, tempdir=None,
         | 'A' |   9 |
         +-----+-----+
 
+    A callable `key` receives each data row as a record (a tuple with field
+    name access) and returns the value to sort by. For example, to sort
+    names without regard to case::
+
+        >>> names = [('name',), ('Bob',), ('alice',), ('ALICE',)]
+        >>> list(etl.sort(names, key=lambda row: row.name.lower()))
+        [('name',), ('alice',), ('ALICE',), ('Bob',)]
+
+    The callable should give consistent results because merging sorted
+    chunks can evaluate the key more than once per row.
+
     The `buffersize` argument should be an `int` or `None`.
 
     If the number of rows in the table is less than `buffersize`, the table
@@ -132,6 +143,16 @@ def sort(table, key=None, reverse=False, buffersize=None, tempdir=None,
 
 
 Table.sort = sort
+
+
+def _sort_key(hdr, key):
+    """Build the same comparison key for sorting and checking order."""
+    if callable(key):
+        # Provide the same record access as rowgroupby().
+        flds = list(map(text_type, hdr))
+        return lambda row: Comparable(key(Record(row, flds)))
+    indices = range(len(hdr)) if key is None else asindices(hdr, key)
+    return comparable_itemgetter(*indices)
 
 
 def _iterchunk(fn):
@@ -306,20 +327,14 @@ class SortView(Table):
         it = iter(source)
 
         try:
-            hdr = next(it)
+            hdr = tuple(next(it))
         except StopIteration:
-            if key is None:
+            if key is None or callable(key):
                 return  # nothing to do on a table without headers
-            hdr = []
-        yield tuple(hdr)
+            hdr = ()
+        yield hdr
 
-        if key is not None:
-            # convert field selection into field indices
-            indices = asindices(hdr, key)
-        else:
-            indices = range(len(hdr))
-        # now use field indices to construct a _getkey function
-        getkey = comparable_itemgetter(*indices)
+        getkey = _sort_key(hdr, key)
 
         # TODO support native comparison
 
@@ -374,8 +389,14 @@ class SortView(Table):
                 self._getkey = getkey
 
             chunkiters = [_iterchunk(f.name) for f in chunkfiles]
-            for row in _mergesorted(getkey, reverse, *chunkiters):
-                yield tuple(row)
+            try:
+                for row in _mergesorted(getkey, reverse, *chunkiters):
+                    yield tuple(row)
+            finally:
+                # A consumer such as issorted() can stop mid-merge. Windows
+                # needs the readers closed before uncached chunks are deleted.
+                for chunk in chunkiters:
+                    chunk.close()
 
 
 class _NamedTempFileDeleteOnGC:
@@ -580,7 +601,10 @@ def issorted(table, key=None, reverse=False, strict=False):
         False
         >>> etl.issorted(table1, key='foo', reverse=True)
         False
+        >>> etl.issorted(table1, key=lambda row: row.foo.upper())
+        True
 
+    A callable `key` receives a record for each data row as in :func:`sort`.
     When no key is given, compare all fields in the header using the same
     mixed-type ordering as :func:`sort`. Missing cells compare as ``None``.
 
@@ -597,14 +621,9 @@ def issorted(table, key=None, reverse=False, strict=False):
         op = operator.ge
 
     it = iter(table)
-    try:
-        flds = [text_type(f) for f in next(it)]
-    except StopIteration:
-        flds = []
-    if key is not None:
-        getkey = comparable_itemgetter(*asindices(flds, key))
-    elif flds:
-        getkey = comparable_itemgetter(*range(len(flds)))
+    hdr = tuple(next(it, ()))
+    if key is not None or hdr:
+        getkey = _sort_key(hdr, key)
     else:
         getkey = lambda row: row  # no fields to select in a zero-column table
     try:
