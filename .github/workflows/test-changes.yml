@@ -19,6 +19,9 @@ on:
         type: string
         default: master
 
+permissions:
+  contents: read
+
 jobs:
   run-guard:
     # it succeeds if any of the following conditions are met:
@@ -100,7 +103,7 @@ jobs:
     runs-on: "${{ matrix.runner || matrix.os }}"
     steps:
       - name: Checkout source code at ${{ inputs.branch_commit_or_ref || github.ref }}
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.branch_commit_or_ref || github.ref }}
 
@@ -128,13 +131,13 @@ jobs:
 
       - name: Set up Python ${{ matrix.python }} with install = ${{ matrix.install }}
         if: matrix.install == 'no'
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python }}
 
       - name: Set up Python ${{ matrix.python }} discontinued on ${{ matrix.os }}
         if: matrix.install == 'yes'
-        uses: MatteoH2O1999/setup-python@v6
+        uses: MatteoH2O1999/setup-python@1af1a6d642d3bc9b322c25d2e71378a213e41234 # v6
         with:
           python-version: ${{ matrix.python }}
           cache: pip
@@ -267,7 +270,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python -m pip install --upgrade coveralls
+          python -m pip install coveralls==4.1.0
           coveralls --service=github
 
       - name: Print source code coverage
@@ -287,12 +290,12 @@ jobs:
 
     steps:
       - name: Checkout source code at ${{ inputs.branch_commit_or_ref || github.ref }}
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.branch_commit_or_ref || github.ref }}
 
       - name: Set up Python ${{ matrix.python }}
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python }}
 
@@ -302,7 +305,7 @@ jobs:
 
       - name: Setup petl package
         run: |
-          python -m pip install --upgrade build setuptools wheel
+          python -m pip install build==1.6.1 --upgrade setuptools wheel
           python -m build
 
       - name: Test docs generation
@@ -315,19 +318,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source code at ${{ inputs.branch_commit_or_ref || github.ref }}
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.branch_commit_or_ref || github.ref }}
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.10"
 
       - id: build-package
         name: Build both distribution formats
         run: |
-          python -m pip install --upgrade build
+          python -m pip install build==1.6.1
           python -m build --outdir dist
 
       - id: test-sdist
@@ -373,25 +376,25 @@ jobs:
       id-token: write
     steps:
       - name: Checkout source code at ${{ inputs.branch_commit_or_ref || github.ref }}
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.branch_commit_or_ref || github.ref }}
           fetch-depth: 0 # setuptools-scm reads git tags to guess the next version
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.10"
 
       - id: build-package
         name: Build both distribution formats
         run: |
-          python -m pip install --upgrade build
+          python -m pip install build==1.6.1
           python -m build --outdir dist
 
       - id: publish-package-to-testpypi
         name: Publish the package to Test PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           repository-url: https://test.pypi.org/legacy/
           print-hash: true
