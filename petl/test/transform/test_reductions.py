@@ -320,13 +320,14 @@ def test_aggregate_multifield_key_shapes(key, expected, presorted):
         rows.reverse()
     result = _aggregate_multifield([('foo', 'bar', 'baz')] + rows, key,
                                   'dict', presorted)
-    if callable(key) and not presorted:
-        # Sorting does not accept callable field selectors.
-        with pytest.raises(FieldSelectionError):
-            list(result)
-        return
     assert list(result) == expected
     assert list(result) == expected
+
+
+def test_aggregate_callable_key():
+    table = [("name", "value"), ("B", 2), ("a", 3), ("b", 5)]
+    result = aggregate(table, lambda row: row.name.lower(), sum, "value", buffersize=1)
+    assert list(result) == [("key", "value"), ("a", 3), ("b", 7)]
 
 
 @pytest.mark.parametrize('presorted', [False, True])
