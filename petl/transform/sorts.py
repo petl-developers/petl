@@ -145,12 +145,21 @@ def sort(table, key=None, reverse=False, buffersize=None, tempdir=None,
 Table.sort = sort
 
 
+class _ComputedKey(Comparable):
+    """Use the same ties for heap merging and order checks as list.sort()."""
+
+    __slots__ = ()
+
+    def __eq__(self, other):
+        return not (self < other or other < self)
+
+
 def _sort_key(hdr, key):
     """Build the same comparison key for sorting and checking order."""
     if callable(key):
         # Provide the same record access as rowgroupby().
         flds = list(map(text_type, hdr))
-        return lambda row: Comparable(key(Record(row, flds)))
+        return lambda row: _ComputedKey(key(Record(row, flds)))
     indices = range(len(hdr)) if key is None else asindices(hdr, key)
     return comparable_itemgetter(*indices)
 
@@ -216,10 +225,6 @@ def _shortlistmergesorted(key=None, reverse=False, *iterables):
         op = max
     else:
         op = min
-    if key is not None:
-        opkwargs = {'key': key}
-    else:
-        opkwargs = {}
     # populate initial shortlist
     # (remember some iterables might be empty)
     iterators = []
@@ -232,11 +237,16 @@ def _shortlistmergesorted(key=None, reverse=False, *iterables):
             shortlist.append(first)
         except StopIteration:
             pass
-    # do the mergesort
+
+    # Advance the winning iterator by position. Equal rows (e.g. 1 and
+    # True) can have different computed keys.
+    def key_at(index):
+        row = shortlist[index]
+        return row if key is None else key(row)
+
     while iterators:
-        nxt = op(shortlist, **opkwargs)
-        yield nxt
-        nextidx = shortlist.index(nxt)
+        nextidx = op(range(len(shortlist)), key=key_at)
+        yield shortlist[nextidx]
         try:
             shortlist[nextidx] = next(iterators[nextidx])
         except StopIteration:
