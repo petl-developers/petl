@@ -226,6 +226,30 @@ def test_sort_callable_key_early_exit(tmp_path, reverse):
     assert not list(tmp_path.iterdir())
 
 
+def test_reverse_sort_callable_key_equal_rows():
+    table = [("value",), (1,), (True,)]
+    result = sort(
+        table, key=lambda row: isinstance(row.value, bool), reverse=True, buffersize=1
+    )
+    # Tuple equality cannot tell the two rows apart.
+    for _ in range(2):
+        assert [type(row[0]) for row in result.data()] == [bool, int]
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_sort_callable_key_ordering_ties(reverse):
+    table = [("value",), ("a",), ("b",), ("c",)]
+
+    def key(row):
+        # Distinct dictionaries tie under petl's fallback ordering.
+        return {"name": row.value}
+
+    result = sort(table, key=key, buffersize=1, reverse=reverse)
+    assert list(result) == table
+    assert issorted(table, key=key, reverse=reverse)
+    assert not issorted(table, key=key, reverse=reverse, strict=True)
+
+
 def test_sort_callable_key_mixed_types():
     table = [("label", "n"), ("text", "2"), ("short",), ("number", 2)]
 

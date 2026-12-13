@@ -3,14 +3,33 @@ import operator
 from collections import OrderedDict
 from functools import reduce
 
-from petl.comparison import comparable_itemgetter
+from petl.comparison import Comparable
 from petl.compat import string_types, text_type
 from petl.errors import ArgumentError, FieldSelectionError
 from petl.transform.basics import cut
 from petl.transform.dedup import distinct
-from petl.transform.sorts import mergesort, sort
+from petl.transform.sorts import _sort_key, mergesort, sort
 from petl.util.base import Table, asindices, iterpeek, records, rowgroupby, values
 from petl.util.counting import nrows
+
+
+def _group_order(value):
+    """Keep distinct container keys apart when petl's ordering ties them."""
+    if isinstance(value, dict):
+        items = ((_group_order(k), _group_order(v)) for k, v in value.items())
+        return tuple(sorted(items, key=Comparable)), "dict"
+    if isinstance(value, (list, tuple)):
+        kind = "list" if isinstance(value, list) else "tuple"
+        return tuple(map(_group_order, value)), kind
+    return value
+
+
+def _group_sort_key(key):
+    # rowgroupby compares the original keys for equality. Only the sorting
+    # step needs to distinguish e.g. [1] from (1,).
+    if callable(key):
+        return lambda row: _group_order(key(row))
+    return key
 
 
 def rowreduce(table, key, reducer, header=None, presorted=False,
@@ -68,7 +87,7 @@ class RowReduceView(Table):
         if presorted:
             self.source = source
         else:
-            self.source = sort(source, key, buffersize=buffersize, 
+            self.source = sort(source, _group_sort_key(key), buffersize=buffersize,
                                tempdir=tempdir, cache=cache)
         self.key = key
         self._header = header
@@ -211,7 +230,9 @@ def aggregate(table, key, aggregation=None, value=None, presorted=False,
 
     A callable `key` receives a record and returns its group key. Both
     sorting and grouping use this callable, so it should give consistent
-    results for the same row. If `key` is None, sorting is not necessary.
+    results for the same row. Use keys whose ordering agrees with equality.
+    For grouping, list and tuple keys remain distinct and dictionary keys
+    are ordered by their items. If `key` is None, sorting is not necessary.
 
     If both `key` and `value` are None, a callable `aggregation` receives an
     iterator of whole records, with values accessible by field name or index.
@@ -250,7 +271,7 @@ class SimpleAggregateView(Table):
         if presorted or key is None:
             self.table = table
         else:
-            self.table = sort(table, key, buffersize=buffersize, 
+            self.table = sort(table, _group_sort_key(key), buffersize=buffersize,
                               tempdir=tempdir, cache=cache)    
         self.key = key
         self.aggregation = aggregation
@@ -333,7 +354,7 @@ class MultiAggregateView(Table):
         if presorted or key is None:
             self.source = source
         else:
-            self.source = sort(source, key, buffersize=buffersize, 
+            self.source = sort(source, _group_sort_key(key), buffersize=buffersize,
                                tempdir=tempdir, cache=cache)
         self.key = key
         if aggregation is None:
@@ -530,6 +551,7 @@ def groupselectmin(table, key, value, presorted=False, buffersize=None,
     `value` field within each group. N.B., will only return one row for each
     group, even if multiple rows have the same (minimum) value.
 
+    A callable `value` receives a record and returns the value to minimize.
     With `presorted=True`, input rows must already be grouped by `key`.
     Values are sorted within each group, without sorting the keys. This
     also supports callable keys. A repeatable input table is required;
@@ -555,6 +577,7 @@ def groupselectmax(table, key, value, presorted=False, buffersize=None,
     `value` field within each group. N.B., will only return one row for each
     group, even if multiple rows have the same (maximum) value.
 
+    A callable `value` receives a record and returns the value to maximize.
     With `presorted=True`, input rows must already be grouped by `key`.
     Values are sorted within each group, without sorting the keys. This
     also supports callable keys. A repeatable input table is required;
@@ -594,9 +617,7 @@ class _PresortedGroupSelectExtremeView(Table):
         yield tuple(hdr)
 
         # Preserve sort's selector validation even on header-only input.
-        indices = (range(len(hdr)) if self.value is None
-                   else asindices(hdr, self.value))
-        comparable_itemgetter(*indices)
+        _sort_key(hdr, self.value)
 
         source = itertools.chain([hdr], it)
         for _, rows in rowgroupby(source, self.key):
@@ -844,7 +865,7 @@ class FoldView(Table):
         if presorted:
             self.table = table
         else:
-            self.table = sort(table, key, buffersize=buffersize,
+            self.table = sort(table, _group_sort_key(key), buffersize=buffersize,
                               tempdir=tempdir, cache=cache)
         self.key = key
         self.f = f
