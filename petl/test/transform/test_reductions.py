@@ -779,6 +779,26 @@ def test_mergeduplicates_header_change_between_iterations():
         ieq(expect, view)
 
 
+@pytest.mark.parametrize('kwargs', [
+    {}, {'missing': 0}, {'missing': 'NA'}
+])
+def test_merge_missing_fields(kwargs):
+    table1 = [('id', 'a'), (1, 10)]
+    table2 = [('id', 'b'), (1, 20)]
+    expect = [('id', 'a', 'b'), (1, 10, 20)]
+    ieq(expect, merge(table1, table2, key='id', **kwargs))
+
+
+def test_merge_missing_conflicts():
+    table1 = [('id', 'a'), (1, 10), (2, 20)]
+    table2 = [('id', 'a'), (1, 11), (2, 'NA')]
+    table3 = [('id', 'b'), (1, 40)]
+    expect = [('id', 'a', 'b'),
+              (1, Conflict([10, 11]), 40),
+              (2, 20, 'NA')]
+    ieq(expect, merge(table1, table2, table3, key='id', missing='NA'))
+
+
 def test_merge_field_index_reordered_fields():
     # an index refers to the combined header, whatever the order of the
     # fields in each table
