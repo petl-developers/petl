@@ -808,7 +808,7 @@ def merge(*tables, **kwargs):
                                   header=kwargs.get('header'))))
         key = kwargs['key'] = [hdr[i] for i in _mergekeyindices(hdr, key)]
     t1 = mergesort(*tables, **kwargs)
-    t2 = mergeduplicates(t1, key=key, presorted=True)
+    t2 = mergeduplicates(t1, key=key, presorted=True, missing=kwargs.get('missing'))
     return t2
 
 
