@@ -674,10 +674,11 @@ def test_mergeduplicates_empty():
     ieq(expect, actual)
 
 
+@pytest.mark.parametrize('key', ['foo', 0, -1, [-1]])
 @pytest.mark.parametrize('presorted', [False, True])
-def test_mergeduplicates_no_header(presorted):
+def test_mergeduplicates_no_header(key, presorted):
     with pytest.raises(FieldSelectionError):
-        mergeduplicates([], key='foo', presorted=presorted).nrows()
+        mergeduplicates([], key=key, presorted=presorted).nrows()
 
 
 def test_mergeduplicates_shortrows():
