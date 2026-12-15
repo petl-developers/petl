@@ -117,6 +117,9 @@ def toavro(table, target, schema=None, sample=9,
 
     The `schema` argument (dict) defines the rows field structure of the file.
     Check fastavro `documentation`_ and Avro schema `reference`_ for details.
+    When the table header has fewer fields than the schema, values are written
+    to the schema fields of the same name if the header names are unique and
+    all appear in the schema. Otherwise they are written by position.
 
     The `sample` argument (int, optional) defines how many rows are inspected
     for discovering the field types and building a schema for the avro file 
@@ -559,15 +562,18 @@ def _fix_missing_headers(table, schema):
     headers = _get_schema_header_names(schema)
     if len(cols) >= len(headers):
         return table2
-    table3 = setheader(table2, headers)
-    return table3
+    present = set(cols)
+    if len(present) == len(cols) and present.issubset(headers):
+        # Name the remaining fields in schema order for values in wider rows.
+        headers = list(cols) + [name for name in headers if name not in present]
+    return setheader(table2, headers)
 
 
 def _get_error_details(target, num, err, record, schema):
     '''show last row when failed writing for throubleshooting'''
     headers = _get_schema_header_names(schema)
     if isinstance(record, dict):
-        table = [headers, list(record.values())]
+        table = [headers, [record.get(name) for name in headers]]
     else:
         table = [headers, record]
     example = wrap(table).look()
