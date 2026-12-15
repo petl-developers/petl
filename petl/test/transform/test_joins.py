@@ -1,3 +1,5 @@
+from functools import partial
+
 import pytest
 
 from petl import (
@@ -17,6 +19,7 @@ from petl import (
     sort,
     unjoin,
 )
+from petl.errors import FieldSelectionError
 from petl.test.helpers import ieq
 
 
@@ -1244,6 +1247,22 @@ def test_antijoin_final_numeric_match(presorted, left):
     actual = antijoin(left, right, key='id', presorted=presorted)
     ieq(expect, actual)
     ieq(expect, actual)
+
+
+@pytest.mark.parametrize('antijoin_impl', [
+    antijoin,
+    partial(antijoin, presorted=True),
+    hashantijoin,
+])
+@pytest.mark.parametrize('left, right', [
+    ((('id', 'amount'), (1, 10)), ()),
+    ((), (('id',), (1,))),
+    ((), ()),
+])
+def test_antijoin_no_header(antijoin_impl, left, right):
+    actual = antijoin_impl(left, right, key='id')
+    with pytest.raises(FieldSelectionError):
+        list(actual)
 
 
 def _test_lookupjoin_1(lookupjoin_impl):
