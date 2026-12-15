@@ -171,14 +171,20 @@ else:
             return
         assert False, 'Failed schema conversion'
 
-    def test_toavro_troubleshooting_schema_headers(tmp_path):
+    @pytest.mark.parametrize('header, row, expected', [
+        (('a', 'c'), ('X', 1), {'a': "'X'", 'b': 'None', 'c': '1'}),
+        (('a', 'b', 'other'), ('X', 1, 'Y'),
+         {'a': "'X'", 'b': '1', 'c': 'None', 'other': "'Y'"}),
+    ])
+    def test_toavro_troubleshooting_schema_headers(tmp_path, header, row, expected):
         path = str(tmp_path / 'records.avro')
         schema = {'type': 'record', 'name': 'Row', 'fields': [
             {'name': name, 'type': ['null', 'string']} for name in 'abc']}
         with pytest.raises(ValueError) as error:
-            toavro([('a', 'c'), ('X', 1)], path, schema=schema)
-        row = next(line for line in str(error.value).splitlines() if "'X'" in line)
-        assert [cell.strip() for cell in row.split('|')[1:-1]] == ["'X'", 'None', '1']
+            toavro([header, row], path, schema=schema)
+        lines = [line for line in str(error.value).splitlines() if line.startswith('|')]
+        cells = [[cell.strip() for cell in line.split('|')[1:-1]] for line in lines]
+        assert dict(zip(*cells)) == expected
 
     # endregion
 

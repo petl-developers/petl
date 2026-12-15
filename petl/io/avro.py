@@ -573,6 +573,7 @@ def _get_error_details(target, num, err, record, schema):
     '''show last row when failed writing for throubleshooting'''
     headers = _get_schema_header_names(schema)
     if isinstance(record, dict):
+        headers = headers + [name for name in record if name not in headers]
         table = [headers, [record.get(name) for name in headers]]
     else:
         table = [headers, record]
