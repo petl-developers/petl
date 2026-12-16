@@ -320,13 +320,47 @@ def test_aggregate_multifield_key_shapes(key, expected, presorted):
         rows.reverse()
     result = _aggregate_multifield([('foo', 'bar', 'baz')] + rows, key,
                                   'dict', presorted)
-    if callable(key) and not presorted:
-        # Sorting does not accept callable field selectors.
-        with pytest.raises(FieldSelectionError):
-            list(result)
-        return
     assert list(result) == expected
     assert list(result) == expected
+
+
+def test_aggregate_callable_key():
+    table = [("name", "value"), ("B", 2), ("a", 3), ("b", 5)]
+    result = aggregate(table, lambda row: row.name.lower(), sum, "value", buffersize=1)
+    assert list(result) == [("key", "value"), ("a", 3), ("b", 7)]
+
+
+@pytest.mark.parametrize("buffersize", [1, 10])
+@pytest.mark.parametrize(
+    "first, second",
+    [(["a"], ("a",)), ({"a": 1}, {"a": 2})],
+)
+def test_callable_group_keys_with_tied_sort_values(first, second, buffersize):
+    table = [("k", "n"), (first, 1), (second, 2), (first, 3)]
+
+    def key(row):
+        return row.k
+
+    expected = [("key", "value"), (first, 4), (second, 2)]
+    result = aggregate(table, key, sum, "n", buffersize=buffersize)
+    assert list(result) == expected
+    assert list(fold(table, key, operator.add, "n", buffersize=buffersize)) == expected
+
+
+def test_callable_group_keys_ignore_dict_insertion_order():
+    first = {"a": [1], "b": 0}
+    second = {"a": [2], "b": 0}
+    table = [("k", "n"), (first, 1), (second, 2), ({"b": 0, "a": [1]}, 3)]
+
+    def key(row):
+        return row.k
+
+    def total(k, rows):
+        return k, sum(row.n for row in rows)
+
+    expected = [("key", "total"), (first, 4), (second, 2)]
+    assert list(aggregate(table, key, {"total": ("n", sum)})) == expected
+    assert list(rowreduce(table, key, total, header=expected[0])) == expected
 
 
 @pytest.mark.parametrize('presorted', [False, True])
@@ -884,6 +918,16 @@ def test_groupselectextreme_presorted_boundaries(select, rows):
     header = ('group', 'value', 'label')
     expected = [header] + rows[:1]
     ieq(expected, select([header] + rows, 'group', 'value', presorted=True))
+
+
+@pytest.mark.parametrize(
+    "select, expected", [(groupselectmin, 2), (groupselectmax, -4)]
+)
+@pytest.mark.parametrize("presorted", [False, True])
+def test_groupselectextreme_callable_value(select, expected, presorted):
+    table = [("group", "n"), ("a", -4), ("a", 2)]
+    result = select(table, "group", lambda row: abs(row.n), presorted=presorted)
+    assert list(result) == [table[0], ("a", expected)]
 
 
 class _OrderingTie:
