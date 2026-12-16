@@ -634,9 +634,11 @@ def iterpivot(source, f1, f2, f3, aggfun, missing):
     f2vals = set(itervalues(source, f2))  # TODO only make one pass
     f2vals = list(f2vals)
     f2vals.sort(key=Comparable)
-    outhdr = [f1]
-    outhdr.extend(f2vals)
-    yield tuple(outhdr)
+    yield (f1, *f2vals)
+
+    # Index the sorted header once instead of scanning it for each populated cell.
+    columns = {category: i for i, category in enumerate(f2vals, 1)}
+    del f2vals
 
     # second pass - generate output
     it = iter(source)
@@ -652,7 +654,7 @@ def iterpivot(source, f1, f2, f3, aggfun, missing):
     # pass and the sort do
     it = (tuple(row) + (None,) * (len(hdr) - len(row)) for row in it)
     for v1, v1rows in itertools.groupby(it, key=operator.itemgetter(f1i)):
-        outrow = [v1] + [missing] * len(f2vals)
+        outrow = [v1] + [missing] * len(columns)
         # Comparable can order distinct categories as ties (e.g., Enum
         # members). Collect by equality rather than assuming equal categories
         # are consecutive, otherwise a later group overwrites the aggregate.
@@ -660,7 +662,7 @@ def iterpivot(source, f1, f2, f3, aggfun, missing):
         for row in v1rows:
             category_values[row[f2i]].append(row[f3i])
         for category, vals in category_values.items():
-            outrow[1 + f2vals.index(category)] = aggfun(vals)
+            outrow[columns[category]] = aggfun(vals)
         yield tuple(outrow)
 
 
