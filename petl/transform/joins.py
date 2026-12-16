@@ -619,13 +619,15 @@ def iterantijoin(left, right, lkey, rkey):
     lit = iter(left)
     rit = iter(right)
 
-    lhdr = next(lit)
-    rhdr = next(rit)
-    yield tuple(lhdr)
+    # a missing header has no key field, so asindices() raises
+    # FieldSelectionError instead of leaking StopIteration
+    lhdr = next(lit, ())
+    rhdr = next(rit, ())
 
     # determine indices of the key fields in left and right tables
     lkind = asindices(lhdr, lkey)
     rkind = asindices(rhdr, rkey)
+    yield tuple(lhdr)
 
     # construct functions to extract key values from both tables
     lgetk = comparable_itemgetter(*lkind)
