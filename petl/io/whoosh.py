@@ -1,10 +1,4 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
-from petl.compat import string_types, izip
-
-
+from petl.compat import string_types
 from petl.errors import ArgumentError
 from petl.util.base import Table, dicts, rowgetter
 
@@ -410,11 +404,11 @@ class SearchTextIndexView(Table):
 def itersearchindex(index_or_dirname, query, limit, pagenum, pagelen, indexname,
                     docnum_field, score_field, fieldboosts, search_kwargs):
     import whoosh.index
-    import whoosh.query
     import whoosh.qparser
+    import whoosh.query
 
     if not search_kwargs:
-        search_kwargs = dict()
+        search_kwargs = {}
 
     if isinstance(index_or_dirname, string_types):
         dirname = index_or_dirname
@@ -476,7 +470,7 @@ def itersearchindex(index_or_dirname, query, limit, pagenum, pagelen, indexname,
 
             else:
 
-                for (docnum, score), doc in izip(results.items(), results):
+                for (docnum, score), doc in zip(results.items(), results):
                     row = tuple()
                     if docnum_field is not None:
                         row += (docnum,)

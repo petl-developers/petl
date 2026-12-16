@@ -1,11 +1,249 @@
 Changes
 =======
 
+Version History
+----------------
+
+..
+    Please don't add your pull request changes into this document because it becomes a hotspot for merge conflicts.
+    All changes will be inserted once before the release, using the title of the pull requests merged since the last version.
+
+..
+    Retrieve the merged PRs for including in the changes.rst:
+    〉 gh pr list --state=merged --json title,author,number,mergedAt --jq 'sort_by(.mergedAt) | reverse | .[] | "* \(.title)\n  By :user:`\(.author.login)`, :issue:`\(.number)`.\n"' --limit 40
+    〉 gh pr list --search 'is:pr state:merged sort:merged-desc merged:>2026-12-01' --json title,author,number --template '{{range .}}* {{.title}}{{println}}  By :user:`{{.author.login}}`, :issue:`{{.number}}`.{{println}}{{println}}{{end}}' --limit 40
+
+..
+    The next version number and closed PRs will be inserted at the next line bellow.
+
+Version 1.8.2
+~~~~~~~~~~~~~
+
+* Add fetch-depth option to checkout action in CI workflows that publishes to PyPI and Test PyPI
+  By :user:`juarezr`, :issue:`923`.
+
+* Enable PyPI Trusted Publishing in the CI release workflow
+  By :user:`juarezr`, :issue:`922`.
+
+* Document validating join keys across snapshots
+  By :user:`laotoutou`, :issue:`920`.
+
+* Add asteval dependency to test exec function in the CI
+  By :user:`juarezr`, :issue:`918`.
+
+* Fix unjoin() without a key when the value is a field index
+  By :user:`Xeltic69`, :issue:`916`.
+
+* Treat short rows as missing values in transpose() and pivot()
+  By :user:`Leeyuno0419`, :issue:`915`.
+
+* Treat short rows as missing values in capture(), split() and splitdown()
+  By :user:`Leeyuno0419`, :issue:`914`.
+
+* Fix search() IndexError on short rows when a field is given
+  By :user:`dylanpulver`, :issue:`913`.
+
+* Fix interval joins ignoring rprefix when lprefix is not given
+  By :user:`Xeltic69`, :issue:`912`.
+
+* Recompute row lengths and string patterns on each traversal
+  By :user:`FranklinNexus`, :issue:`911`.
+
+* Keep non-integral numbers unchanged in numparser()
+  By :user:`dylanpulver`, :issue:`910`.
+
+* Fix dictlookup and recordlookup IndexError on short rows
+  By :user:`dylanpulver`, :issue:`909`.
+
+* Add a tabulate decorator for generator-backed tables
+  By :user:`FranklinNexus`, :issue:`908`.
+
+* Fix hashantijoin IndexError on rows missing the key
+  By :user:`dylanpulver`, :issue:`907`.
+
+* Treat short rows as missing values in distinct(), duplicates(), unique() and conflicts()
+  By :user:`Leeyuno0419`, :issue:`906`.
+
+* Fix complement() and intersection() missing rows shorter or longer than the header
+  By :user:`Leeyuno0419`, :issue:`905`.
+
+* Document CI checks and the release workflow
+  By :user:`FranklinNexus`, :issue:`904`.
+
+* Keep CSV and TSV field names when a header iterator is read again
+  By :user:`anlonely`, :issue:`903`.
+
+* Select expr() implementation per call instead of caching the first choice
+  By :user:`emreocell`, :issue:`902`.
+
+* Hide internal module paths in API reference signatures
+  By :user:`FranklinNexus`, :issue:`901`.
+
+* docs: archive remaining related-work links
+  By :user:`NginxL`, :issue:`900`.
+
+* Fix lookup and lookupone IndexError on short rows
+  By :user:`dylanpulver`, :issue:`899`.
+
+* Fix unpackdict with iterator keys
+  By :user:`TheVoidJulius`, :issue:`898`.
+
+* fix(clampvalues): validate field early, guard ragged rows, skip booleans
+  By :user:`Songram-Biswas`, :issue:`896`.
+
+* Restore petl.base as the I/O base module
+  By :user:`TheVoidJulius`, :issue:`895`.
+
+* Fix leftjoin and outerjoin dropping None-key rows when the right table is empty
+  By :user:`dylanpulver`, :issue:`894`.
+
+* Restore PyF, SAS and IncPy references in Related Work
+  By :user:`FranklinNexus`, :issue:`892`.
+
+* Fix quoting in the optional dependency install example
+  By :user:`2000gautammehta-cell`, :issue:`891`.
+
+* docs: document the onlinestats helper
+  By :user:`HendyGH`, :issue:`890`.
+
+* Refactor source code sorting imports statements and removing python2.x compatibility shims
+  By :user:`juarezr`, :issue:`889`.
+
+Version 1.8.1
+~~~~~~~~~~~~~
+
+* Fix pytables remote code execution via auto-unpickled HDF5 attributes
+  By :user:`juarezr`, :issue:`884`.
+
+* Fix recast TypeError when keyfields inference is empty (#821)
+  By :user:`Kulraj69`, :issue:`883`.
+
+* Document single-pass materialization of dicts
+  By :user:`eggbiscuit`, :issue:`882`.
+
+* Replace Python 2 iterator aliases with native functions
+  By :user:`KingReaper6940`, :issue:`881`.
+
+* Include the signed 32-bit minimum in SQL Integer inference
+  By :user:`KingReaper6940`, :issue:`880`.
+
+* Treat short rows as missing values in unpackdict()
+  By :user:`Kulraj69`, :issue:`879`.
+
+* Remove obsolete Python 2 long handling
+  By :user:`KingReaper6940`, :issue:`878`.
+
+* Resolve standardize field indexes against the header
+  By :user:`Kulraj69`, :issue:`877`.
+
+* Close isolated fromdb iterators before database teardown
+  By :user:`eggbiscuit`, :issue:`876`.
+
+* Add strip_nulls option to fromcsv and fromtsv
+  By :user:`yutianjiang39`, :issue:`875`.
+
+* Keep online mean finite when the weighted numerator overflows
+  By :user:`Kulraj69`, :issue:`874`.
+
+* Avoid intermediate overflow in finite online variance
+  By :user:`Kulraj69`, :issue:`873`.
+
+* Align look() columns by display width, not code point count
+  By :user:`sniwas`, :issue:`872`.
+
+* Allow field indexes in unpackdict
+  By :user:`SanketCSakhare`, :issue:`869`.
+
+* Preserve VBA projects when updating Excel sheets with toxlsx
+  By :user:`yutianjiang39`, :issue:`868`.
+
+* Preserve offending values in validation reports for column zero and empty field names
+  By :user:`yutianjiang39`, :issue:`867`.
+
+* Yield complete unflatten rows before reading more input
+  By :user:`yutianjiang39`, :issue:`866`.
+
+* Avoid duplicate default seeds for tables created in the same clock tick
+  By :user:`yutianjiang39`, :issue:`865`.
+
+* Preserve all columns when transposing a one-shot iterator
+  By :user:`yutianjiang39`, :issue:`864`.
+
+* Link the ETL with Python tutorial from the documentation index
+  By :user:`yutianjiang39`, :issue:`863`.
+
+* fix: pad short rows when mergesort selects output columns
+  By :user:`Aschenbath`, :issue:`862`.
+
+* fix: use consistent mixed-type ordering in unkeyed mergesort
+  By :user:`Aschenbath`, :issue:`861`.
+
+* fix: retain dictionary rows supplied by one-shot iterators
+  By :user:`Aschenbath`, :issue:`860`.
+
+* fix: avoid duplicate cached rows during interleaved reads
+  By :user:`Aschenbath`, :issue:`859`.
+
+* fix: retain iterator headers in concatenated and merged views
+  By :user:`Aschenbath`, :issue:`858`.
+
+* fix: accept one positional field name in pushheader
+  By :user:`Aschenbath`, :issue:`857`.
+
+* fix: preserve UTC offsets when parsing time values
+  By :user:`Aschenbath`, :issue:`856`.
+
+* fix: resolve conversion indexes against the table header
+  By :user:`Aschenbath`, :issue:`855`.
+
+* fix: keep numeric header values aligned when sorting columns
+  By :user:`Aschenbath`, :issue:`854`.
+
+* fix: retain explicitly supplied distinct count field names
+  By :user:`Aschenbath`, :issue:`853`.
+
+* fix: reuse the input header when rowgroupmap omits it
+  By :user:`Aschenbath`, :issue:`851`.
+
+* fix: resolve cut and filldown indexes against the header
+  By :user:`Aschenbath`, :issue:`850`.
+
+* fix: retain added field definitions across repeated traversals
+  By :user:`Aschenbath`, :issue:`849`.
+
+* fix: preserve null entries in inferred Avro array fields
+  By :user:`Aschenbath`, :issue:`848`.
+
+* fix: preserve microseconds in inferred Avro temporal fields
+  By :user:`Aschenbath`, :issue:`847`.
+
+* Write the teetext epilogue for empty input
+  By :user:`yutianjiang39`, :issue:`845`.
+
+* Honor record reader schema field order in fromavro
+  By :user:`yutianjiang39`, :issue:`844`.
+
+* Resolve negative clamp field indexes against the header
+  By :user:`Kulraj69`, :issue:`843`.
+
 Version 1.8.0
--------------
+~~~~~~~~~~~~~
+
+* Pad short rows before ``filldown()`` so missing cells can inherit prior
+  values without raising ``IndexError``.
+  By :user:`Kulraj69`, :issue:`840`.
+  
+* Keep header, row-length and assertion-constraint checks active in
+  ``validate()`` when Python is run with ``-O`` or ``-OO``.
+  By :user:`fbirds5230`, :issue:`839`.
+
+* Add ``petl.config.temp_dir`` to set the directory for on-disk sorts and
+  generator-backed ``fromdicts()`` caches. :issue:`838`.
+  By :user:`Arham-Begani`, :issue:`838`.
 
 * Keep added column values aligned with their header when input rows are short
   or long in ``addcolumn()``.
+  By :user:`wiink`, :issue:`833`.
 
 * Drop support for Python 2.7. The minimum supported version is Python 3.6.
   Bugfixes for Python 2.7 users continue on the ``1.7.x`` maintenance branch.
@@ -25,8 +263,12 @@ Version 1.8.0
   a table without a header no longer fail with ``StopIteration``.
   By :user:`LuisFigueroaG`, :issue:`834`.
 
+* Return an empty table from ``transpose()`` when the table has no header,
+  instead of failing with ``RuntimeError: generator raised StopIteration``.
+  By :user:`LuisFigueroaG`, :issue:`837`.
+
 Version 1.7.33
---------------
+~~~~~~~~~~~~~~
 
 * Included in the CI workflows the ``1.7.x`` maintenance branch that will be
   used to support the legacy code for Python 2.7 users.
@@ -71,7 +313,7 @@ Version 1.7.33
   By :user:`Kernel-Hunter`, :issue:`820`.
 
 Version 1.7.32
---------------
+~~~~~~~~~~~~~~
 
 * Clear existing merged cells when replacing a named sheet with ``toxlsx()``
   so the saved workbook retains every value in the replacement table.
@@ -84,22 +326,22 @@ Version 1.7.32
   By :user:`anishpentyala`, :issue:`811`.
 
 * Preserve explicit iterator headers across repeated passes in ``fromtext()``.
-  By :user:`IlyaKhalafi`.
+  By :user:`IlyaKhalafi`, :issue:`809`.
 
 * Use PETL's mixed-type ordering for variable names discovered by
   ``recast()``, allowing tables with mixed-type headers to be melted and
   recast without a comparison error.
-  By :user:`wynneyin`.
+  By :user:`wynneyin`, :issue:`807`.
 
 * Compare custom missing values by equality in ``coalesce()`` so equal but
   distinct values fall back to the next field or the configured default.
   Preserve identity-based markers and array-valued cells whose comparisons
   have no scalar truth value.
-  By :user:`wynneyin`.
+  By :user:`wynneyin`, :issue:`806`.
 
 * Fill every column by position when ``filldown()`` has no explicit field
   selectors, including columns with integer or mixed-type headers.
-  By :user:`wynneyin`.
+  By :user:`wynneyin`, :issue:`805`.
 
 * Treat a missing (``None``) value as missing data in ``split()`` and as an
   empty sequence in ``unpack()``, filling the new fields with missing values
@@ -151,7 +393,7 @@ Version 1.7.32
   By :user:`LuisFigueroaG`, :issue:`774`.
 
 Version 1.7.31
---------------
+~~~~~~~~~~~~~~
 
 * Refresh nine related-work links using project sites, source repositories,
   author pages, and clearly labelled research/book references.
@@ -244,7 +486,7 @@ Version 1.7.31
   By :user:`jadenfix`, :issue:`747`.
 
 Version 1.7.30
---------------
+~~~~~~~~~~~~~~
 
 * Return the original value from ``boolparser(strict=False)`` when it can't
   be parsed, as documented, instead of a stripped and lowercased copy.
@@ -258,7 +500,7 @@ Version 1.7.30
   By :user:`LuisFigueroaG`, :issue:`743`.
 
 Version 1.7.29
---------------
+~~~~~~~~~~~~~~
 
 * Reuse the sorted rows and discovered fields when a ``recast()`` view is
   read again. Copy row fields before sorting to keep the cache stable when
@@ -307,7 +549,7 @@ Version 1.7.29
   By :user:`NotAFlightRisk`.
 
 Version 1.7.28
---------------
+~~~~~~~~~~~~~~
 
 * Preserve group keys in multiple aggregations when the key selector is a
   one-item list or tuple, matching simple aggregation. This avoids splitting
@@ -332,7 +574,7 @@ Version 1.7.28
   By :user:`akashmalbari`, :issue:`730`.
 
 Version 1.7.27
---------------
+~~~~~~~~~~~~~~
 
 * Preserve integer values in ``fromdataframe()`` when pandas tables contain
   both integer and floating-point columns, avoiding precision loss for large
@@ -343,7 +585,7 @@ Version 1.7.27
   By :user:`akashmalbari`, :issue:`721`.
 
 Version 1.7.26
---------------
+~~~~~~~~~~~~~~
 
 * Support SQLAlchemy 2 database operations
   By :user:`umd0730`, :issue:`719`.
@@ -377,7 +619,7 @@ Version 1.7.26
 
 
 Version 1.7.25
---------------
+~~~~~~~~~~~~~~
 
 * docs: demonstrate field-name and index access in row-aware conversions,
   including column names containing spaces.
@@ -388,25 +630,25 @@ Version 1.7.25
   By :user:`ChrisJr404`, :issue:`669`.
 
 Version 1.7.24
---------------
+~~~~~~~~~~~~~~
 
 * fix: Fix avro decimal precision and scale inferred from Decimal values
   By :user:`gaoflow`, :issue:`706`.
 
 Version 1.7.23
---------------
+~~~~~~~~~~~~~~
 
 * fix: Fix cache/complement/index/skip attributes shadowing Table methods
   By :user:`gaoflow`, :issue:`705`.
 
 Version 1.7.22
---------------
+~~~~~~~~~~~~~~
 
 * fix: Fix header instance attribute shadowing Table.header across views
   By :user:`gaoflow`, :issue:`704`.
 
 Version 1.7.21
---------------
+~~~~~~~~~~~~~~
 
 * fix: Fix filldown RuntimeError on header-only tables
   By :user:`sarathfrancis90`, :issue:`698`.
@@ -414,7 +656,7 @@ Version 1.7.21
   By :user:`gaoflow`, :issue:`697`.
 
 Version 1.7.20
---------------
+~~~~~~~~~~~~~~
 
 * Fix filldown RuntimeError on header-only tables
   By :user:`sarathfrancis90`, :issue:`698`.
@@ -422,13 +664,13 @@ Version 1.7.20
   By :user:`juarezr`, :issue:`702`.
 
 Version 1.7.19
---------------
+~~~~~~~~~~~~~~
 
 * Add drop=if_exists support to todb
   By :user:`akashmalbari`, :issue:`695`.
 
 Version 1.7.18
---------------
+~~~~~~~~~~~~~~
 
 * Fix tojson() output for stdin-backed CSV input
   By :user:`akashmalbari`, :issue:`693`.
@@ -436,7 +678,7 @@ Version 1.7.18
   By :user:`juarezr`, :issue:`694`.
 
 Version 1.7.17
---------------
+~~~~~~~~~~~~~~
 
 * ci: added readthedocs settings file
   By :user:`juarezr`, :issue:`677`.
@@ -454,7 +696,7 @@ Version 1.7.17
   :issue:`666`.
 
 Version 1.7.16
---------------
+~~~~~~~~~~~~~~
 
 * CI: added jobs for testing petl with python 3.13 and macos-13 on Intel platform
   By :user:`juarezr`, :issue:`675`.
@@ -466,7 +708,7 @@ Version 1.7.16
   By :user:`MichalKarol`.
 
 Version 1.7.15
---------------
+~~~~~~~~~~~~~~
 
 * Add unit tests for randomtable, dummytable, and their supporting functions and classes.
   By :user:`bmos`, :issue:`657`.
@@ -475,7 +717,7 @@ Version 1.7.15
   By :user:`bmos`, :issue:`657`.
 
 Version 1.7.14
---------------
+~~~~~~~~~~~~~~
 
 * Enhancement: Fix other functions to conform with PEP 479
   By :user:`augustomen`, :issue:`645`.
@@ -490,13 +732,13 @@ Version 1.7.14
   By :user:`juarezr`, :issue:`639`.
 
 Version 1.7.13
---------------
+~~~~~~~~~~~~~~
 
 * Fix in case a custom protocol was registered in fsspec
   By :user:`timheb`, :issue:`647`.
 
 Version 1.7.12
---------------
+~~~~~~~~~~~~~~
 
 * Fix: calling functions to*() should output by default to stdout
   By :user:`juarezr`, :issue:`632`.
@@ -508,19 +750,19 @@ Version 1.7.12
   By :user:`mzaeemz`, :issue:`524`.
 
 Version 1.7.11
---------------
+~~~~~~~~~~~~~~
 
 * Fix generator support in fromdicts to use file cache
   By :user:`arturponinski`, :issue:`625`.
 
 Version 1.7.10
---------------
+~~~~~~~~~~~~~~
 
 * Fix fromtsv() to pass on header argument
   By :user:`jfitzell`, :issue:`622`.
 
 Version 1.7.9
--------------
+~~~~~~~~~~~~~
 
 * Feature: Add improved support for working with Google Sheets 
   By :user:`juarezr`, :issue:`615`.
@@ -529,7 +771,7 @@ Version 1.7.9
   By :user:`juarezr`, :issue:`614`.
 
 Version 1.7.8
--------------
+~~~~~~~~~~~~~
 
 * Fix iterrowslice() to conform with PEP 479
   By :user:`arturponinski`, :issue:`575`.
@@ -553,13 +795,13 @@ Version 1.7.8
   By :user:`arturponinski`, :issue:`385`.
 
 Version 1.7.7
--------------
+~~~~~~~~~~~~~
 
 * New pull request template. No python changes.
   By :user:`juarezr`, :issue:`594`.
 
 Version 1.7.6
--------------
+~~~~~~~~~~~~~
 
 * Fix convertall does not work when table header has non-string elements
   By :user:`dnicolodi`, :issue:`579`.
@@ -583,7 +825,7 @@ Version 1.7.6
   By :user:`juarezr`, :issue:`593`.
 
 Version 1.7.5
--------------
+~~~~~~~~~~~~~
 
 * Added Decimal to numeric types
   By :user:`blas`, :issue:`573`.
@@ -601,13 +843,13 @@ Version 1.7.5
   By :user:`romainernandez`, :issue:`555`.
 
 Version 1.7.4
--------------
+~~~~~~~~~~~~~
 
 * Use python 3.6 instead of 2.7 for deploy on travis-ci. No python changes.
   By :user:`juarezr`, :issue:`550`.
 
 Version 1.7.3
--------------
+~~~~~~~~~~~~~
 
 * Fixed SQLAlchemy 1.4 removed the Engine.contextual_connect method
   By :user:`juarezr`, :issue:`545`.
@@ -616,7 +858,7 @@ Version 1.7.3
   By :user:`javidy`, :issue:`542`.
 
 Version 1.7.2
--------------
+~~~~~~~~~~~~~
 
 * Allow aggregation over the entire table (without a key)
   By :user:`bmaggard`, :issue:`541`.
@@ -628,14 +870,14 @@ Version 1.7.2
   By :user:`juarezr`, :issue:`536`.
 
 Version 1.7.1
--------------
+~~~~~~~~~~~~~
 
 * Fixing conda packaging failures.
   By :user:`juarezr`, :issue:`534`.
 
 
 Version 1.7.0
--------------
+~~~~~~~~~~~~~
 
 * Added `toxml()` as convenience wrapper over `totext()`.
   By :user:`juarezr`, :issue:`529`.
@@ -648,21 +890,21 @@ Version 1.7.0
 
 
 Version 1.6.8
--------------
+~~~~~~~~~~~~~
 
 * Allow using a custom/restricted xml parser in `fromxml()`.
   By :user:`juarezr`, :issue:`527`.
 
 
 Version 1.6.7
--------------
+~~~~~~~~~~~~~
 
 * Reduced memory footprint for JSONL files, huge improvement.
   By :user:`fahadsiddiqui`, :issue:`522`.
 
 
 Version 1.6.6
--------------
+~~~~~~~~~~~~~
 
 * Added python version 3.8 and 3.9 to tox.ini for using in newer distros.
   By :user:`juarezr`, :issue:`517`.
@@ -675,21 +917,21 @@ Version 1.6.6
 
 
 Version 1.6.5
--------------
+~~~~~~~~~~~~~
 
 * Fixed `fromxlsx()` with read_only crashes.
   By :user:`juarezr`, :issue:`514`.
 
 
 Version 1.6.4
--------------
+~~~~~~~~~~~~~
 
 * Fixed exception when writing to S3 with ``fsspec`` ``auto_mkdir=True``.
   By :user:`juarezr`, :issue:`512`.
 
 
 Version 1.6.3
--------------
+~~~~~~~~~~~~~
 
 * Allowed reading and writing Excel files in remote sources.
   By :user:`juarezr`, :issue:`506`.
@@ -704,7 +946,7 @@ Version 1.6.3
 
 
 Version 1.6.2
--------------
+~~~~~~~~~~~~~
 
 * Fixed boolean type detection in toavro(). By :user:`juarezr`, :issue:`504`.
 
@@ -714,7 +956,7 @@ Version 1.6.2
 
 
 Version 1.6.1
--------------
+~~~~~~~~~~~~~
 
 * Added `extras_require` for the `petl` pip package.
   By :user:`juarezr`, :issue:`501`.
@@ -724,7 +966,7 @@ Version 1.6.1
 
 
 Version 1.6.0
--------------
+~~~~~~~~~~~~~
 
 * Added class :class:`petl.io.remotes.RemoteSource` using package **fsspec**
   for reading and writing files in remote servers by using the protocol in the
@@ -743,7 +985,7 @@ Version 1.6.0
 
 
 Version 1.5.0
--------------
+~~~~~~~~~~~~~
 
 * Added functions :func:`petl.io.sources.register_reader` and
   :func:`petl.io.sources.register_writer` for registering custom source helpers for
@@ -766,7 +1008,7 @@ Version 1.5.0
 
 
 Version 1.4.0
--------------
+~~~~~~~~~~~~~
 
 * Added functions :func:`petl.io.avro.fromavro`, :func:`petl.io.avro.toavro`,
   and :func:`petl.io.avro.appendavro` for reading and writing to 
@@ -776,7 +1018,7 @@ Version 1.4.0
 
 
 Version 1.3.0
--------------
+~~~~~~~~~~~~~
 
 .. note::
     The parameters to the :func:`petl.io.xlsx.fromxlsx` function have changed
@@ -831,7 +1073,7 @@ Version 1.3.0
 
 
 Version 1.2.0
--------------
+~~~~~~~~~~~~~
 
 Please note that this version drops support for Python 2.6 (:issue:`443`,
 :issue:`444` - :user:`hugovk`).
@@ -860,7 +1102,7 @@ Please note that this version drops support for Python 2.6 (:issue:`443`,
   :user:`PabloCastellano`).
 
 Version 1.1.0
--------------
+~~~~~~~~~~~~~
 
 * Fixed :func:`petl.transform.reshape.melt` to work with non-string key
   argument (`#209 <https://github.com/petl-developers/petl/issues/209>`_).
@@ -914,7 +1156,7 @@ Version 1.1.0
   (`#350 <https://github.com/petl-developers/petl/issues/350>`_).
 
 Version 1.0
------------
+~~~~~~~~~~~
 
 Version 1.0 is a new major release of :mod:`petl`. The main purpose of
 version 1.0 is to introduce support for Python 3.4, in addition to the
@@ -928,8 +1170,7 @@ from the `petlx`_ package, described below.
 If you have any questions about migrating to version 1.0 or find any
 problems or issues please email python-etl@googlegroups.com.
 
-Text file encoding
-~~~~~~~~~~~~~~~~~~
+.. rubric:: Text file encoding
 
 Version 1.0 unifies the API for working with ASCII and non-ASCII
 encoded text files, including CSV and HTML.
@@ -948,8 +1189,7 @@ The following functions have been removed as they are now redundant:
 To migrate code, in most cases it should be possible to simply replace
 'fromucsv' with 'fromcsv', etc.
 
-`pelt.fluent` and `petl.interactive`
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.. rubric:: `pelt.fluent` and `petl.interactive`
 
 The functionality previously available through the `petl.fluent` and
 `petl.interactive` modules is now available through the root petl
@@ -980,8 +1220,7 @@ behaviour for a particular table, make an explicit call to the
 :func:`petl.util.materialise.cache` function. See also
 :ref:`intro_caching`.
 
-IPython notebook integration
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.. rubric:: IPython notebook integration
 
 In version 1.0 :mod:`petl` table container objects implement
 `_repr_html_()` so can be returned from a cell in an IPython notebook
@@ -995,8 +1234,7 @@ are rendered. For some examples, see:
 
   http://nbviewer.ipython.org/github/petl-developers/petl/blob/v1.0/repr_html.ipynb
 
-Database extract/load functions
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.. rubric:: Database extract/load functions
 
 The :func:`petl.io.db.todb` function now supports automatic table
 creation, inferring a schema from data in the table to be loaded. This
@@ -1012,8 +1250,7 @@ interpreted as the name of an :mod:`sqlite3` file. It should be
 possible to migrate code by simply replacing 'fromsqlite3' with
 'fromdb', etc.
 
-Other functions removed or renamed
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.. rubric:: Other functions removed or renamed
 
 The following functions have been removed because they are overly
 complicated and/or hardly ever used. If you use any of these functions
@@ -1042,8 +1279,7 @@ The following functions have been renamed: `isordered` (renamed to
 The function `selectre` has been removed as it duplicates
 functionality, use `search` instead.
 
-Sorting and comparison
-~~~~~~~~~~~~~~~~~~~~~~
+.. rubric:: Sorting and comparison
 
 A major difference between Python 2 and Python 3 involves comparison
 and sorting of objects of different types. Python 3 is a lot stricter
@@ -1102,8 +1338,7 @@ values with :class:`petl.comparison.Comparable`, e.g.::
     | 'a' |   1 |
     +-----+-----+
 
-New extract/load modules
-~~~~~~~~~~~~~~~~~~~~~~~~
+.. rubric:: New extract/load modules
 
 Several new extract/load modules have been added, migrating
 functionality previously available from the `petlx`_ package:
@@ -1119,15 +1354,13 @@ These modules all have dependencies on third party packages, but these
 have been kept as optional dependencies so are not required for
 installing :mod:`petl`.
 
-New validate function
-~~~~~~~~~~~~~~~~~~~~~
+.. rubric:: New validate function
 
 A new :func:`petl.transform.validation.validate` function has been
 added to provide a convenient interface when validating a table
 against a set of constraints.
 
-New intervals module
-~~~~~~~~~~~~~~~~~~~~
+.. rubric:: New intervals module
 
 A new module has been added providing transformation functions based
 on intervals, migrating functionality previously available from the
@@ -1138,22 +1371,19 @@ on intervals, migrating functionality previously available from the
 This module requires the `intervaltree
 <https://github.com/chaimleib/intervaltree>`_ module.
 
-New configuration module
-~~~~~~~~~~~~~~~~~~~~~~~~
+.. rubric:: New configuration module
 
 All configuration variables have been brought together into a new
 :mod:`petl.config` module. See the source code for the variables
 available, they should be self-explanatory.
 
 
-:mod:`petl.push` moved to :mod:`petlx`
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.. rubric:: :mod:`petl.push` moved to :mod:`petlx`
 
 The :mod:`petl.push` module remains in an experimental state and has
 been moved to the `petlx`_ extensions project.
 
-Argument names and other minor changes
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+.. rubric:: Argument names and other minor changes
 
 Argument names for a small number of functions have been changed to
 create consistency across the API.
@@ -1163,8 +1393,7 @@ There are some other minor changes as well. If you are migrating from
 any errors. Email python-etl@googlegroups.com if you have any
 questions.
 
-Source code reorganisation
-~~~~~~~~~~~~~~~~~~~~~~~~~~
+.. rubric:: Source code reorganisation
 
 The source code has been substantially reorganised. This should not
 affect users of the :mod:`petl` package however as all functions in

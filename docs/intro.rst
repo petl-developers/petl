@@ -259,9 +259,13 @@ Extensions - integrating custom data sources
 
 The :mod:`petl.io` module has functions for extracting data from a number of
 well-known data sources. However, it is also straightforward to write an
-extension that enables integration with other data sources. For an object to
-be usable as a :mod:`petl` table it has to implement the **table container**
-convention described above. Below is the source code for an
+extension that enables integration with other data sources. If you already
+have a generator function that yields a header followed by data rows,
+decorate it with :func:`petl.util.base.tabulate` to create a table that
+can be iterated more than once.
+
+For an object to be usable as a :mod:`petl` table it has to implement the
+**table container** convention described above. Below is the source code for an
 :class:`ArrayView` class which allows integration of :mod:`petl` with numpy
 arrays. This class is included within the :mod:`petl.io.numpy`
 module but also provides an example of how other data sources might be

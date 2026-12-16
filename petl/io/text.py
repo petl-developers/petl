@@ -1,15 +1,11 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
 # standard library dependencies
 import io
-from petl.compat import next, text_type
 
+from petl.compat import text_type
+from petl.io.sources import read_source_from_arg, write_source_from_arg
 
 # internal dependencies
 from petl.util.base import Table, asdict
-from petl.io.sources import read_source_from_arg, write_source_from_arg
 
 
 def fromtext(source=None, encoding=None, errors='strict', strip=None,
@@ -262,14 +258,15 @@ def _iterteetext(table, source, encoding, errors, template, prologue, epilogue):
             try:
                 hdr = next(it)
             except StopIteration:
-                return
-            yield tuple(hdr)
-            flds = list(map(text_type, hdr))
-            for row in it:
-                rec = asdict(flds, row)
-                s = template.format(**rec)
-                f.write(s)
-                yield row
+                pass
+            else:
+                yield tuple(hdr)
+                flds = list(map(text_type, hdr))
+                for row in it:
+                    rec = asdict(flds, row)
+                    s = template.format(**rec)
+                    f.write(s)
+                    yield row
             if epilogue is not None:
                 f.write(epilogue)
             f.flush()

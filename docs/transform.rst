@@ -154,6 +154,43 @@ Sorting
 Joins
 -----
 
+Checking key identity across snapshots
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A key can be unique in both input tables without identifying the same entity
+in both. For example, the `Toronto bicycle parking comparison case study
+<https://spreadsheettoapp.ai/case-studies/toronto-bike-parking-status#verify-asset-id-joins>`_
+provides two archived municipal identifier extracts. Download
+``keys-2026-11-28.csv`` and ``keys-2026-12-04.csv`` from that case study into
+one directory. Each has 17,137 records. The extract row number (``_id``) is
+unique in both files, but it does not consistently refer to the same asset.
+
+.. code-block:: python
+
+    import petl as etl
+
+    before = etl.fromcsv('keys-2026-11-28.csv')
+    after = etl.fromcsv('keys-2026-12-04.csv')
+    assert etl.isunique(before, '_id')
+    assert etl.isunique(after, '_id')
+    pairs = etl.join(before, after, key='_id',
+                     lprefix='before_', rprefix='after_')
+    print(etl.nrows(pairs))  # 17137
+    wrong = etl.select(pairs, lambda r: r.before_ID != r.after_ID)
+    print(etl.nrows(wrong))  # 16944
+
+The municipal asset identifier (``ID``) instead matches all 17,137 records
+in this pair of snapshots:
+
+.. code-block:: python
+
+    assert etl.isunique(before, 'ID')
+    assert etl.isunique(after, 'ID')
+    print(etl.nrows(etl.join(before, after, key='ID')))  # 17137
+
+Check that the intended key is non-empty, unique and represents the same
+entity in both sources. A matching row count alone is not an identity check.
+
 .. autofunction:: petl.transform.joins.join
 .. autofunction:: petl.transform.joins.leftjoin
 .. autofunction:: petl.transform.joins.lookupjoin

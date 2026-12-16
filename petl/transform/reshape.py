@@ -1,17 +1,12 @@
-from __future__ import absolute_import, print_function, division
-
-
-import itertools
 import collections
+import itertools
 import operator
-from petl.compat import next, text_type
 
-
-from petl.errors import ArgumentError
 from petl.comparison import Comparable, comparable_itemgetter
-from petl.util.base import Table, rowgetter, values, itervalues, \
-    header, data, asindices
+from petl.compat import text_type
+from petl.errors import ArgumentError
 from petl.transform.sorts import sort
+from petl.util.base import Table, asindices, data, itervalues, rowgetter, values
 
 
 def melt(table, key=None, variables=None, variablefield='variable',
@@ -304,7 +299,7 @@ class RecastView(Table):
         self.valuefield = valuefield
         self.samplesize = samplesize
         if reducers is None:
-            self.reducers = dict()
+            self.reducers = {}
         else:
             self.reducers = reducers
         self.missing = missing
@@ -316,7 +311,7 @@ class RecastView(Table):
                           self.missing, self._cache)
 
 
-class _RecastSource(object):
+class _RecastSource:
 
     def __init__(self, source):
         self.source = source
@@ -324,6 +319,19 @@ class _RecastSource(object):
     def __iter__(self):
         for row in self.source:
             yield tuple(row)
+
+
+class _CachedRecastSource(_RecastSource):
+    """Read the source once and replay those rows, as a keyed sort does."""
+
+    def __init__(self, source):
+        _RecastSource.__init__(self, source)
+        self._rows = None
+
+    def __iter__(self):
+        if self._rows is None:
+            self._rows = list(_RecastSource.__iter__(self))
+        return iter(self._rows)
 
 
 def _prepare_recast(source, key, variablefield, valuefield, samplesize):
@@ -399,7 +407,12 @@ def _prepare_recast(source, key, variablefield, valuefield, samplesize):
     # Keep the sample order when the sorted rows are read again.
     variables = [tuple(variables[f]) for f in variablefields]
     outhdr = tuple(keyfields) + tuple(itertools.chain.from_iterable(variables))
-    sorted_source = sort(_RecastSource(source), key=keyfields)
+    if keyfields:
+        sorted_source = sort(_RecastSource(source), key=keyfields)
+    else:
+        # no key fields: a single output record, nothing to sort by, but keep
+        # the rows cached like the sorted case
+        sorted_source = _CachedRecastSource(source)
     return (sorted_source, outhdr, keyindices, variableindices, variables,
             valueindex)
 
@@ -427,8 +440,13 @@ def iterrecast(source, key, variablefield, valuefield,
     if cache is not None and not cache:
         cache.append(prepared)
     it = itertools.chain(first, it)
-    getsortablekey = comparable_itemgetter(*keyindices)
-    getactualkey = operator.itemgetter(*keyindices)
+    if keyindices:
+        getsortablekey = comparable_itemgetter(*keyindices)
+        getactualkey = operator.itemgetter(*keyindices)
+    else:
+        # no key fields: group all rows into a single output record
+        getsortablekey = lambda row: None
+        getactualkey = None
 
     # process sorted data in newfields
     groups = itertools.groupby(it, key=getsortablekey)
@@ -437,11 +455,12 @@ def iterrecast(source, key, variablefield, valuefield,
         group = list(group)
         # N.B., key returned by groupby may be wrapped as SortableItem, we want
         # to output the actual key value, get it from the first row in the group
-        key_value = getactualkey(group[0])
         if len(keyindices) > 1:
-            out_row = list(key_value)
+            out_row = list(getactualkey(group[0]))
+        elif len(keyindices) == 1:
+            out_row = [getactualkey(group[0])]
         else:
-            out_row = [key_value]
+            out_row = []
         for i, field_variables in zip(variableindices, variables):
             for variable in field_variables:
                 # collect all values for the current variable
@@ -479,6 +498,9 @@ def transpose(table):
         | 'colour' | 'blue' | 'red' | 'purple' | 'yellow' | 'orange' |
         +----------+--------+-------+----------+----------+----------+
 
+    When the input is an iterator, its rows are retained in memory on first
+    traversal so that subsequent columns and traversals can reuse them.
+
     See also :func:`petl.transform.reshape.recast`.
 
     """
@@ -495,14 +517,32 @@ class TransposeView(Table):
         self.source = source
 
     def __iter__(self):
-        return itertranspose(self.source)
+        rows = iter(self.source)
+        hdr = tuple(next(rows, ()))
+        if rows is self.source:
+            snapshot = [hdr]
+            if hdr:
+                while True:
+                    try:
+                        row = next(rows)
+                    except StopIteration:
+                        break
+                    snapshot.append(tuple(row))
+            self.source = snapshot
+        # Release the header reader before opening a reader for each column.
+        del rows
+        yield from _transpose_columns(self.source, hdr)
 
 
 def itertranspose(source):
-    hdr = header(source)
+    return iter(TransposeView(source))
+
+
+def _transpose_columns(source, hdr):
     its = [iter(source) for _ in hdr]
     for i in range(len(hdr)):
-        yield tuple(row[i] for row in its[i])
+        # a short row lacks its trailing cells; read them as None
+        yield tuple(row[i] if i < len(row) else None for row in its[i])
 
 
 def pivot(table, f1, f2, f3, aggfun, missing=None,
@@ -608,6 +648,9 @@ def iterpivot(source, f1, f2, f3, aggfun, missing):
     f1i = flds.index(f1)
     f2i = flds.index(f2)
     f3i = flds.index(f3)
+    # a short row lacks its trailing cells; read them as None, as the first
+    # pass and the sort do
+    it = (tuple(row) + (None,) * (len(hdr) - len(row)) for row in it)
     for v1, v1rows in itertools.groupby(it, key=operator.itemgetter(f1i)):
         outrow = [v1] + [missing] * len(f2vals)
         # Comparable can order distinct categories as ties (e.g., Enum
@@ -702,6 +745,9 @@ def unflatten(*args, **kwargs):
         | 'C' |  9 | None  |
         +-----+----+-------+
 
+    The period must be positive. Each complete row is yielded as soon as its
+    last value is available.
+
     See also :func:`petl.transform.reshape.flatten`.
 
     """
@@ -732,19 +778,19 @@ class UnflattenView(Table):
 
         # generate header row
         outhdr = tuple('f%s' % i for i in range(period))
+        if not outhdr:
+            raise ValueError('period must be positive')
         yield outhdr
 
         # generate data rows
-        row = list()
+        row = []
         for v in inpt:
-            if len(row) < period:
-                row.append(v)
-            else:
+            row.append(v)
+            if len(row) == len(outhdr):
                 yield tuple(row)
-                row = [v]
+                row = []
 
         # deal with last row
-        if len(row) > 0:
-            if len(row) < period:
-                row.extend([missing] * (period - len(row)))
+        if row:
+            row.extend([missing] * (len(outhdr) - len(row)))
             yield tuple(row)

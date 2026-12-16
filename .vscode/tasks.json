@@ -32,6 +32,32 @@
                 "panel": "shared",
                 "focus": true
             }
+        },
+        {
+            "label": "Release: changes",
+            "command": "gh",
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "args": [
+                "pr",
+                "list",
+                "--state=closed",
+                "--limit=40",
+                "--json",
+                "number,title,author",
+                "--template",
+                "{{range .}}* {{.title}}{{println}}  By :user:`{{.author.login}}`, :issue:`{{.number}}`.{{println}}{{println}}{{end}}"
+            ],
+            "icon": {
+                "id": "github-project"
+            },
+            "presentation": {
+                "echo": true,
+                "panel": "shared",
+                "focus": true,
+            }
         }
     ],
     "problemMatcher": [

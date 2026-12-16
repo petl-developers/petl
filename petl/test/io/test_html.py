@@ -1,14 +1,20 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
-from tempfile import NamedTemporaryFile
 import io
+from fractions import Fraction
+from tempfile import NamedTemporaryFile
+
 import pytest
+
+from petl.io.html import tohtml
 from petl.test.helpers import eq_
 
 
-from petl.io.html import tohtml
+def test_tohtml_fraction(tmpdir):
+    filename = str(tmpdir.join('table.html'))
+    tohtml([('value',), (Fraction(1, 2),), (True,)], filename)
+    with io.open(filename, encoding='utf-8') as source:
+        output = source.read()
+    assert "<td style='text-align: right'>1/2</td>" in output
+    assert '<td>True</td>' in output
 
 
 def test_tohtml():
@@ -140,10 +146,10 @@ def test_tohtml_headerless():
 
 
 @pytest.mark.parametrize('writer', ['tohtml', 'teehtml'])
-@pytest.mark.parametrize('header', [12345, None, 12.345, u'caf\u00e9'])
+@pytest.mark.parametrize('header', [12345, None, 12.345, 'caf\u00e9'])
 @pytest.mark.parametrize('index_header', [False, True])
 def test_html_truncates_non_string_headers(tmpdir, writer, header, index_header):
-    from petl import tohtml, teehtml
+    from petl import teehtml, tohtml
     from petl.compat import text_type
 
     table = [(header,), ('abcdef',)]
@@ -164,7 +170,7 @@ def test_html_truncates_non_string_headers(tmpdir, writer, header, index_header)
 
 @pytest.mark.parametrize('writer', ['tohtml', 'teehtml'])
 def test_html_escapes_cell_and_header_text(tmpdir, writer):
-    from petl import tohtml, teehtml
+    from petl import teehtml, tohtml
 
     table = [['na<b>me', 'plain'],
              ['AT&T', '<script>alert(1)</script>'],

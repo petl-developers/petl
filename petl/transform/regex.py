@@ -1,15 +1,16 @@
-from __future__ import absolute_import, print_function, division
-
-
 import re
-import operator
-from petl.compat import next, text_type
+from collections.abc import Iterator
 
-
+from petl.compat import text_type
 from petl.errors import ArgumentError
-from petl.util.base import Table, asindices
 from petl.transform.basics import TransformError
 from petl.transform.conversions import convert
+from petl.util.base import Table, asindices
+
+
+def _padded(row, width):
+    # a short row lacks its trailing cells; read them as None
+    return tuple(row) + (None,) * (width - len(row))
 
 
 def capture(table, field, pattern, newfields=None, include_original=False,
@@ -59,6 +60,9 @@ def capture(table, field, pattern, newfields=None, include_original=False,
     By default the field on which the capture is performed is omitted. It can
     be included using the `include_original` argument.
 
+    A one-shot iterator supplied as ``newfields`` is read when the view is
+    created.
+
     The ``fill`` parameter can be used to provide a list or tuple of values to
     use if the regular expression does not match. The ``fill`` parameter
     should contain as many values as there are capturing groups in the regular
@@ -84,6 +88,8 @@ class CaptureView(Table):
         self.source = source
         self.field = field
         self.pattern = pattern
+        if isinstance(newfields, Iterator):
+            newfields = tuple(newfields)
         self.newfields = newfields
         self.include_original = include_original
         self.flags = flags
@@ -123,6 +129,7 @@ def itercapture(source, field, pattern, newfields, include_original, flags,
 
     # construct the output data
     for row in it:
+        row = _padded(row, len(hdr))
         value = row[field_index]
         if include_original:
             out_row = list(row)
@@ -242,6 +249,7 @@ def itersplit(source, field, pattern, newfields, include_original, maxsplit,
 
     # construct the output data
     for row in it:
+        row = _padded(row, len(hdr))
         value = row[field_index]
         if include_original:
             out_row = list(row)
@@ -354,13 +362,13 @@ def itersearch(table, pattern, field, flags, complement):
         # search whole row
         test = lambda r: any(prog.search(text_type(v)) for v in r)
     else:
-        indices = asindices(hdr, field)
-        if len(indices) == 1:
-            index = indices[0]
-            test = lambda r: prog.search(text_type(r[index]))
-        else:
-            getvals = operator.itemgetter(*indices)
-            test = lambda r: any(prog.search(text_type(v)) for v in getvals(r))
+        # count negative indices from the header, not from a short row
+        indices = [i + len(hdr) if i < 0 else i
+                   for i in asindices(hdr, field)]
+        # a cell missing from a short row has nothing to match, as in the
+        # whole-row search above
+        test = lambda r: any(prog.search(text_type(r[i]))
+                             for i in indices if i < len(r))
     # complement==False, return rows that match
     if not complement:
         for row in it:
@@ -446,7 +454,29 @@ def splitdown(table, field, pattern, maxsplit=0, flags=0):
         +------------+--------------------+
         | 'John Doe' | 'sailor'           |
         +------------+--------------------+
-    
+
+    A missing (``None``) value is treated as missing data: the row is kept
+    once, with ``None`` in the field, rather than raising a ``TypeError``.
+    A row shorter than the header reads the cells it lacks as ``None``.
+    E.g.::
+
+        >>> table3 = [['name', 'roles'],
+        ...           ['Jane Doe', 'president,engineer'],
+        ...           ['John Doe', None],
+        ...           ['Jim Doe']]
+        >>> etl.splitdown(table3, 'roles', ',').lookall()
+        +------------+-------------+
+        | name       | roles       |
+        +============+=============+
+        | 'Jane Doe' | 'president' |
+        +------------+-------------+
+        | 'Jane Doe' | 'engineer'  |
+        +------------+-------------+
+        | 'John Doe' | None        |
+        +------------+-------------+
+        | 'Jim Doe'  | None        |
+        +------------+-------------+
+
     """
 
     return SplitDownView(table, field, pattern, maxsplit, flags)
@@ -490,6 +520,9 @@ def itersplitdown(table, field, pattern, maxsplit, flags):
     yield tuple(hdr)
 
     for row in it:
+        row = _padded(row, len(hdr))
         value = row[field_index]
-        for v in prog.split(value, maxsplit):
+        # None is a missing cell; keep the row once, as split() does
+        values = [None] if value is None else prog.split(value, maxsplit)
+        for v in values:
             yield tuple(v if i == field_index else row[i] for i in range(len(hdr)))

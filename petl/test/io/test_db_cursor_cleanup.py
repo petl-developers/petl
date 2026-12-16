@@ -1,12 +1,9 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
 import sqlite3
 
 import pytest
 
 import petl as etl
-import petl.io.db as db
+from petl.io import db
 
 
 class TrackedCursor(sqlite3.Cursor):

@@ -1,11 +1,9 @@
-from __future__ import absolute_import, print_function, division
-
-
 import math
-from decimal import localcontext
+from decimal import Decimal, localcontext
+from fractions import Fraction
 
-
-from petl.compat import Decimal, integer_types, numeric_types
+from petl.compat import integer_types, numeric_types
+from petl.errors import FieldSelectionError
 from petl.util.base import Table, asindices
 
 
@@ -24,7 +22,9 @@ def standardize(table, fields, newfields=None, ddof=0):
         [-1.224744871391589, 0.0, 1.224744871391589]
 
     The `fields` argument can select one field or a list or tuple of fields.
-    Field names and indexes are both supported. By default, standardized
+    Field names and indexes are both supported. Negative indexes are resolved
+    against the header, including when data rows have different lengths.
+    By default, standardized
     values replace the selected fields. Use `newfields` to append the values
     under new field names instead. The number of `newfields` must match the
     number of selected fields.
@@ -33,6 +33,7 @@ def standardize(table, fields, newfields=None, ddof=0):
     standard deviation. The default, 0, uses the population standard
     deviation; use 1 for the sample standard deviation.
 
+    Finite ``int``, ``float``, ``Decimal`` and ``Fraction`` values are supported.
     Non-numeric and non-finite values, including ``None``, booleans, NaN and
     infinities, are passed through unchanged. Constant fields are standardized
     to 0.0.
@@ -71,7 +72,11 @@ def iterstandardize(source, fields, newfields, ddof):
 
     hdr = rows[0]
     data = rows[1:]
-    indices = asindices(hdr, fields)
+    indices = []
+    for index in asindices(hdr, fields):
+        if index < -len(hdr):
+            raise FieldSelectionError(index)
+        indices.append(index + len(hdr) if index < 0 else index)
 
     if newfields is not None:
         newfields = _as_list(newfields)
@@ -141,6 +146,8 @@ def _as_decimal(value):
         return value
     if isinstance(value, integer_types):
         return Decimal(value)
+    if isinstance(value, Fraction):
+        return Decimal(value.numerator) / Decimal(value.denominator)
     return Decimal(repr(value))
 
 

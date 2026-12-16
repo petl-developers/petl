@@ -1,13 +1,19 @@
-from __future__ import absolute_import, print_function, division
-
 import pytest
-import petl as etl
 
-from petl.test.helpers import ieq
+import petl as etl
 from petl.errors import FieldSelectionError
+from petl.test.helpers import ieq
+from petl.transform.headers import (
+    extendheader,
+    prefixheader,
+    pushheader,
+    rename,
+    setheader,
+    skip,
+    sortheader,
+    suffixheader,
+)
 from petl.util import fieldnames
-from petl.transform.headers import setheader, extendheader, pushheader, skip, \
-    rename, prefixheader, suffixheader, sortheader
 
 
 def test_setheader():
@@ -70,7 +76,7 @@ def test_setheader_callable_method():
 
 def test_setheader_callable_iterable():
 
-    class CallableHeader(object):
+    class CallableHeader:
 
         def __iter__(self):
             return iter(('new_foo', 'new_bar'))

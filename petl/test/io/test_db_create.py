@@ -1,17 +1,19 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
 import logging
-from datetime import datetime, date
 import sqlite3
+from datetime import date, datetime
+
 import pytest
 
 from petl.io.db import fromdb, todb
 from petl.io.db_create import make_sqlalchemy_column
-from petl.test.helpers import ieq, eq_
-from petl.test.io.pytest_helpers import get_pg_args, get_mysql_args, require_package, skip_unless_connect
+from petl.test.helpers import eq_, ieq
+from petl.test.io.pytest_helpers import (
+    get_mysql_args,
+    get_pg_args,
+    require_package,
+    skip_unless_connect,
+)
 from petl.util.vis import look
-
 
 logger = logging.getLogger(__name__)
 debug = logger.debug
@@ -170,7 +172,8 @@ def test_mysql_create():
 
         # exercise sqlalchemy dbapi_connection
         _setup_mysql(dbapi_connection)
-        from sqlalchemy import create_engine, text as sqlalchemy_text
+        from sqlalchemy import create_engine
+        from sqlalchemy import text as sqlalchemy_text
         sqlalchemy_engine = create_engine('mysql+pymysql://%s:%s@%s/%s'
                                           % (myuser, mypassword, myhost, mydatabase))
         sqlalchemy_connection = sqlalchemy_engine.connect()
@@ -240,3 +243,24 @@ def test_postgresql_create():
         # sqlalchemy_session.close()
     finally:
         dbapi_connection.close()
+
+
+@pytest.mark.parametrize('values, expected_type', [
+    ([True, False], 'Boolean'),
+    ([0, 1], 'Integer'),
+    ([-2**31, 2**31 - 1], 'Integer'),
+    ([-2**31], 'Integer'),
+    ([2**31], 'BigInteger'),
+    ([-2**31 - 1], 'BigInteger'),
+    ([1, 2**100], 'BigInteger'),
+    ([-2**100, 1], 'BigInteger'),
+    ([1, 1.5], 'Float'),
+    ([2**100, 1.5], 'Float'),
+    ([False, 1], 'Integer'),
+    ([False, 1.5], 'Float'),
+])
+def test_make_numeric_column(values, expected_type):
+    sqlalchemy = require_package('sqlalchemy')
+    sql_col = make_sqlalchemy_column(values + [None], 'value', constraints=True)
+    assert type(sql_col.type) is getattr(sqlalchemy, expected_type)
+    assert sql_col.nullable is True

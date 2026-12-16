@@ -1,21 +1,24 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
 # standard library dependencies
 import logging
-from petl.compat import next, text_type, string_types
 
+from petl.compat import string_types, text_type
 
 # internal dependencies
 from petl.errors import ArgumentError
+from petl.io.db_create import create_table, drop_table
+from petl.io.db_utils import (
+    _execute_sqlalchemy,
+    _is_clikchouse_dbapi_connection,
+    _is_dbapi_connection,
+    _is_dbapi_cursor,
+    _is_sqlalchemy_connection,
+    _is_sqlalchemy_engine,
+    _is_sqlalchemy_session,
+    _placeholders,
+    _quote,
+    _sqlalchemy_transaction,
+)
 from petl.util.base import Table
-from petl.io.db_utils import _is_dbapi_connection, _is_dbapi_cursor, \
-    _is_sqlalchemy_connection, _is_sqlalchemy_engine, _is_sqlalchemy_session, \
-    _is_clikchouse_dbapi_connection, _quote, _placeholders, \
-    _execute_sqlalchemy, _sqlalchemy_transaction
-from petl.io.db_create import drop_table, create_table
-
 
 logger = logging.getLogger(__name__)
 debug = logger.debug
@@ -336,7 +339,7 @@ def todb(table, dbo, tablename, schema=None, commit=True,
 
             >>> import cx_Oracle
             >>> connection = cx_Oracle.Connection(...)
-            >>> class CursorProxy(object):
+            >>> class CursorProxy:
             ...     def __init__(self, cursor):
             ...         self._cursor = cursor
             ...     def executemany(self, statement, parameters, **kwargs):

@@ -1,19 +1,16 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
-import os
-import io
 import gzip
+import io
+import logging
+import os
+import subprocess
 import sys
 import zipfile
 from contextlib import closing, contextmanager
-import subprocess
-import logging
+from io import BytesIO, StringIO
+from urllib.request import urlopen
 
-
+from petl.compat import string_types
 from petl.errors import ArgumentError
-from petl.compat import urlopen, StringIO, BytesIO, string_types
 
 try:
     import bz2
@@ -28,14 +25,11 @@ info = logger.info
 debug = logger.debug
 
 
-class FileSource(object):
+class FileSource:
     """Read from or write to a plain file on the local filesystem.
 
     The `filename` is opened with :func:`io.open`; any extra keyword
     arguments are passed through to it.
-
-    Note that the documentation lists this class under deprecated I/O
-    sources; its functionality is replaced by the remote I/O helpers.
     """
 
     def __init__(self, filename, **kwargs):
@@ -46,7 +40,7 @@ class FileSource(object):
         return io.open(self.filename, mode, **self.kwargs)
 
 
-class GzipSource(object):
+class GzipSource:
     """Read from or write to a gzip-compressed file.
 
     The `filename` is opened with :func:`gzip.open`; any extra keyword
@@ -58,9 +52,6 @@ class GzipSource(object):
     ``.bgz`` filename extensions, so compressed files are handled
     transparently when a filename string is passed as the ``source``
     argument.
-
-    Note that the documentation lists this class under deprecated I/O
-    sources; its functionality is replaced by the remote I/O helpers.
     """
 
     def __init__(self, filename, remote=False, **kwargs):
@@ -84,21 +75,19 @@ class GzipSource(object):
                 filehandle.close()
 
 
-class BZ2Source(object):
+class BZ2Source:
     """Read from or write to a bzip2-compressed file.
 
     The `filename` is opened with :class:`bz2.BZ2File`; any extra keyword
     arguments are passed through to it. If `remote` is true, `filename`
     is treated as a URL and fetched with :func:`urllib.request.urlopen`
-    instead; a remote source is read-only. Raises :exc:`ImportError` if
-    the :mod:`bz2` module is not available in this Python installation.
+    instead; a remote source is read-only. Opening the source raises
+    :exc:`ImportError` if the :mod:`bz2` module is not available in this
+    Python installation.
 
     This class is also registered as the handler for the ``.bz2``
     filename extension, so compressed files are handled transparently
     when a filename string is passed as the ``source`` argument.
-
-    Note that the documentation lists this class under deprecated I/O
-    sources; its functionality is replaced by the remote I/O helpers.
     """
 
     def __init__(self, filename, remote=False, **kwargs):
@@ -126,16 +115,13 @@ class BZ2Source(object):
                 filehandle.close()
 
 
-class ZipSource(object):
+class ZipSource:
     """Read from or write to a single member file within a zip archive.
 
     `filename` is the path of the archive and `membername` the name of
     the member file within it; `pwd` is the password for encrypted
     members. Any extra keyword arguments are passed through to
     :class:`zipfile.ZipFile`.
-
-    Note that the documentation lists this class under deprecated I/O
-    sources; its functionality is replaced by the remote I/O helpers.
     """
 
     def __init__(self, filename, membername, pwd=None, **kwargs):
@@ -161,7 +147,7 @@ class ZipSource(object):
             zf.close()
 
 
-class Uncloseable(object):
+class Uncloseable:
 
     def __init__(self, inner):
         object.__setattr__(self, '_inner', inner)
@@ -229,7 +215,7 @@ def _get_stdin_binary():
 stdin_binary = _get_stdin_binary()
 
 
-class StdoutSource(object):
+class StdoutSource:
     """Write data to standard output.
 
     Write-only: opening for reading raises
@@ -248,7 +234,7 @@ class StdoutSource(object):
             yield Uncloseable(sys.stdout)
 
 
-class StdinSource(object):
+class StdinSource:
     """Read data from standard input.
 
     Read-only: opening for writing raises
@@ -267,19 +253,17 @@ class StdinSource(object):
             yield Uncloseable(sys.stdin)
 
 
-class URLSource(object):
+class URLSource:
     """Read data from a URL, e.g. ``http://``, ``https://`` or ``ftp://``.
 
     Read-only: opening for writing raises
     :class:`petl.errors.ArgumentError`. All arguments are passed through
     to :func:`urllib.request.urlopen`.
 
-    This class is registered as the reader for the ``ftp``, ``http`` and
+    This class is the default reader for the ``ftp``, ``http`` and
     ``https`` protocols, so URLs with those schemes are handled
-    transparently when passed as the ``source`` argument.
-
-    Note that the documentation lists this class under deprecated I/O
-    sources; its functionality is replaced by the remote I/O helpers.
+    transparently when passed as the ``source`` argument, unless a
+    remote/fsspec handler takes precedence.
     """
 
     def __init__(self, *args, **kwargs):
@@ -297,7 +281,7 @@ class URLSource(object):
             f.close()
 
 
-class MemorySource(object):
+class MemorySource:
     """Memory data source. E.g.::
 
         >>> import petl as etl
@@ -372,7 +356,7 @@ class MemorySource(object):
 StringSource = MemorySource
 
 
-class PopenSource(object):
+class PopenSource:
     """Read data from the standard output of a subprocess.
 
     Read-only: opening for writing raises
@@ -396,7 +380,7 @@ class PopenSource(object):
             pass
 
 
-class CompressedSource(object):
+class CompressedSource:
     '''Handle IO from a file-like object and (de)compress with a codec
     
     The `source` argument (source class) is the source class that will handle

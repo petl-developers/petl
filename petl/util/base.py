@@ -1,22 +1,32 @@
-from __future__ import absolute_import, division, print_function
-
+import operator
 import re
 import sys
-from itertools import islice, chain, cycle, product,\
-    permutations, combinations, takewhile, dropwhile, \
-    starmap, groupby, tee
-import operator
-from collections import Counter, namedtuple, OrderedDict
-from itertools import compress, combinations_with_replacement
-from petl.compat import imap, izip, izip_longest, ifilter, ifilterfalse, \
-    reduce, next, string_types, text_type
+from collections import Counter, OrderedDict, namedtuple
+from functools import reduce, wraps
+from itertools import (
+    chain,
+    combinations,
+    combinations_with_replacement,
+    compress,
+    cycle,
+    dropwhile,
+    filterfalse,
+    groupby,
+    islice,
+    permutations,
+    product,
+    starmap,
+    takewhile,
+    tee,
+    zip_longest,
+)
 
-
-from petl.errors import FieldSelectionError
 from petl.comparison import comparable_itemgetter
+from petl.compat import string_types, text_type
+from petl.errors import FieldSelectionError
 
 
-class IterContainer(object):
+class IterContainer:
 
     def __contains__(self, item):
         for o in self:
@@ -115,13 +125,13 @@ class IterContainer(object):
         return takewhile(predicate, self)
 
     def ifilter(self, predicate):
-        return ifilter(predicate, self)
+        return filter(predicate, self)
 
     def ifilterfalse(self, predicate):
-        return ifilterfalse(predicate, self)
+        return filterfalse(predicate, self)
 
     def imap(self, function):
-        return imap(function, self)
+        return map(function, self)
 
     def starmap(self, function):
         return starmap(function, self)
@@ -148,10 +158,10 @@ class IterContainer(object):
         return combinations_with_replacement(self, *args, **kwargs)
 
     def izip(self, *args, **kwargs):
-        return izip(self, *args, **kwargs)
+        return zip(self, *args, **kwargs)
 
     def izip_longest(self, *args, **kwargs):
-        return izip_longest(self, *args, **kwargs)
+        return zip_longest(self, *args, **kwargs)
 
     def product(self, *args, **kwargs):
         return product(self, *args, **kwargs)
@@ -259,7 +269,7 @@ def itervalues(table, field, **kwargs):
         except IndexError:
             if len(indices) > 1:
                 # try one at a time
-                value = list()
+                value = []
                 for i in indices:
                     if i < len(row):
                         value.append(row[i])
@@ -282,11 +292,51 @@ class TableWrapper(Table):
 wrap = TableWrapper
 
 
+def tabulate(func):
+    """Decorate a row generator to make a reusable table.
+
+    Yield the header first, followed by the data rows. Each iteration calls
+    the generator function again with the original arguments. If the function
+    reads from a file or another one-shot source, open it inside the function
+    so each iterator starts at the beginning.
+
+    >>> import petl as etl
+    >>> @etl.tabulate
+    ... def squares(n):
+    ...     yield ('n', 'square')
+    ...     for i in range(n):
+    ...         yield (i, i * i)
+    >>> table = squares(3)
+    >>> table.header()
+    ('n', 'square')
+    >>> table.values('square').list()
+    [0, 1, 4]
+    """
+
+    @wraps(func)
+    def make_table(*args, **kwargs):
+        return _GeneratorTable(make_table, args, kwargs)
+
+    return make_table
+
+
+class _GeneratorTable(Table):
+
+    def __init__(self, factory, args, kwargs):
+        # Keep the decorated function, which pickle can look up by name.
+        self.factory = factory
+        self.args = args
+        self.kwargs = kwargs
+
+    def __iter__(self):
+        return self.factory.__wrapped__(*self.args, **self.kwargs)
+
+
 def asindices(hdr, spec):
     """Convert the given field `spec` into a list of field indices."""
 
     flds = list(map(text_type, hdr))
-    indices = list()
+    indices = []
     if not isinstance(spec, (list, tuple)):
         spec = (spec,)
     for s in spec:
@@ -446,6 +496,14 @@ def dicts(table, *sliceargs, **kwargs):
 
     Short rows are padded with the value of the `missing` keyword argument.
 
+    Materializing this container with ``list(d)`` can traverse the input twice:
+    Python asks for its length to preallocate the list, and calculating that
+    length iterates the table. For expensive transformations or one-shot input,
+    pass the iterator to ``list()`` instead to collect the rows in one pass::
+
+        >>> list(iter(d))
+        [{'foo': 'a', 'bar': 1}, {'foo': 'b', 'bar': 2}]
+
     """
 
     return DictsView(table, *sliceargs, **kwargs)
@@ -492,7 +550,7 @@ def asdict(hdr, row, missing=None):
         items = [(flds[i], row[i]) for i in range(len(flds))]
     except IndexError:
         # short row, fall back to slower for loop
-        items = list()
+        items = []
         for i, f in enumerate(flds):
             try:
                 v = row[i]
@@ -696,7 +754,6 @@ def iterrecords(table, *sliceargs, **kwargs):
 
 
 _RESTRICTED = None
-_expr_impl = None
 _expr_regex = None
 
 
@@ -715,21 +772,28 @@ def expr(expression_text, trusted=True):
     The ``trusted`` keyword argument can be used to specify whether the
     expression is trusted and doesn't contains any type of code injection.
     If the expression is trusted, it will be evaluated using ``eval``,
-    otherwise it will be evaluated using the `asteval` library if available.
+    otherwise it will be evaluated using the `asteval` library.
+    ``trusted=False`` requires ``asteval``. If the top-level ``asteval``
+    module is not installed, an ``ImportError`` is raised telling the
+    caller to install it (``pip install asteval``). Other import errors
+    are propagated unchanged.
 
     Note that in further versions of petl, the default value of ``trusted`` 
     will change to ``False``.
     """
 
-    global _expr_impl
-    if _expr_impl is None:
-        _expr_impl = _unsafe_expr
-        if trusted is not None and not trusted:
-            try:
-                import asteval # noqa: F401
-                _expr_impl = _safe_expr
-            except ImportError:
-                pass
+    expr_impl = _unsafe_expr
+    if trusted is not None and not trusted:
+        try:
+            import asteval  # noqa: F401
+        except ModuleNotFoundError as exc:
+            if exc.name != 'asteval':
+                raise
+            raise ImportError(
+                "untrusted expressions require asteval; "
+                "pip install asteval"
+            ) from None
+        expr_impl = _safe_expr
 
     def _expr_repl(matchobj):
         return "rec['%s']" % matchobj.group(1)
@@ -739,10 +803,10 @@ def expr(expression_text, trusted=True):
         _expr_regex = re.compile(r'\{([^}]+)\}')
     strexpr = _expr_regex.sub(_expr_repl, expression_text)
 
-    return _expr_impl(strexpr)
+    return expr_impl(strexpr)
 
 
-class PetlAstEval(object):
+class PetlAstEval:
     def __init__(self, expression_text):
         from asteval import Interpreter
 

@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
 # fromhdf5()
 ############
 
-import petl as etl
 import tables
+
+import petl as etl
+
 # set up a new hdf5 table to demonstrate with
 h5file = tables.openFile('example.h5', mode='w', title='Example file')
 h5file.createGroup('/', 'testgroup', 'Test Group')
@@ -49,8 +47,10 @@ h5file.close()
 # fromhdf5sorted()
 ##################
 
-import petl as etl
 import tables
+
+import petl as etl
+
 # set up a new hdf5 table to demonstrate with
 h5file = tables.openFile('example.h5', mode='w', title='Test file')
 h5file.createGroup('/', 'testgroup', 'Test Group')
@@ -83,6 +83,7 @@ table2
 ##########
 
 import petl as etl
+
 table1 = (('foo', 'bar'),
           (1, b'asdfgh'),
           (2, b'qwerty'),

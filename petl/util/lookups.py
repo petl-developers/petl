@@ -1,12 +1,14 @@
-from __future__ import absolute_import, print_function, division
-
-
 import operator
+
 from petl.compat import text_type
-
-
 from petl.errors import DuplicateKeyError
-from petl.util.base import Table, asindices, asdict, Record, rowgetter
+from petl.util.base import Record, Table, asdict, asindices, rowgetter
+
+
+def _padrows(it, width):
+    # pad short rows so a missing field reads as None
+    return (row if len(row) >= width else tuple(row) + (None,) * (width - len(row))
+            for row in it)
 
 
 def _setup_lookup(table, key, value):
@@ -17,6 +19,8 @@ def _setup_lookup(table, key, value):
         hdr = next(it)
     except StopIteration:
         hdr = []
+
+    it = _padrows(it, len(hdr))
 
     # prepare key getter
     keyindices = asindices(hdr, key)
@@ -85,7 +89,7 @@ def lookup(table, key, value=None, dictionary=None):
     """
 
     if dictionary is None:
-        dictionary = dict()
+        dictionary = {}
 
     # setup
     it, getkey, getvalue = _setup_lookup(table, key, value)
@@ -162,7 +166,7 @@ def lookupone(table, key, value=None, dictionary=None, strict=False):
     """
 
     if dictionary is None:
-        dictionary = dict()
+        dictionary = {}
 
     # setup
     it, getkey, getvalue = _setup_lookup(table, key, value)
@@ -225,7 +229,7 @@ def dictlookup(table, key, dictionary=None):
     """
 
     if dictionary is None:
-        dictionary = dict()
+        dictionary = {}
 
     it = iter(table)
     try:
@@ -233,6 +237,7 @@ def dictlookup(table, key, dictionary=None):
     except StopIteration:
         hdr = []
     flds = list(map(text_type, hdr))
+    it = _padrows(it, len(hdr))
     keyindices = asindices(hdr, key)
     assert len(keyindices) > 0, 'no key selected'
     getkey = operator.itemgetter(*keyindices)
@@ -306,7 +311,7 @@ def dictlookupone(table, key, dictionary=None, strict=False):
     """
 
     if dictionary is None:
-        dictionary = dict()
+        dictionary = {}
 
     it = iter(table)
     try:
@@ -314,6 +319,7 @@ def dictlookupone(table, key, dictionary=None, strict=False):
     except StopIteration:
         hdr = []
     flds = list(map(text_type, hdr))
+    it = _padrows(it, len(hdr))
     keyindices = asindices(hdr, key)
     assert len(keyindices) > 0, 'no key selected'
     getkey = operator.itemgetter(*keyindices)
@@ -337,7 +343,7 @@ def recordlookup(table, key, dictionary=None):
     """
 
     if dictionary is None:
-        dictionary = dict()
+        dictionary = {}
 
     it = iter(table)
     try:
@@ -345,6 +351,7 @@ def recordlookup(table, key, dictionary=None):
     except StopIteration:
         hdr = []
     flds = list(map(text_type, hdr))
+    it = _padrows(it, len(hdr))
     keyindices = asindices(hdr, key)
     assert len(keyindices) > 0, 'no key selected'
     getkey = operator.itemgetter(*keyindices)
@@ -372,7 +379,7 @@ def recordlookupone(table, key, dictionary=None, strict=False):
     """
 
     if dictionary is None:
-        dictionary = dict()
+        dictionary = {}
 
     it = iter(table)
     try:
@@ -380,6 +387,7 @@ def recordlookupone(table, key, dictionary=None, strict=False):
     except StopIteration:
         hdr = []
     flds = list(map(text_type, hdr))
+    it = _padrows(it, len(hdr))
     keyindices = asindices(hdr, key)
     assert len(keyindices) > 0, 'no key selected'
     getkey = operator.itemgetter(*keyindices)

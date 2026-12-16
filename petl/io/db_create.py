@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Module providing some convenience functions for working with SQL databases.
 SQLAlchemy is required, try ``apt-get install python-sqlalchemy``
@@ -12,16 +11,21 @@ utility in the `csvkit <https://github.com/onyxfish/csvkit>`_ package.
 
 import datetime
 import logging
-from petl.compat import long, text_type
 
-
+from petl.compat import text_type
 from petl.errors import ArgumentError
-from petl.util.materialise import columns
+from petl.io.db_utils import (
+    _execute_sqlalchemy,
+    _is_dbapi_connection,
+    _is_dbapi_cursor,
+    _is_sqlalchemy_connection,
+    _is_sqlalchemy_engine,
+    _is_sqlalchemy_session,
+    _quote,
+    _sqlalchemy_transaction,
+)
 from petl.transform.basics import head
-from petl.io.db_utils import _is_dbapi_connection, _is_dbapi_cursor, \
-    _is_sqlalchemy_engine, _is_sqlalchemy_session, _is_sqlalchemy_connection,\
-    _quote, _execute_sqlalchemy, _sqlalchemy_transaction
-
+from petl.util.materialise import columns
 
 logger = logging.getLogger(__name__)
 debug = logger.debug
@@ -42,7 +46,7 @@ DIALECTS = {
 
 
 SQL_INTEGER_MAX = 2147483647
-SQL_INTEGER_MIN = -2147483647
+SQL_INTEGER_MIN = -2147483648
 NULL_COLUMN_MAX_LENGTH = 32
 
 
@@ -82,13 +86,7 @@ def make_sqlalchemy_column(col, colname, constraints=True):
         else:
             sql_column_type = sqlalchemy.Integer
 
-    elif all(isinstance(v, long) for v in col_not_none):
-        sql_column_type = sqlalchemy.BigInteger
-
-    elif all(isinstance(v, (int, long)) for v in col_not_none):
-        sql_column_type = sqlalchemy.BigInteger
-
-    elif all(isinstance(v, (int, long, float)) for v in col_not_none):
+    elif all(isinstance(v, (int, float)) for v in col_not_none):
         sql_column_type = sqlalchemy.Float
 
     elif all(isinstance(v, datetime.datetime) for v in col_not_none):
@@ -255,9 +253,9 @@ def drop_table(dbo, tablename, schema=None, commit=True, if_exists=False):
         tablename = _quote(schema) + '.' + tablename
 
     if if_exists:
-        sql = u'DROP TABLE IF EXISTS %s' % tablename
+        sql = 'DROP TABLE IF EXISTS %s' % tablename
     else:
-        sql = u'DROP TABLE %s' % tablename
+        sql = 'DROP TABLE %s' % tablename
     _execute(sql, dbo, commit)
 
 

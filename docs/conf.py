@@ -1,5 +1,3 @@
-# -*- coding: utf-8 -*-
-#
 # petl documentation build configuration file, created by
 # sphinx-quickstart on Fri Aug 19 11:16:43 2011.
 #
@@ -87,9 +85,8 @@ exclude_patterns = ["_build", "examples", "notes", "bin", "dist"]
 # If true, '()' will be appended to :func: etc. cross-reference text.
 # add_function_parentheses = True
 
-# If true, the current module name will be prepended to all description
-# unit titles (such as .. function::).
-# add_module_names = True
+# Omit internal module paths from API signatures.
+add_module_names = False
 
 # If true, sectionauthor and moduleauthor directives will be shown in the
 # output. They are ignored by default.

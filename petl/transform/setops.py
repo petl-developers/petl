@@ -1,11 +1,10 @@
-from __future__ import absolute_import, print_function, division
-
 from collections import Counter
-from petl.compat import next
+from itertools import groupby, repeat
+
 from petl.comparison import Comparable
-from petl.util.base import header, Table
-from petl.transform.sorts import sort
 from petl.transform.basics import cut
+from petl.transform.sorts import sort
+from petl.util.base import Table, header
 
 
 def complement(a, b, presorted=False, buffersize=None, tempdir=None,
@@ -120,13 +119,36 @@ class ComplementView(Table):
         return itercomplement(self.a, self.b, self.strict)
 
 
+def _lexical(rows, hdr):
+    # The sort compares the fields of the header only, and takes a missing
+    # value as None, so rows that differ in length or beyond the header come
+    # out in the order they went in. The merges below compare whole rows: put
+    # each such run of rows in that order.
+    n = len(hdr)
+
+    def getkey(row):
+        # what the sort compares, so a run here is a run of its ties
+        return Comparable(row[:n] + (None,) * (n - len(row)))
+
+    for _, run in groupby(rows, key=getkey):
+        # rows that are the same are counted and not kept: in a table of
+        # few distinct rows, a run of them can be most of the table
+        counted = [(row, sum(1 for _ in same)) for row, same in groupby(run)]
+        if len(counted) > 1:
+            counted.sort(key=lambda item: Comparable(item[0]))
+        for row, count in counted:
+            yield from repeat(row, count)
+
+
 def itercomplement(ta, tb, strict):
     # coerce rows to tuples to ensure hashable and comparable
     ita = (tuple(row) for row in iter(ta))
     itb = (tuple(row) for row in iter(tb))
     ahdr = tuple(next(ita))
-    next(itb)  # ignore b fields
+    bhdr = next(itb)  # ignore b fields
     yield ahdr
+    ita = _lexical(ita, ahdr)
+    itb = _lexical(itb, bhdr)
 
     try:
         a = next(ita)
@@ -409,8 +431,10 @@ def iterintersection(a, b):
     ita = iter(a)
     itb = iter(b)
     ahdr = next(ita)
-    next(itb)  # ignore b header
+    bhdr = next(itb)  # ignore b header
     yield tuple(ahdr)
+    ita = _lexical((tuple(row) for row in ita), ahdr)
+    itb = _lexical((tuple(row) for row in itb), bhdr)
     try:
         a = tuple(next(ita))
         b = tuple(next(itb))

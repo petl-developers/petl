@@ -1,12 +1,21 @@
-from __future__ import absolute_import, print_function, division
-
+import pickle
 
 import pytest
 
 from petl.errors import FieldSelectionError
-from petl.test.helpers import ieq, eq_
-from petl.util.counting import valuecount, valuecounter, valuecounts, \
-    rowlengths, typecounts, parsecounter, parsecounts, stringpatterns, nrows
+from petl.io.json import fromdicts
+from petl.test.helpers import eq_, ieq
+from petl.util.counting import (
+    nrows,
+    parsecounter,
+    parsecounts,
+    rowlengths,
+    stringpatterns,
+    typecounts,
+    valuecount,
+    valuecounter,
+    valuecounts,
+)
 
 
 def test_nrows():
@@ -150,9 +159,9 @@ def test_typecounts():
 
     table = (('foo', 'bar', 'baz'),
              (b'A', 1, 2.),
-             (b'B', u'2', 3.4),
-             (u'B', u'3', 7.8, True),
-             (b'D', u'xyz', 9.0),
+             (b'B', '2', 3.4),
+             ('B', '3', 7.8, True),
+             (b'D', 'xyz', 9.0),
              (b'E', 42))
 
     actual = typecounts(table, 'foo')
@@ -211,6 +220,37 @@ def test_stringpatterns():
               ('999 9999', 2, 2./6),
               ('999-9999-AA', 1, 1./6))
     ieq(expect, actual)
+
+
+@pytest.mark.parametrize('profile, args, header, before, after', [
+    (rowlengths, (), ('length', 'count'), (1, 1), (1, 2)),
+    (stringpatterns, ('code',), ('pattern', 'count', 'frequency'),
+     ('A9', 1, 1.0), ('A9', 2, 1.0)),
+])
+def test_profile_reflects_source_changes(profile, args, header, before, after):
+    source = [('code',)]
+    view = profile(source, *args)
+    ieq([header], view)
+    source.append(('A1',))
+    ieq([header, before], view)
+    source.append(('B2',))
+    ieq([header, after], view)
+
+
+@pytest.mark.parametrize('profile, args, expected', [
+    (rowlengths, (), [('length', 'count'), (2, 1)]),
+    (stringpatterns, ('code',), [('pattern', 'count', 'frequency'), ('A9', 1, 1.)]),
+])
+@pytest.mark.parametrize('one_shot', [False, True])
+def test_profile_pickle_contains_only_aggregate_rows(profile, args, expected, one_shot):
+    records = [{'code': 'A1', 'unused': 'unprofiled-source-value'}]
+    rows = (r for r in records) if one_shot else records
+    source = fromdicts(rows, header=['code', 'unused'])
+    encoded = pickle.dumps(profile(source, *args))
+    assert b'unprofiled-source-value' not in encoded
+    restored = pickle.loads(encoded)
+    ieq(expected, restored)
+    ieq(expected, restored)
 
 
 @pytest.mark.parametrize('error_type', [KeyboardInterrupt, SystemExit, GeneratorExit])

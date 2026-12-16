@@ -1,11 +1,9 @@
-from __future__ import division, print_function, absolute_import
-
-
 # tohtml()
 ##########
 
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['a', 1],
           ['b', 2],

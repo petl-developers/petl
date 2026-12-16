@@ -1,12 +1,18 @@
-from __future__ import absolute_import, print_function, division
-
 import pytest
 
-from petl.errors import FieldSelectionError
-from petl.test.helpers import ieq, eq_
 from petl.comparison import Comparable
-from petl.transform.selects import select, selectin, selectcontains, \
-    rowlenselect, selectusingcontext, facet, selectgt, selectlt
+from petl.errors import FieldSelectionError
+from petl.test.helpers import eq_, ieq
+from petl.transform.selects import (
+    facet,
+    rowlenselect,
+    select,
+    selectcontains,
+    selectgt,
+    selectin,
+    selectlt,
+    selectusingcontext,
+)
 
 
 def test_select():
@@ -367,7 +373,8 @@ def test_facet_empty():
 
 
 def test_select_untrusted():
- 
+    pytest.importorskip('asteval')
+
     table = (('foo', 'bar', 'baz'),
              ('a', 4, 9.3),
              ('a', 2, 88.2),

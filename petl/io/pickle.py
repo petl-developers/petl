@@ -1,14 +1,7 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
+import pickle
 
-
-# standard library dependencies
-from petl.compat import pickle, next
-
-
-# internal dependencies
-from petl.util.base import Table
 from petl.io.sources import read_source_from_arg, write_source_from_arg
+from petl.util.base import Table
 
 
 def frompickle(source=None):

@@ -18,6 +18,7 @@ Basic utilities
 .. autofunction:: petl.util.base.expr
 .. autofunction:: petl.util.base.rowgroupby
 .. autofunction:: petl.util.base.empty
+.. autofunction:: petl.util.base.tabulate
 
 
 Visualising tables

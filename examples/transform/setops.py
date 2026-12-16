@@ -1,10 +1,8 @@
-from __future__ import absolute_import, print_function, division
-
-
 # complement()
 ##############
 
 import petl as etl
+
 a = [['foo', 'bar', 'baz'],
      ['A', 1, True],
      ['C', 7, False],
@@ -25,6 +23,7 @@ bminusa
 ####################
 
 import petl as etl
+
 a = [['foo', 'bar', 'baz'],
      ['A', 1, True],
      ['C', 7, False],
@@ -45,6 +44,7 @@ bminusa
 ########
 
 import petl as etl
+
 a = [['foo', 'bar', 'baz'],
      ['A', 1, True],
      ['C', 7, False],
@@ -66,6 +66,7 @@ subtracted
 ##############
 
 import petl as etl
+
 a = [['foo', 'bar', 'baz'],
      ['A', 1, True],
      ['C', 7, False],
@@ -85,6 +86,7 @@ subtracted
 ################
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           ['A', 1, True],
           ['C', 7, False],

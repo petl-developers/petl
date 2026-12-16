@@ -110,6 +110,31 @@ Branch policy
 Open pull requests against the branch that matches the release line you intend
 to change. CI runs on both ``master`` and ``1.7.x``.
 
+CI and release workflows
+------------------------
+
+On a pull request, open the `Test Changes
+<https://github.com/petl-developers/petl/actions/workflows/test-changes.yml>`_
+run to see which check failed:
+
+- The source tests run on Linux, Windows and macOS. The full test jobs also
+  run the doctests; the primary Linux job sends coverage to Coveralls.
+- The documentation job builds the Sphinx manual with warnings treated as
+  errors. Read the Docs builds the published manual separately, using
+  `.readthedocs.yaml <https://github.com/petl-developers/petl/blob/master/.readthedocs.yaml>`_.
+- The distribution job builds the wheel and source archive, checks the archive
+  for required files, and installs each distribution in a fresh environment.
+
+`CodeQL <https://github.com/petl-developers/petl/actions/workflows/codeql-analysis.yml>`_
+runs Python code analysis separately from the test suite.
+
+Publishing a GitHub release triggers the `release workflow
+<https://github.com/petl-developers/petl/actions/workflows/publish-release.yml>`_,
+which builds the distributions from the release tag and uploads them to PyPI.
+A manual run on a branch builds the distributions but skips the upload.
+To check the conda package after a release, follow the recipe and build status
+in the separate `conda-forge feedstock <https://github.com/conda-forge/petl-feedstock>`_.
+
 Contributing code via GitHub
 ----------------------------
 

@@ -1,19 +1,15 @@
-from __future__ import absolute_import, print_function, division
-
-
-from datetime import datetime
 import gc
 import os
 import subprocess
 import sys
+from datetime import datetime
 
 import pytest
 
 from petl.errors import ArgumentError, FieldSelectionError
 from petl.test.helpers import ieq
-from petl.transform.reshape import melt, recast, transpose, pivot, flatten, \
-    unflatten
-from petl.transform.regex import split, capture
+from petl.transform.regex import capture, split
+from petl.transform.reshape import flatten, melt, pivot, recast, transpose, unflatten
 
 
 def test_melt_1():
@@ -186,7 +182,7 @@ def test_recast_1():
 @pytest.mark.parametrize('first, second, expected_header', [
     (2024, 'forecast', ('id', 2024, 'forecast')),
     (None, 2024, ('id', None, 2024)),
-    (b'actual', u'forecast', ('id', b'actual', u'forecast')),
+    (b'actual', 'forecast', ('id', b'actual', 'forecast')),
     ('actual', 'forecast', ('id', 'actual', 'forecast')),
     (2024, 2025, ('id', 2024, 2025)),
 ])
@@ -341,7 +337,7 @@ def test_recast_headerless():
 @pytest.fixture(params=[None, 2])
 def recast_cache(request, monkeypatch, tmpdir):
     import petl.config
-    import petl.transform.sorts as sorts
+    from petl.transform import sorts
 
     monkeypatch.setattr(petl.config, 'sort_buffersize', request.param)
     calls = []
@@ -388,7 +384,7 @@ def test_recast_lazy_partial_read(recast_cache):
     reads = []
     table = [('id', 'variable', 'value'), (2, 'a', 20), (1, 'a', 10)]
 
-    class Source(object):
+    class Source:
         def __iter__(self):
             reads.append(True)
             return iter(table)
@@ -412,6 +408,23 @@ def test_recast_lazy_partial_read(recast_cache):
     assert len(calls) == 1
     assert len(reads) == reads_after_sort
 
+
+
+def test_recast_no_key_fields():
+    # no fields remain to infer as key: expect a single wide record
+    # https://github.com/petl-developers/petl/issues/821
+    table = [["variable", "value"], ["age", 12], ["name", "Ada"]]
+    actual = list(recast(table))
+    expect = [("age", "name"), (12, "Ada")]
+    assert actual == expect
+
+
+def test_recast_melted_with_empty_key():
+    table = [["age", "name"], [12, "Ada"]]
+    melted = list(melt(table, key=[]))
+    actual = list(recast(melted))
+    expect = [("age", "name"), (12, "Ada")]
+    assert actual == expect
 
 
 @pytest.mark.parametrize('combine', ['cat', 'stack', 'annex'])
@@ -497,7 +510,7 @@ def test_recast_row_edits_after_partial_read(recast_cache):
 
 
 def test_recast_source_reuses_row(recast_cache):
-    class Source(object):
+    class Source:
         def __iter__(self):
             yield ['id', 'variable', 'value']
             row = [None, 'a', None]
@@ -539,7 +552,7 @@ def test_recast_cache_cleanup(recast_cache):
 def test_recast_sort_error(recast_cache):
     calls, directory, _ = recast_cache
 
-    class Source(object):
+    class Source:
         fail = True
         rows = [('id', 'variable', 'value'), (3, 'a', 30), (1, 'a', 10),
                 (2, 'a', 20), (4, 'a', 40)]
@@ -687,12 +700,79 @@ def test_transpose():
     ieq(expect2, table2)
 
 
+def test_transpose_one_shot_rows():
+    def rows():
+        row = ['id', 'colour']
+        yield row
+        for values in [(1, 'blue'), (2, 'red')]:
+            row[:] = values
+            yield row
+
+    view = transpose(rows())
+    expected = [('id', 1, 2), ('colour', 'blue', 'red')]
+    assert list(view) == expected
+    assert list(iter(view)) == expected
+
+
+def test_transpose_reusable_source_with_next():
+    class Rows:
+        def __init__(self):
+            self.rows = [('id', 'value'), (1, 'a')]
+            self.cursor = iter(self.rows)
+
+        def __iter__(self):
+            return iter(self.rows)
+
+        def __next__(self):
+            return next(self.cursor)
+
+    source = Rows()
+    view = transpose(source)
+    assert list(iter(view)) == [('id', 1), ('value', 'a')]
+    source.rows.append((2, 'b'))
+    assert list(iter(view)) == [('id', 1, 2), ('value', 'a', 'b')]
+
+
+def test_transpose_releases_header_reader_before_reading_column():
+    class Rows:
+        active = False
+
+        def __iter__(self):
+            if self.active:
+                raise RuntimeError('reader already open')
+            self.active = True
+            try:
+                yield ('id',)
+                yield (1,)
+            finally:
+                self.active = False
+
+    view = transpose(Rows())
+    for _ in range(2):
+        assert list(iter(view)) == [('id', 1)]
+
+
+def test_transpose_empty_header_does_not_read_data():
+    def rows():
+        yield ()
+        raise AssertionError('no columns to read')
+
+    assert list(transpose(rows())) == []
+
+
 def test_transpose_empty():
     table1 = (('id', 'colour'),)
     table2 = transpose(table1)
     expect2 = (('id',),
                ('colour',))
     ieq(expect2, table2)
+
+
+def test_transpose_no_header():
+    table1 = []
+    table2 = transpose(table1)
+    ieq([], table2)
+    ieq([], table2)
 
 
 def test_pivot():
@@ -732,6 +812,34 @@ def test_pivot_headerless():
     with pytest.raises(FieldSelectionError):
         for i in pivot(table1, 'region', 'gender', 'units', sum):
             pass
+
+
+def test_transpose_short_rows():
+    # cells a short row lacks are missing values
+    table1 = (('id', 'colour', 'size'),
+              (1, 'blue', 'L'),
+              (2, 'red'),
+              (3,))
+    expect = (('id', 1, 2, 3),
+              ('colour', 'blue', 'red', None),
+              ('size', 'L', None, None))
+    ieq(expect, transpose(table1))
+
+
+def test_pivot_short_rows():
+    # cells a short row lacks are missing values, as for the same rows
+    # padded with None
+    table1 = (('region', 'gender', 'units'),
+              ('east', 'boy', 12),
+              ('east', 'girl'),
+              ('west', 'boy', 15),
+              ('west',))
+    padded = [row + (None,) * (3 - len(row)) for row in table1]
+    expect = (('region', None, 'boy', 'girl'),
+              ('east', None, [12], [None]),
+              ('west', [None], [15], None))
+    ieq(expect, pivot(table1, 'region', 'gender', 'units', list))
+    ieq(expect, pivot(padded, 'region', 'gender', 'units', list))
 
 
 def test_flatten():
@@ -807,6 +915,25 @@ def test_unflatten_2():
     ieq(expect1, actual1)
 
 
+def test_unflatten_yields_complete_rows_before_reading_more_input():
+    def source():
+        yield 'A'
+        yield 'B'
+        raise ValueError('later input')
+
+    rows = iter(unflatten(source(), 2))
+    assert next(rows) == ('f0', 'f1')
+    assert next(rows) == ('A', 'B')
+    with pytest.raises(ValueError, match='later input'):
+        next(rows)
+
+
+@pytest.mark.parametrize('period', [0, -1])
+def test_unflatten_requires_positive_period(period):
+    with pytest.raises(ValueError, match='period must be positive'):
+        next(iter(unflatten([], period)))
+
+
 def test_unflatten_empty():
 
     table1 = (('lines',),)
@@ -848,3 +975,13 @@ else:
     raise RuntimeError('recast accepted a missing value field')
 """
     subprocess.check_call([sys.executable, '-O', '-c', code])
+
+
+def test_recast_empty_key_cached_source_changes():
+    table = [('variable', 'value'), ('a', 10), ('b', 20)]
+    view = recast(table, key=[])
+    expected = [('a', 'b'), (10, 20)]
+    assert [row for row in view] == expected
+    table.append(('a', 30))
+    assert [row for row in view] == expected
+    assert [row for row in recast(table, key=[])] == [('a', 'b'), ([10, 30], 20)]

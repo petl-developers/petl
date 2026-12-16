@@ -1,14 +1,10 @@
-from __future__ import absolute_import, print_function, division
+from operator import attrgetter, itemgetter
 
-
-from operator import itemgetter, attrgetter
 from petl.compat import text_type
-
-
-from petl.util.base import asindices, records, Table, values, rowgroupby
 from petl.errors import DuplicateKeyError
 from petl.transform.basics import addfield
 from petl.transform.sorts import sort
+from petl.util.base import Table, asindices, records, rowgroupby, values
 
 
 def tupletree(table, start='start', stop='stop', value=None):
@@ -63,7 +59,7 @@ def facettupletrees(table, key, start='start', stop='stop', value=None):
     assert len(keyindices) > 0, 'invalid key'
     getkey = itemgetter(*keyindices)
 
-    trees = dict()
+    trees = {}
     for row in it:
         k = getkey(row)
         if k not in trees:
@@ -99,7 +95,7 @@ def facetrecordtrees(table, key, start='start', stop='stop'):
     getstart = attrgetter(start)
     getstop = attrgetter(stop)
     getkey = attrgetter(key)
-    trees = dict()
+    trees = {}
     for rec in records(table):
         k = getkey(rec)
         if k not in trees:
@@ -207,7 +203,7 @@ def _search_tree(tree, start, stop, include_stop):
     return results
 
 
-class IntervalTreeLookup(object):
+class IntervalTreeLookup:
     
     def __init__(self, tree, include_stop=False):
         self.tree = tree
@@ -268,7 +264,7 @@ def intervallookupone(table, start='start', stop='stop', value=None,
 Table.intervallookupone = intervallookupone
 
 
-class IntervalTreeLookupOne(object):
+class IntervalTreeLookupOne:
     
     def __init__(self, tree, strict=True, include_stop=False):
         self.tree = tree
@@ -354,7 +350,7 @@ def facetintervallookup(table, key, start='start', stop='stop',
     """
 
     trees = facettupletrees(table, key, start=start, stop=stop, value=value)
-    out = dict()
+    out = {}
     for k in trees:
         out[k] = IntervalTreeLookup(trees[k], include_stop=include_stop)
     return out
@@ -376,7 +372,7 @@ def facetintervallookupone(table, key, start='start', stop='stop',
     """
     
     trees = facettupletrees(table, key, start=start, stop=stop, value=value)
-    out = dict()
+    out = {}
     for k in trees:
         out[k] = IntervalTreeLookupOne(trees[k], include_stop=include_stop,
                                        strict=strict)
@@ -394,7 +390,7 @@ def facetintervalrecordlookup(table, key, start='start', stop='stop',
     """
 
     trees = facetrecordtrees(table, key, start=start, stop=stop)
-    out = dict()
+    out = {}
     for k in trees:
         out[k] = IntervalTreeLookup(trees[k], include_stop=include_stop)
     return out
@@ -412,7 +408,7 @@ def facetintervalrecordlookupone(table, key, start, stop, include_stop=False,
     """
     
     trees = facetrecordtrees(table, key, start=start, stop=stop)
-    out = dict()
+    out = {}
     for k in trees:
         out[k] = IntervalTreeLookupOne(trees[k], include_stop=include_stop,
                                        strict=strict)
@@ -756,15 +752,16 @@ def iterintervaljoin(left, right, lstart, lstop, rstart, rstop, lkey,
     if rkey is not None:
         asindices(rhdr, rkey)
 
-    # determine output fields
+    # determine output fields, applying each prefix independently
     if lprefix is None:
         outhdr = list(lflds)
-        if not anti:
-            outhdr.extend(rflds)
     else:
-        outhdr = list(lprefix + f for f in lflds)
-        if not anti:
-            outhdr.extend(rprefix + f for f in rflds)
+        outhdr = list(text_type(lprefix) + f for f in lflds)
+    if not anti:
+        if rprefix is None:
+            outhdr.extend(rflds)
+        else:
+            outhdr.extend(text_type(rprefix) + f for f in rflds)
     yield tuple(outhdr)
     
     # create getters for start and stop positions
@@ -796,7 +793,7 @@ def iterintervaljoin(left, right, lstart, lstop, rstart, rstop, lkey,
         # build interval lookup for right table
         lookup = facetintervallookup(right, key=rkey, start=rstart,
                                      stop=rstop, include_stop=include_stop)
-        search = dict()
+        search = {}
         for f in lookup:
             search[f] = lookup[f].search
         # getter for facet key values in left table
@@ -979,6 +976,7 @@ def iterintervalsubtract(left, right, lstart, lstop, rstart, rstop, lkey, rkey,
 
 
 from collections import namedtuple
+
 _Interval = namedtuple('Interval', 'start stop')
 
 

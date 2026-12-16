@@ -1,24 +1,19 @@
-from __future__ import absolute_import, print_function, division
-
-import hashlib
 import random as pyrandom
+import secrets
 import time
 from collections import OrderedDict
 from functools import partial
 
-from petl.compat import xrange, text_type
+from petl.compat import text_type
 from petl.util.base import Table
 
 
 def randomseed():
     """
-    Obtain the hex digest of a sha256 hash of the
-    current epoch time in nanoseconds.
+    Generate a hexadecimal seed from operating system randomness.
     """
 
-    time_ns = str(time.time()).encode()
-    hash_time = hashlib.sha256(time_ns).hexdigest()
-    return hash_time
+    return secrets.token_hex(32)
 
 
 def randomtable(numflds=5, numrows=100, wait=0, seed=None):
@@ -82,7 +77,7 @@ class RandomTable(Table):
         yield tuple(flds)
 
         # construct data rows
-        for _ in xrange(nr):
+        for _ in range(nr):
             # artificial delay
             if self.wait:
                 time.sleep(self.wait)
@@ -195,7 +190,7 @@ class DummyTable(Table):
         yield hdr
 
         # construct data rows
-        for _ in xrange(nr):
+        for _ in range(nr):
             # artificial delay
             if self.wait:
                 time.sleep(self.wait)

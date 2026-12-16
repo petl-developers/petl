@@ -1,8 +1,4 @@
-from __future__ import division, print_function, absolute_import
-
-
 from petl.compat import text_type
-
 
 look_style = 'grid'  # alternatives: 'simple', 'minimal'
 look_limit = 5
@@ -16,6 +12,7 @@ display_limit = 5
 display_index_header = False
 display_vrepr = text_type
 sort_buffersize = 100000
+temp_dir = None
 failonerror=False # False, True, 'inline'
 """
 Controls what happens when unhandled exceptions are raised in a

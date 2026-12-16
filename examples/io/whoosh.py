@@ -1,15 +1,15 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
 # fromtextindex()
 #################
 
-import petl as etl
 import os
+
+from whoosh.fields import *
+
 # set up an index and load some documents via the Whoosh API
 from whoosh.index import create_in
-from whoosh.fields import *
+
+import petl as etl
+
 schema = Schema(title=TEXT(stored=True), path=ID(stored=True), content=TEXT)
 dirname = 'example.whoosh'
 if not os.path.exists(dirname):
@@ -30,9 +30,11 @@ table
 # totextindex()
 ###############
 
-import petl as etl
 import datetime
 import os
+
+import petl as etl
+
 # here is the table we want to load into an index
 table = (('f0', 'f1', 'f2', 'f3', 'f4'),
          ('AAA', 12, 4.3, True, datetime.datetime.now()),
@@ -40,6 +42,7 @@ table = (('f0', 'f1', 'f2', 'f3', 'f4'),
          ('CCC', 42, 7.8, True, datetime.datetime(2100, 12, 25)))
 # define a schema for the index
 from whoosh.fields import *
+
 schema = Schema(f0=TEXT(stored=True),
                 f1=NUMERIC(int, stored=True),
                 f2=NUMERIC(float, stored=True),
@@ -56,11 +59,15 @@ etl.totextindex(table, dirname, schema=schema)
 # searchtextindex()
 ###################
 
-import petl as etl
 import os
+
+from whoosh.fields import *
+
 # set up an index and load some documents via the Whoosh API
 from whoosh.index import create_in
-from whoosh.fields import *
+
+import petl as etl
+
 schema = Schema(title=TEXT(stored=True), path=ID(stored=True), content=TEXT)
 dirname = 'example.whoosh'
 if not os.path.exists(dirname):

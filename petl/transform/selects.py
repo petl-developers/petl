@@ -1,13 +1,9 @@
-from __future__ import absolute_import, print_function, division
-
-
 import operator
-from petl.compat import next, string_types, callable, text_type
+
 from petl.comparison import Comparable
-
-
+from petl.compat import string_types, text_type
 from petl.errors import ArgumentError
-from petl.util.base import asindices, expr, Table, values, Record
+from petl.util.base import Record, Table, asindices, expr, values
 
 
 def select(table, *args, **kwargs):
@@ -510,7 +506,7 @@ def facet(table, key):
 
     """
 
-    fct = dict()
+    fct = {}
     for v in set(values(table, key)):
         fct[v] = selecteq(table, key, v)
     return fct

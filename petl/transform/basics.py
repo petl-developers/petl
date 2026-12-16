@@ -1,19 +1,15 @@
-from __future__ import absolute_import, print_function, division
-
-
 # standard library dependencies
-from itertools import islice, chain
+import logging
 from collections import deque
-from itertools import count
-from petl.compat import izip, izip_longest, next, string_types, text_type
+from collections.abc import Iterator
+from itertools import chain, count, islice, zip_longest
 
+from petl.compat import string_types, text_type
 
 # internal dependencies
 from petl.errors import FieldSelectionError
-from petl.util.base import asindices, rowgetter, Record, Table
+from petl.util.base import Record, Table, asindices, rowgetter
 
-
-import logging
 logger = logging.getLogger(__name__)
 warning = logger.warning
 info = logger.info
@@ -135,7 +131,11 @@ def itercut(source, spec, missing=None):
         hdr = next(it)
     except StopIteration:
         hdr = []
-    indices = asindices(hdr, spec)
+    indices = []
+    for i in asindices(hdr, spec):
+        if i < -len(hdr):
+            raise FieldSelectionError(i)
+        indices.append(i + len(hdr) if i < 0 else i)
 
     # define a function to transform each row in the source data
     # according to the field selection
@@ -269,7 +269,7 @@ def cat(*tables, **kwargs):
         ... table4 = [['foo', 'bar', 'baz'],
         ...           ['A', 1, 2],
         ...           ['B', '2', '3.4'],
-        ...           [u'B', u'3', u'7.8', True],
+        ...           ['B', '3', '7.8', True],
         ...           ['D', 'xyz', 9.0],
         ...           ['E', None]]
         >>> table5 = etl.cat(table4)
@@ -337,6 +337,9 @@ def cat(*tables, **kwargs):
     argument to override this behaviour and specify a fixed set of fields for
     the output table.
 
+    An iterator supplied as ``header`` is read once on first iteration
+    and reused for subsequent passes. Repeatable header sequences remain live.
+
     """
 
     return CatView(tables, **kwargs)
@@ -353,7 +356,9 @@ class CatView(Table):
         self._header = header
 
     def __iter__(self):
-        return itercat(self.sources, self.missing, self._header)
+        if isinstance(self._header, Iterator):
+            self._header = tuple(self._header)
+        yield from itercat(self.sources, self.missing, self._header)
 
 
 def itercat(sources, missing, header):
@@ -381,20 +386,33 @@ def itercat(sources, missing, header):
     # output data rows
     for hdr, it in zip(hdrs, its):
 
+        # map each output field to an index in this source table, matching
+        # duplicate field names positionally, in order, so that e.g. the
+        # second occurrence of 'foo' in the output maps to the second
+        # occurrence of 'foo' in the source, rather than to the first one
+        # (see issue #561: list.index() always returns the first match,
+        # which silently copied the first column's values into every
+        # duplicate column)
+        remaining = list(range(len(hdr)))
+        indices = []
+        for h in outhdr:
+            idx = None
+            for i in remaining:
+                if hdr[i] == h:
+                    idx = i
+                    remaining.remove(i)
+                    break
+            indices.append(idx)
+
         # now construct and yield the data rows
         for row in it:
-            outrow = list()
-            for h in outhdr:
-                val = missing
-                try:
-                    val = row[hdr.index(h)]
-                except IndexError:
-                    # short row
-                    pass
-                except ValueError:
-                    # field not in table
-                    pass
-                outrow.append(val)
+            outrow = []
+            for idx in indices:
+                if idx is None or idx >= len(row):
+                    # field not in table, or short row
+                    outrow.append(missing)
+                else:
+                    outrow.append(row[idx])
             yield tuple(outrow)
 
 
@@ -426,7 +444,7 @@ def stack(*tables, **kwargs):
         ... table4 = [['foo', 'bar', 'baz'],
         ...           ['A', 1, 2],
         ...           ['B', '2', '3.4'],
-        ...           [u'B', u'3', u'7.8', True],
+        ...           ['B', '3', '7.8', True],
         ...           ['D', 'xyz', 9.0],
         ...           ['E', None]]
         >>> table5 = etl.stack(table4)
@@ -641,6 +659,9 @@ class AddFieldsView(Table):
         self.field_defs = field_defs
 
     def __iter__(self):
+        field_defs = iter(self.field_defs)
+        if field_defs is self.field_defs:
+            self.field_defs = tuple(field_defs)
         return iteraddfields(self.source, self.field_defs)
 
 
@@ -1036,8 +1057,8 @@ def iterannex(tables, missing):
             hdrs.append([])
     outhdr = tuple(chain(*hdrs))
     yield outhdr
-    for rows in izip_longest(*its):
-        outrow = list()
+    for rows in zip_longest(*its):
+        outrow = []
         for i, row in enumerate(rows):
             lh = len(hdrs[i])
             if row is None:  # handle uneven length tables
@@ -1105,7 +1126,7 @@ def iteraddrownumbers(table, start, step, field):
     outhdr = [field]
     outhdr.extend(hdr)
     yield tuple(outhdr)
-    for row, n in izip(it, count(start, step)):
+    for row, n in zip(it, count(start, step)):
         outrow = [n]
         outrow.extend(row)
         yield tuple(outrow)
@@ -1166,7 +1187,7 @@ def iteraddcolumn(table, field, col, index, missing):
     yield tuple(outhdr)
 
     exhausted = object()
-    for row, val in izip_longest(it, col, fillvalue=exhausted):
+    for row, val in zip_longest(it, col, fillvalue=exhausted):
         outrow = [] if row is exhausted else list(islice(row, width))
         outrow.extend([missing] * (width - len(outrow)))
         outrow.insert(index, missing if val is exhausted else val)

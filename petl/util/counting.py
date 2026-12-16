@@ -1,11 +1,7 @@
-from __future__ import absolute_import, print_function, division
-
-
 from collections import Counter
-from petl.compat import string_types, maketrans
 
-
-from petl.util.base import values, Table, data, wrap
+from petl.compat import string_types
+from petl.util.base import Table, data, values, wrap
 
 
 def nrows(table):
@@ -210,8 +206,8 @@ def parsecounter(table, field, parsers=(('int', int), ('float', float))):
         >>> import petl as etl
         >>> table = [['foo', 'bar', 'baz'],
         ...          ['A', 'aaa', 2],
-        ...          ['B', u'2', '3.4'],
-        ...          [u'B', u'3', u'7.8', True],
+        ...          ['B', '2', '3.4'],
+        ...          ['B', '3', '7.8', True],
         ...          ['D', '3.7', 9.0],
         ...          ['E', 42]]
         >>> counter, errors = etl.parsecounter(table, 'bar')
@@ -259,8 +255,8 @@ def parsecounts(table, field, parsers=(('int', int), ('float', float))):
         >>> import petl as etl
         >>> table = [['foo', 'bar', 'baz'],
         ...          ['A', 'aaa', 2],
-        ...          ['B', u'2', '3.4'],
-        ...          [u'B', u'3', u'7.8', True],
+        ...          ['B', '2', '3.4'],
+        ...          ['B', '3', '7.8', True],
         ...          ['D', '3.7', 9.0],
         ...          ['E', 42]]
         >>> etl.parsecounts(table, 'bar')
@@ -305,9 +301,9 @@ def typecounter(table, field):
         >>> import petl as etl
         >>> table = [['foo', 'bar', 'baz'],
         ...          ['A', 1, 2],
-        ...          ['B', u'2', '3.4'],
-        ...          [u'B', u'3', u'7.8', True],
-        ...          ['D', u'xyz', 9.0],
+        ...          ['B', '2', '3.4'],
+        ...          ['B', '3', '7.8', True],
+        ...          ['D', 'xyz', 9.0],
         ...          ['E', 42]]
         >>> etl.typecounter(table, 'foo')
         Counter({'str': 5})
@@ -342,7 +338,7 @@ def typecounts(table, field):
         ...          [b'A', 1, 2],
         ...          [b'B', '2', b'3.4'],
         ...          ['B', '3', '7.8', True],
-        ...          ['D', u'xyz', 9.0],
+        ...          ['D', 'xyz', 9.0],
         ...          ['E', 42]]
         >>> etl.typecounts(table, 'foo')
         +---------+-------+-----------+
@@ -409,7 +405,7 @@ def stringpatterncounter(table, field):
 
     """
 
-    trans = maketrans(
+    trans = str.maketrans(
         'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',
         'AAAAAAAAAAAAAAAAAAAAAAAAAAaaaaaaaaaaaaaaaaaaaaaaaaaa9999999999'
     )
@@ -423,18 +419,26 @@ def stringpatterncounter(table, field):
 Table.stringpatterncounter = stringpatterncounter
 
 
+class _ProfileView(Table):
+
+    def __reduce__(self):
+        # Preserve the aggregate rows without serializing the upstream data.
+        return wrap, (self.tuple(),)
+
+
 def stringpatterns(table, field):
     """
     Profile string patterns in the given field, returning a table of patterns,
-    counts and frequencies. E.g.::
+    counts and frequencies. These are recomputed on each iteration; pickling
+    the result saves a snapshot of the pattern counts and frequencies. E.g.::
 
         >>> import petl as etl
         >>> table = [['foo', 'bar'],
         ...          ['Mr. Foo', '123-1254'],
         ...          ['Mrs. Bar', '234-1123'],
         ...          ['Mr. Spo', '123-1254'],
-        ...          [u'Mr. Baz', u'321 1434'],
-        ...          [u'Mrs. Baz', u'321 1434'],
+        ...          ['Mr. Baz', '321 1434'],
+        ...          ['Mrs. Baz', '321 1434'],
         ...          ['Mr. Quux', '123-1254-XX']]
         >>> etl.stringpatterns(table, 'foo')
         +------------+-------+---------------------+
@@ -460,16 +464,24 @@ def stringpatterns(table, field):
 
     """
 
-    counter = stringpatterncounter(table, field)
-    output = [('pattern', 'count', 'frequency')]
-    counter = counter.most_common()
-    total = sum(c[1] for c in counter)
-    cnts = [(c[0], c[1], float(c[1])/total) for c in counter]
-    output.extend(cnts)
-    return wrap(output)
+    return StringPatternsView(table, field)
 
 
 Table.stringpatterns = stringpatterns
+
+
+class StringPatternsView(_ProfileView):
+
+    def __init__(self, table, field):
+        self.table = table
+        self.field = field
+
+    def __iter__(self):
+        yield ('pattern', 'count', 'frequency')
+        counter = stringpatterncounter(self.table, self.field)
+        total = sum(counter.values())
+        for pattern, count in counter.most_common():
+            yield (pattern, count, float(count)/total)
 
 
 def rowlengths(table):
@@ -480,7 +492,7 @@ def rowlengths(table):
         >>> table = [['foo', 'bar', 'baz'],
         ...          ['A', 1, 2],
         ...          ['B', '2', '3.4'],
-        ...          [u'B', u'3', u'7.8', True],
+        ...          ['B', '3', '7.8', True],
         ...          ['D', 'xyz', 9.0],
         ...          ['E', None],
         ...          ['F', 9]]
@@ -495,16 +507,24 @@ def rowlengths(table):
         |      4 |     1 |
         +--------+-------+
 
-    Useful for finding potential problems in data files.
+    Useful for finding potential problems in data files. Counts are recomputed
+    each time the result is iterated. Pickling the result saves a snapshot of
+    the row length counts.
 
     """
 
-    counter = Counter()
-    for row in data(table):
-        counter[len(row)] += 1
-    output = [('length', 'count')]
-    output.extend(counter.most_common())
-    return wrap(output)
+    return RowLengthsView(table)
 
 
 Table.rowlengths = rowlengths
+
+
+class RowLengthsView(_ProfileView):
+
+    def __init__(self, table):
+        self.table = table
+
+    def __iter__(self):
+        yield ('length', 'count')
+        counter = Counter(len(row) for row in data(self.table))
+        yield from counter.most_common()

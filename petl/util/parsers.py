@@ -1,8 +1,5 @@
-from __future__ import absolute_import, print_function, division
-
-
 import datetime
-from petl.compat import long
+import numbers
 
 
 def datetimeparser(fmt, strict=True):
@@ -93,11 +90,13 @@ def timeparser(fmt, strict=True):
     If ``strict=False`` then if an error occurs when parsing, the original
     value will be returned as-is, and no error will be raised.
 
+    UTC offsets parsed with ``%z`` are preserved in the returned time.
+
     """
 
     def parser(value):
         try:
-            return datetime.datetime.strptime(value.strip(), fmt).time()
+            return datetime.datetime.strptime(value.strip(), fmt).timetz()
         except Exception as e:
             if strict:
                 raise e
@@ -169,19 +168,20 @@ def boolparser(true_strings=('true', 't', 'yes', 'y', '1'),
 
 def numparser(strict=False):
     """Return a function that will attempt to parse the value as a number,
-    trying :func:`int`, :func:`long`, :func:`float` and :func:`complex` in
+    trying :func:`int`, :func:`float` and :func:`complex` in
     that order. If all fail, return the value as-is, unless ``strict=True``,
-    in which case raise the underlying exception.
+    in which case raise the underlying exception. A value that is already a
+    number but not an integer, e.g., a :class:`float`, is returned as-is.
 
     """
 
     def f(v):
+        if (isinstance(v, numbers.Number)
+                and not isinstance(v, numbers.Integral)):
+            # already a number, and int() would truncate it
+            return v
         try:
             return int(v)
-        except (ValueError, TypeError):
-            pass
-        try:
-            return long(v)
         except (ValueError, TypeError):
             pass
         try:

@@ -1,5 +1,3 @@
-from __future__ import absolute_import, print_function, division
-
 import pytest
 
 from petl.errors import ArgumentError
@@ -162,6 +160,84 @@ def test_unpackdict():
     ieq(expect2, table2)  # check twice
 
 
+def test_unpackdict_keys_iterator():
+    table = [['id', 'details'],
+             [1, {'a': 2, 'b': 3}]]
+    result = unpackdict(table, 'details', keys=iter(['a', 'b']))
+    expected = [('id', 'a', 'b'),
+                (1, 2, 3)]
+    assert list(result) == expected
+    assert list(result) == expected
+
+
+@pytest.mark.parametrize('keys', [None, ['a']])
+def test_unpackdict_short_rows(keys):
+    # a row too short to hold the field counts as a missing value
+    table = [['foo', 'bar'],
+             [1, {'a': 'x'}],
+             [2]]
+    expect = [('foo', 'a'),
+              (1, 'x'),
+              (2, None)]
+    ieq(expect, unpackdict(table, 'bar', keys=keys))
+    ieq(expect, unpackdict(table, 'bar', keys=keys))  # check twice
+
+
+def test_unpackdict_short_rows_keep_columns_aligned():
+    table = [['foo', 'bar', 'baz'],
+             [1, 2, {'a': 'x'}],
+             [1]]
+    expect = [('foo', 'bar', 'a'),
+              (1, 2, 'x'),
+              (1, None, None)]
+    ieq(expect, unpackdict(table, 'baz', keys=['a']))
+    ieq(expect, unpackdict(table, 'baz', keys=['a']))  # check twice
+
+
+@pytest.mark.parametrize('field', [1, -1])
+@pytest.mark.parametrize('keys, expected', [
+    (None, [('id', 'a', 'b'), (1, 2, 3), (2, 4, '?')]),
+    (['b', 'a'], [('id', 'b', 'a'), (1, 3, 2), (2, '?', 4)]),
+])
+def test_unpackdict_field_index(field, keys, expected):
+    table = [['id', 'details'],
+             [1, {'a': 2, 'b': 3}],
+             [2, {'a': 4}]]
+    result = unpackdict(table, field, keys=keys, missing='?')
+    ieq(expected, result)
+    ieq(expected, result)
+
+
+@pytest.mark.parametrize('field', [0, -2])
+def test_unpackdict_first_field_index(field):
+    table = [['details', 'id'], [{'a': 2}, 1]]
+    ieq([('id', 'a'), (1, 2)], unpackdict(table, field))
+
+
+@pytest.mark.parametrize('field', [2, -1])
+@pytest.mark.parametrize('includeoriginal', [False, True])
+def test_unpackdict_index_with_duplicate_field_names(field, includeoriginal):
+    table = [['details', 'id', 'details'], ['keep', 1, {'a': 2}]]
+    if includeoriginal:
+        expected = [('details', 'id', 'details', 'a'),
+                    ('keep', 1, {'a': 2}, 2)]
+    else:
+        expected = [('details', 'id', 'a'), ('keep', 1, 2)]
+    ieq(expected, unpackdict(table, field, includeoriginal=includeoriginal))
+
+
+@pytest.mark.parametrize('field', [2, -3])
+def test_unpackdict_invalid_index(field):
+    with pytest.raises(ArgumentError):
+        list(unpackdict([['id', 'details'], [1, {'a': 2}]], field))
+
+
+@pytest.mark.parametrize('field', [0, -1])
+def test_unpackdict_index_without_header(field):
+    with pytest.raises(ArgumentError):
+        list(unpackdict([], field))
+
+
 def test_unpack_missing_values():
     # None is missing data; new fields receive missing instead of a TypeError
     table1 = (('foo', 'bar'),
@@ -187,3 +263,23 @@ def test_unpack_missing_values():
                (1, ('a', 'b'), 'a'),
                (2, None, None))
     ieq(expect4, table4)
+
+
+@pytest.mark.parametrize('include_original', [False, True])
+@pytest.mark.parametrize('missing', [None, 'missing'])
+def test_unpack_short_rows(include_original, missing):
+    source = [('id', 'other', 'parts'), (1,), (2, 'present'), (3, 'present', ['a'])]
+    result = unpack(source, 'parts', ['first', 'second'],
+                    include_original=include_original, missing=missing)
+    if include_original:
+        expected = [('id', 'other', 'parts', 'first', 'second'),
+                    (1, missing, missing, missing, missing),
+                    (2, 'present', missing, missing, missing),
+                    (3, 'present', ['a'], 'a', missing)]
+    else:
+        expected = [('id', 'other', 'first', 'second'),
+                    (1, missing, missing, missing),
+                    (2, 'present', missing, missing),
+                    (3, 'present', 'a', missing)]
+    assert list(result) == expected
+    assert list(result) == expected

@@ -1,11 +1,16 @@
-from __future__ import absolute_import, print_function, division
-
 import pytest
 
+from petl import (
+    cut,
+    dictlookup,
+    dictlookupone,
+    lookup,
+    lookupone,
+    recordlookup,
+    recordlookupone,
+)
 from petl.errors import DuplicateKeyError, FieldSelectionError
 from petl.test.helpers import eq_
-from petl import cut, lookup, lookupone, dictlookup, dictlookupone, \
-    recordlookup, recordlookupone
 
 
 def test_lookup():
@@ -96,6 +101,27 @@ def test_lookupone_headerless():
     table = []
     with pytest.raises(FieldSelectionError):
         lookupone(table, 'foo', 'bar')
+
+
+def test_lookup_short_rows():
+    t1 = (('foo', 'bar', 'baz'), ('a', 1), ('b', 2, True))
+    eq_({'a': [('a', 1, None)], 'b': [('b', 2, True)]}, lookup(t1, 'foo'))
+    eq_({'a': [None], 'b': [True]}, lookup(t1, 'foo', 'baz'))
+    eq_({'a': ('a', 1, None), 'b': ('b', 2, True)}, lookupone(t1, 'foo'))
+    eq_({'a': None, 'b': True}, lookupone(t1, 'foo', 'baz'))
+
+
+def test_dictlookup_recordlookup_short_rows():
+    t1 = (('foo', 'bar', 'baz'), ('a', 1), ('b', 2, True))
+    expect = {None: [{'foo': 'a', 'bar': 1, 'baz': None}],
+              True: [{'foo': 'b', 'bar': 2, 'baz': True}]}
+    eq_(expect, dictlookup(t1, 'baz'))
+    eq_({k: v[0] for k, v in expect.items()}, dictlookupone(t1, 'baz'))
+    actual = recordlookup(t1, ('foo', 'baz'))
+    eq_([('a', None), ('b', True)], sorted(actual))
+    eq_(None, actual['a', None][0].baz)
+    actual = recordlookupone(t1, ('foo', 'baz'))
+    eq_(1, actual['a', None].bar)
 
 
 def test_dictlookup():

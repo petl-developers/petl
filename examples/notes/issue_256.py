@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # <nbformat>3.0</nbformat>
 
 # <markdowncell>
@@ -7,7 +6,7 @@
 
 # <codecell>
 
-import petl.interactive as etl
+from petl import interactive
 
 # <codecell>
 

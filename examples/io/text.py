@@ -1,10 +1,8 @@
-from __future__ import division, print_function, absolute_import
-
-
 # fromtext()
 ############
 
 import petl as etl
+
 # setup example file
 text = 'a,1\nb,2\nc,2\n'
 with open('example.txt', 'w') as f:
@@ -21,6 +19,7 @@ table2
 ##########
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['a', 1],
           ['b', 2],

@@ -168,9 +168,12 @@ filter, join and sort.
 
 **Kapow Katalyst**
 
-- http://kapowsoftware.com/products/kapow-katalyst-platform/index.php
-- http://kapowsoftware.com/products/kapow-katalyst-platform/extraction-browser.php
-- http://kapowsoftware.com/products/kapow-katalyst-platform/transformation-normalization.php
+- `Kapow Katalyst platform (archived)
+  <https://web.archive.org/web/20130109111506/http://kapowsoftware.com/products/kapow-katalyst-platform/index.php>`_
+- `Extraction browser (archived)
+  <https://web.archive.org/web/20110805092557/http://kapowsoftware.com/products/kapow-katalyst-platform/extraction-browser.php>`_
+- `Transformation normalization (archived)
+  <https://web.archive.org/web/20110819224143/http://kapowsoftware.com/products/kapow-katalyst-platform/transformation-normalization.php>`_
 
 **Flat File Checker (FlaFi)**
 
@@ -186,7 +189,8 @@ filter, join and sort.
 
 **SAS Clinical Data Integration**
 
-- http://www.sas.com/industry/pharma/cdi/index.html
+- `SAS Clinical Data Integration documentation
+  <https://support.sas.com/documentation/onlinedoc/clinicaldi/>`_
 
 **R Reshape Package**
 
@@ -228,7 +232,7 @@ Looks abandoned since 2009, but there is some code.
 
 **PyF**
 
-- http://pyfproject.org/
+- `PyF dataflow library on PyPI <https://pypi.org/project/pyf/>`_
 
 **PyDTA**
 
@@ -283,7 +287,9 @@ seamless format import & export.
 
 **IncPy**
 
-- http://www.stanford.edu/~pgbovine/incpy.html
+- `Using Automatic Persistent Memoization to Facilitate Data Analysis Scripting
+  <https://pg.ucsd.edu/publications/IncPy-memoization-in-Python-interpreter_ISSTA-2011.pdf>`_
+  (2011 research paper, PDF)
 
 Doesn't have any ETL functionality, but possibly (enormously) relevant
 to exploratory development of a transformation pipeline, because you
@@ -299,13 +305,16 @@ new step.
 - http://stackoverflow.com/questions/3762199/etl-using-python
 - http://www.jonathanlevin.co.uk/2008/03/open-source-etl-tools-vs-commerical-etl.html
 - http://www.quora.com/ETL/Why-should-I-use-an-existing-ETL-vs-writing-my-own-in-Python-for-my-data-warehouse-needs
-- http://synful.us/archives/41/the-poor-mans-etl-python
+- `The Poor Man's ETL in Python (archived)
+  <https://web.archive.org/web/20101109072442/http://synful.us/archives/41/the-poor-mans-etl-python>`_
 - http://www.gossamer-threads.com/lists/python/python/418041?do=post_view_threaded#418041
 - http://code.activestate.com/lists/python-list/592134/
-- http://fuzzytolerance.info/code/open-source-etl-tools/
+- `Open source ETL tools (archived)
+  <https://web.archive.org/web/20110207230331/http://fuzzytolerance.info/code/open-source-etl-tools/>`_
 - http://www.protocolostomy.com/2009/12/28/codekata-4-data-munging/
 - http://www.hanselman.com/blog/ParsingCSVsAndPoorMansWebLogAnalysisWithPowerShell.aspx - nice example of a data transformation problem, done in PowerShell
-- http://www.datascience.co.nz/blog/2011/04/01/the-science-of-data-munging/
+- `The science of data munging (archived)
+  <https://web.archive.org/web/20140716165433/http://www.datascience.co.nz/blog/2011/04/01/the-science-of-data-munging/>`_
 - `Data Aggregation and Group Operations
   <https://wesmckinney.com/book/data-aggregation>`_ - a chapter from
   Wes McKinney's *Python for Data Analysis*, on grouping with pandas

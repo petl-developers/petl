@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # <nbformat>3.0</nbformat>
 
 # <headingcell level=1>
@@ -13,9 +12,9 @@
 
 import MySQLdb
 import psycopg2
+from petl.fluent import etl
 
 import petl
-from petl.fluent import etl
 
 # <codecell>
 print(petl.VERSION)

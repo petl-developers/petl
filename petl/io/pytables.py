@@ -1,18 +1,13 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
 from contextlib import contextmanager
+
 from petl.compat import string_types
-
-
 from petl.errors import ArgumentError
-from petl.util.base import Table, iterpeek, data
 from petl.io.numpy import infer_dtype
+from petl.util.base import Table, data, iterpeek
 
 
 def fromhdf5(source, where=None, name=None, condition=None,
-             condvars=None, start=None, stop=None, step=None):
+             condvars=None, start=None, stop=None, step=None, allow_pickle=False):
     """
     Provides access to an HDF5 table. E.g.::
 
@@ -82,13 +77,13 @@ def fromhdf5(source, where=None, name=None, condition=None,
 
     return HDF5View(source, where=where, name=name,
                     condition=condition, condvars=condvars,
-                    start=start, stop=stop, step=step)
+                    start=start, stop=stop, step=step, allow_pickle=allow_pickle)
 
 
 class HDF5View(Table):
 
     def __init__(self, source, where=None, name=None, condition=None,
-                 condvars=None, start=None, stop=None, step=None):
+                 condvars=None, start=None, stop=None, step=None, allow_pickle=False):
         self.source = source
         self.where = where
         self.name = name
@@ -97,14 +92,16 @@ class HDF5View(Table):
         self.start = start
         self.stop = stop
         self.step = step
+        self.allow_pickle = allow_pickle
 
     def __iter__(self):
         return iterhdf5(self.source, self.where, self.name, self.condition,
-                        self.condvars, self.start, self.stop, self.step)
+                        self.condvars, self.start, self.stop, self.step,
+                        self.allow_pickle)
 
 
 @contextmanager
-def _get_hdf5_table(source, where, name, mode='r'):
+def _get_hdf5_table(source, where, name, mode='r', allow_pickle=False):
     import tables
 
     needs_closing = False
@@ -119,7 +116,7 @@ def _get_hdf5_table(source, where, name, mode='r'):
     elif isinstance(source, string_types):
 
         # assume source is the name of an HDF5 file, try to open it
-        h5file = tables.open_file(source, mode=mode)
+        h5file = tables.open_file(source, mode=mode, allow_pickle=allow_pickle)
         needs_closing = True
         h5tbl = h5file.get_node(where, name=name)
 
@@ -133,8 +130,7 @@ def _get_hdf5_table(source, where, name, mode='r'):
 
         # invalid source
         raise ArgumentError('invalid source argument, expected file name or '
-                            'tables.File or tables.Table object, found: %r'
-                            % source)
+                            f'tables.File or tables.Table object, found: {source!r}')
 
     try:
         yield h5tbl
@@ -145,7 +141,7 @@ def _get_hdf5_table(source, where, name, mode='r'):
 
 
 @contextmanager
-def _get_hdf5_file(source, mode='r'):
+def _get_hdf5_file(source, mode='r', allow_pickle=False):
     import tables
 
     needs_closing = False
@@ -154,7 +150,7 @@ def _get_hdf5_file(source, mode='r'):
     if isinstance(source, string_types):
 
         # assume source is the name of an HDF5 file, try to open it
-        h5file = tables.open_file(source, mode=mode)
+        h5file = tables.open_file(source, mode=mode, allow_pickle=allow_pickle)
         needs_closing = True
 
     elif isinstance(source, tables.File):
@@ -166,7 +162,7 @@ def _get_hdf5_file(source, mode='r'):
 
         # invalid source
         raise ArgumentError('invalid source argument, expected file name or '
-                            'tables.File object, found: %r' % source)
+                            f'tables.File object, found: {source!r}')
 
     try:
         yield h5file
@@ -175,9 +171,9 @@ def _get_hdf5_file(source, mode='r'):
             h5file.close()
 
 
-def iterhdf5(source, where, name, condition, condvars, start, stop, step):
+def iterhdf5(source, where, name, condition, condvars, start, stop, step, allow_pickle):
 
-    with _get_hdf5_table(source, where, name) as h5tbl:
+    with _get_hdf5_table(source, where, name, allow_pickle=allow_pickle) as h5tbl:
 
         # header row
         hdr = tuple(h5tbl.colnames)
@@ -197,7 +193,7 @@ def iterhdf5(source, where, name, condition, condvars, start, stop, step):
 
 
 def fromhdf5sorted(source, where=None, name=None, sortby=None, checkCSI=False,
-                   start=None, stop=None, step=None):
+                   start=None, stop=None, step=None, allow_pickle=False):
     """
     Provides access to an HDF5 table, sorted by an indexed column, e.g.::
 
@@ -248,13 +244,13 @@ def fromhdf5sorted(source, where=None, name=None, sortby=None, checkCSI=False,
     assert sortby is not None, 'no column specified to sort by'
     return HDF5SortedView(source, where=where, name=name,
                           sortby=sortby, checkCSI=checkCSI,
-                          start=start, stop=stop, step=step)
+                          start=start, stop=stop, step=step, allow_pickle=allow_pickle)
 
 
 class HDF5SortedView(Table):
 
     def __init__(self, source, where=None, name=None, sortby=None,
-                 checkCSI=False, start=None, stop=None, step=None):
+                 checkCSI=False, start=None, stop=None, step=None, allow_pickle=False):
         self.source = source
         self.where = where
         self.name = name
@@ -263,15 +259,17 @@ class HDF5SortedView(Table):
         self.start = start
         self.stop = stop
         self.step = step
+        self.allow_pickle = allow_pickle
 
     def __iter__(self):
         return iterhdf5sorted(self.source, self.where, self.name, self.sortby,
-                              self.checkCSI, self.start, self.stop, self.step)
+                              self.checkCSI, self.start, self.stop, self.step,
+                              self.allow_pickle)
 
 
-def iterhdf5sorted(source, where, name, sortby, checkCSI, start, stop, step):
+def iterhdf5sorted(source, where, name, sortby, checkCSI, start, stop, step, allow_pickle):
 
-    with _get_hdf5_table(source, where, name) as h5tbl:
+    with _get_hdf5_table(source, where, name, allow_pickle=allow_pickle) as h5tbl:
 
         # header row
         hdr = tuple(h5tbl.colnames)
@@ -321,7 +319,7 @@ def tohdf5(table, source, where=None, name=None, create=False, drop=False,
     it = iter(table)
 
     if create:
-        with _get_hdf5_file(source, mode='a') as h5file:
+        with _get_hdf5_file(source, mode='a', allow_pickle=False) as h5file:
 
             if drop:
                 try:
@@ -346,7 +344,7 @@ def tohdf5(table, source, where=None, name=None, create=False, drop=False,
                                 byteorder=byteorder,
                                 createparents=createparents)
 
-    with _get_hdf5_table(source, where, name, mode='a') as h5table:
+    with _get_hdf5_table(source, where, name, mode='a', allow_pickle=False) as h5table:
 
         # truncate the existing table
         h5table.truncate(0)
@@ -358,14 +356,14 @@ def tohdf5(table, source, where=None, name=None, create=False, drop=False,
 Table.tohdf5 = tohdf5
 
 
-def appendhdf5(table, source, where=None, name=None):
+def appendhdf5(table, source, where=None, name=None, allow_pickle=False):
     """
     As :func:`petl.io.hdf5.tohdf5` but don't truncate the target table before
     loading.
 
     """
 
-    with _get_hdf5_table(source, where, name, mode='a') as h5table:
+    with _get_hdf5_table(source, where, name, mode='a', allow_pickle=allow_pickle) as h5table:
 
         # load the data
         _insert(table, h5table)

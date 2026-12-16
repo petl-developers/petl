@@ -1,7 +1,3 @@
-# -*- coding: utf-8 -*-
-from __future__ import absolute_import, print_function, division
-
-
 # standard library dependencies
 try:
     # prefer lxml as it supports XPath
@@ -9,18 +5,18 @@ try:
 except ImportError:
     import xml.etree.ElementTree as etree
 
-from operator import attrgetter
 import itertools
 import re
-from xml.sax.saxutils import escape as _xml_escape
+from operator import attrgetter
 from string import Formatter
-from petl.compat import string_types, text_type
+from xml.sax.saxutils import escape as _xml_escape
 
+from petl.compat import string_types, text_type
+from petl.io.sources import read_source_from_arg
+from petl.io.text import totext
 
 # internal dependencies
 from petl.util.base import Table, fieldnames, iterpeek
-from petl.io.sources import read_source_from_arg
-from petl.io.text import totext
 
 
 def fromxml(source, *args, **kwargs):
@@ -210,8 +206,8 @@ class XmlView(Table):
                 yield flds
 
                 # setup value getters
-                vmatches = dict()
-                vgetters = dict()
+                vmatches = {}
+                vgetters = {}
                 for f in flds:
                     vmatch = self.vdict[f]
                     if isinstance(vmatch, string_types):
@@ -407,9 +403,9 @@ def toxml(table, target=None,
 
 # List forbidden XML 1.0 controls and U+FFFE/U+FFFF explicitly for CodeQL.
 _invalid_xml_chars = re.compile(
-    u'[\x00\x01\x02\x03\x04\x05\x06\x07\x08\x0b\x0c'
-    u'\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19'
-    u'\x1a\x1b\x1c\x1d\x1e\x1f\ufffe\uffff]')
+    '[\x00\x01\x02\x03\x04\x05\x06\x07\x08\x0b\x0c'
+    '\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19'
+    '\x1a\x1b\x1c\x1d\x1e\x1f\ufffe\uffff]')
 
 
 def _escape_xml_text(value, entities):
@@ -421,7 +417,7 @@ def _escape_xml_text(value, entities):
     return _xml_escape(value, entities)
 
 
-class _XmlTemplate(object):
+class _XmlTemplate:
     """Escape formatted fields without changing the writer's row semantics."""
 
     def __init__(self, template, entities):

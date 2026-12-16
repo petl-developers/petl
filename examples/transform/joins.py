@@ -1,10 +1,8 @@
-from __future__ import absolute_import, print_function, division
-
-
 # join()
 ########
 
 import petl as etl
+
 table1 = [['id', 'colour'],
           [1, 'blue'],
           [2, 'red'],
@@ -46,6 +44,7 @@ table10
 ############
 
 import petl as etl
+
 table1 = [['id', 'colour'],
           [1, 'blue'],
           [2, 'red'],
@@ -62,6 +61,7 @@ table3
 #############
 
 import petl as etl
+
 table1 = [['id', 'colour'],
           [1, 'blue'],
           [2, 'red'],
@@ -78,6 +78,7 @@ table3
 #############
 
 import petl as etl
+
 table1 = [['id', 'colour'],
           [1, 'blue'],
           [2, 'red'],
@@ -94,6 +95,7 @@ table3
 #############
 
 import petl as etl
+
 table1 = [['id', 'colour'],
           [1, 'blue'],
           [2, 'red']]
@@ -108,6 +110,7 @@ table3
 ############
 
 import petl as etl
+
 table1 = [['id', 'colour'],
           [0, 'black'],
           [1, 'blue'],
@@ -125,6 +128,7 @@ table3
 ##############
 
 import petl as etl
+
 table1 = [['id', 'color', 'cost'], 
           [1, 'blue', 12], 
           [2, 'red', 8], 
@@ -144,6 +148,7 @@ table3
 ##########
 
 import petl as etl
+
 # join key is present in the table
 table1 = (('foo', 'bar', 'baz'),
           ('A', 1, 'apple'),

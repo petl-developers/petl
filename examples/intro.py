@@ -1,5 +1,3 @@
-from __future__ import division, print_function, absolute_import
-
 example_data = """foo,bar,baz
 a,1,3.4
 b,2,7.4
@@ -10,6 +8,7 @@ with open('example.csv', 'w') as f:
     f.write(example_data)
 
 import petl as etl
+
 table1 = etl.fromcsv('example.csv')
 table2 = etl.convert(table1, 'foo', 'upper')
 table3 = etl.convert(table2, 'bar', int)

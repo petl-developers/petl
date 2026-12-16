@@ -1,13 +1,9 @@
-from __future__ import absolute_import, print_function, division
-
-
 import operator
 from collections import OrderedDict
 from itertools import chain, islice, repeat
-from petl.compat import izip, text_type, next
 
-
-from petl.util.base import asindices, Table
+from petl.compat import text_type
+from petl.util.base import Table, asindices
 
 
 def listoflists(tbl):
@@ -122,9 +118,9 @@ def columns(table, missing=None):
         hdr = []
     flds = list(map(text_type, hdr))
     for f in flds:
-        cols[f] = list()
+        cols[f] = []
     for row in it:
-        for f, v in izip(flds, chain(row, repeat(missing))):
+        for f, v in zip(flds, chain(row, repeat(missing))):
             cols[f].append(v)
     return cols
 
@@ -152,7 +148,7 @@ def facetcolumns(table, key, missing=None):
 
     """
 
-    fct = dict()
+    fct = {}
     it = iter(table)
     try:
         hdr = next(it)
@@ -166,13 +162,13 @@ def facetcolumns(table, key, missing=None):
     for row in it:
         kv = getkey(row)
         if kv not in fct:
-            cols = dict()
+            cols = {}
             for f in flds:
-                cols[f] = list()
+                cols[f] = []
             fct[kv] = cols
         else:
             cols = fct[kv]
-        for f, v in izip(flds, chain(row, repeat(missing))):
+        for f, v in zip(flds, chain(row, repeat(missing))):
             cols[f].append(v)
 
     return fct
@@ -185,6 +181,9 @@ def cache(table, n=None):
     """
     Wrap the table with a cache that caches up to `n` rows as they are initially
     requested via iteration (cache all rows be default).
+
+    Multiple iterators can be advanced in an interleaved order without
+    duplicating rows in the cache.
 
     """
 
@@ -199,11 +198,11 @@ class CacheView(Table):
     def __init__(self, inner, n=None):
         self.inner = inner
         self.n = n
-        self._cache = list()
+        self._cache = []
         self.cachecomplete = False
 
     def clearcache(self):
-        self._cache = list()
+        self._cache = []
         self.cachecomplete = False
 
     def __iter__(self):
@@ -216,9 +215,10 @@ class CacheView(Table):
 
             # serve the remainder from the inner iterator
             it = iter(self.inner)
-            for row in islice(it, len(self._cache), None):
-                # maybe there's more room in the cache?
-                if not self.n or len(self._cache) < self.n:
+            offset = len(self._cache)
+            for index, row in enumerate(islice(it, offset, None), offset):
+                # Another iterator may already have cached this row.
+                if index == len(self._cache) and (not self.n or len(self._cache) < self.n):
                     self._cache.append(row)
                 yield row
 

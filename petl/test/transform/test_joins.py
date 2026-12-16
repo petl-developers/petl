@@ -1,4 +1,4 @@
-from __future__ import absolute_import, division, print_function
+import pytest
 
 from petl import (
     antijoin,
@@ -490,6 +490,26 @@ def test_leftjoin():
     _test_leftjoin(leftjoin)
 
 
+@pytest.mark.parametrize('join_impl', [leftjoin, outerjoin])
+@pytest.mark.parametrize('presorted', [False, True])
+@pytest.mark.parametrize('right, expect', [
+    ((('id', 'shape'),),
+     (('id', 'amount', 'shape'),
+      (None, 10, None), (None, 20, None), (2, 30, None))),
+    ((('id', 'shape'), (None, 'square')),
+     (('id', 'amount', 'shape'),
+      (None, 10, 'square'), (None, 20, 'square'), (2, 30, None))),
+    ((('id', 'shape'), (2, 'circle')),
+     (('id', 'amount', 'shape'),
+      (None, 10, None), (None, 20, None), (2, 30, 'circle'))),
+])
+def test_leftjoin_none_key(join_impl, presorted, right, expect):
+    left = (('id', 'amount'), (None, 10), (None, 20), (2, 30))
+    actual = join_impl(left, right, key='id', presorted=presorted)
+    ieq(expect, actual)
+    ieq(expect, actual)
+
+
 def _test_rightjoin_1(rightjoin_impl):
 
     table1 = (('id', 'colour'),
@@ -948,6 +968,13 @@ def test_crossjoin():
     ieq(expect3, table3)
 
 
+def test_crossjoin_single_pass_inputs():
+    left = iter([('a',), (1,), (2,)])
+    right = iter([('b',), ('x',), ('y',)])
+    rows = [row for row in crossjoin(left, right)]
+    assert rows == [('a', 'b'), (1, 'x'), (1, 'y'), (2, 'x'), (2, 'y')]
+
+
 def test_crossjoin_empty():
 
     table1 = (('id', 'colour'),
@@ -1112,6 +1139,21 @@ def _test_antijoin_uneven_rows(antijoin_impl):
                (5, 'white'))
     ieq(expect3, table3)
 
+    # rows too short to hold the key: the missing key reads as None
+    table4 = (('id', 'colour'),
+              (),
+              (0, 'blue'),
+              (2, 'red'))
+    table5 = (('identifier', 'shape'),
+              (),
+              (2, 'square'))
+    ieq((('id', 'colour'), (0, 'blue')),
+        antijoin_impl(table4, table5, lkey='id', rkey='identifier'))
+    ieq((('id', 'colour'), (), (0, 'blue')),
+        antijoin_impl(table4, (('identifier',), (2,)), lkey='id', rkey='identifier'))
+    ieq((('id', 'colour'), (), (0, 'blue'), (2, 'red')),
+        antijoin_impl(table4, (('identifier',), (3,)), lkey='id', rkey='identifier'))
+
 def _test_antijoin(antijoin_impl):
     _test_antijoin_basics(antijoin_impl)
     _test_antijoin_empty(antijoin_impl)
@@ -1122,6 +1164,86 @@ def _test_antijoin(antijoin_impl):
 
 def test_antijoin():
     _test_antijoin(antijoin)
+
+
+@pytest.mark.parametrize('presorted', [False, True])
+@pytest.mark.parametrize('left, expect', [
+    ((('id', 'amount'), (None, 10)),
+     (('id', 'amount'), (None, 10))),
+    ((('id', 'amount'), (None, 10), (None, 20)),
+     (('id', 'amount'), (None, 10), (None, 20))),
+    ((('id', 'amount'), (None, 10), (None, 20), (2, 30)),
+     (('id', 'amount'), (None, 10), (None, 20), (2, 30))),
+])
+def test_antijoin_empty_right_none_key(presorted, left, expect):
+    actual = antijoin(left, (('id',),), key='id', presorted=presorted)
+    ieq(expect, actual)
+    ieq(expect, actual)
+
+
+@pytest.mark.parametrize('presorted', [False, True])
+@pytest.mark.parametrize('right, expect', [
+    ((('identifier',),),
+     (('id', 'amount'), (None, 10), (None, 20), (2, 30), ('three', 40))),
+    ((('identifier',), (None,), (None,)),
+     (('id', 'amount'), (2, 30), ('three', 40))),
+    ((('identifier',), (None,), (2,)),
+     (('id', 'amount'), ('three', 40))),
+    ((('identifier',), (2,), ('three',)),
+     (('id', 'amount'), (None, 10), (None, 20))),
+])
+def test_antijoin_none_key_lrkey(presorted, right, expect):
+    left = (('id', 'amount'), (None, 10), (None, 20), (2, 30), ('three', 40))
+    actual = antijoin(left, right, lkey='id', rkey='identifier',
+                      presorted=presorted)
+    ieq(expect, actual)
+
+
+@pytest.mark.parametrize('presorted', [False, True])
+@pytest.mark.parametrize('left, right, expect', [
+    ((('id', 'amount'),), (('id',),), (('id', 'amount'),)),
+    ((('id', 'amount'),), (('id',), (None,)), (('id', 'amount'),)),
+    ((('id', 'amount'), (None, 10), (None, 20)),
+     (('id',), (None,)), (('id', 'amount'),)),
+    ((('id', 'amount'), (None, 10), (None, 20)),
+     (('id',), (2,)), (('id', 'amount'), (None, 10), (None, 20))),
+    ((('id', 'amount'), (2, 10), (2, 20)),
+     (('id',), (None,)), (('id', 'amount'), (2, 10), (2, 20))),
+    ((('id', 'amount'), (None, 10), (2, 20), (2, 30), (4, 40)),
+     (('id',), (None,), (2,)), (('id', 'amount'), (4, 40))),
+])
+def test_antijoin_group_exhaustion(presorted, left, right, expect):
+    ieq(expect, antijoin(left, right, key='id', presorted=presorted))
+
+
+def test_antijoin_empty_right_streaming():
+    consumed = []
+
+    def left_rows():
+        for row in (('id', 'amount'), (None, 10), (None, 20), (2, 30)):
+            consumed.append(row)
+            yield row
+
+    actual = iter(antijoin(left_rows(), iter((('id',),)),
+                          key='id', presorted=True))
+    assert next(actual) == ('id', 'amount')
+    assert consumed == [('id', 'amount')]
+    assert next(actual) == (None, 10)
+    assert consumed == [('id', 'amount'), (None, 10)]
+    ieq(((None, 20), (2, 30)), actual)
+
+
+@pytest.mark.parametrize('presorted', [False, True])
+@pytest.mark.parametrize('left', [
+    (('id', 'amount'), (1, 10), (2, 20)),
+    (('id', 'amount'), (1, 10), (2, 20), (2, 30)),
+])
+def test_antijoin_final_numeric_match(presorted, left):
+    right = (('id',), (2,))
+    expect = (('id', 'amount'), (1, 10))
+    actual = antijoin(left, right, key='id', presorted=presorted)
+    ieq(expect, actual)
+    ieq(expect, actual)
 
 
 def _test_lookupjoin_1(lookupjoin_impl):
@@ -1433,6 +1555,14 @@ def test_unjoin_negative_value_index():
     left, right = unjoin(table, -1, key='customer_id')
     ieq((('item', 'customer_id'), ('Book', 1), ('Pen', 1), ('Ruler', 2)), left)
     ieq((('customer_id', 'customer_name'), (1, 'Alice'), (2, 'Bob')), right)
+
+
+@pytest.mark.parametrize('value', [1, -1])
+def test_unjoin_implicit_key_value_index(value):
+    table = (('foo', 'bar'), (1, 'apple'), (2, 'apple'), (3, 'orange'))
+    left, right = unjoin(table, value)
+    ieq((('foo', 'bar_id'), (1, 1), (2, 1), (3, 2)), left)
+    ieq((('id', 'bar'), (1, 'apple'), (2, 'orange')), right)
 
 
 def test_unjoin_explicit_key_2():

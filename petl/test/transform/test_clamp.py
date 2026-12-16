@@ -1,8 +1,7 @@
-from __future__ import absolute_import, print_function, division
 import pytest
+
 import petl as etl
 from petl.errors import FieldSelectionError
-
 
 # ---------------------------------------------------------------------------
 # Basic behaviour
@@ -123,3 +122,41 @@ def test_clampvalues_non_comparable_passthrough():
     result = list(etl.clampvalues(table, 'v', 0, 10))
     assert result[1][0] == 1j
     assert result[2][0] == 5
+
+
+def test_clampvalues_ragged_rows():
+    """Short (ragged) rows missing the target column should pass through without IndexError."""
+    table = [['id', 'score'], [1, -5], [2], [3, 150]]
+    result = list(etl.clampvalues(table, 'score', 0, 100))
+    assert result == [['id', 'score'], (1, 0), (2,), (3, 100)]
+
+
+def test_clampvalues_boolean_passthrough():
+    """Boolean values must not be clamped even though bool subclasses int."""
+    table = [['id', 'score'], [1, False], [2, True], [3, -5], [4, 200]]
+    result = list(etl.clampvalues(table, 'score', 10, 100))
+    assert result[1][1] is False
+    assert result[2][1] is True
+    assert result[3][1] == 10
+    assert result[4][1] == 100
+
+
+def test_clampvalues_invalid_field_header_raises():
+    """Invalid field names should raise FieldSelectionError before yielding the header."""
+    table = [['id', 'score'], [1, -5]]
+    with pytest.raises(FieldSelectionError):
+        etl.clampvalues(table, 'nonexistent', 0, 100).header()
+
+
+def test_clampvalues_negative_index_valid():
+    """Valid negative column indices should resolve from the end of the header."""
+    table = [['id', 'score'], [1, -5], [2, 50], [3, 150]]
+    result = list(etl.clampvalues(table, -1, 0, 100))
+    assert result == [['id', 'score'], (1, 0), (2, 50), (3, 100)]
+
+
+def test_clampvalues_negative_index_out_of_bounds_raises():
+    """Out-of-bounds negative indices should raise FieldSelectionError, not IndexError."""
+    table = [['id', 'score'], [1, -5]]
+    with pytest.raises(FieldSelectionError):
+        list(etl.clampvalues(table, -3, 0, 100))

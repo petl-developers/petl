@@ -1,10 +1,8 @@
-from __future__ import division, print_function, absolute_import
-
-
 # duplicates()
 ##############
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           ['A', 1, 2.0],
           ['B', 2, 3.4],
@@ -24,11 +22,12 @@ table3
 ##########
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           ['A', 1, 2],
           ['B', '2', '3.4'],
           ['D', 'xyz', 9.0],
-          ['B', u'3', u'7.8'],
+          ['B', '3', '7.8'],
           ['B', '2', 42],
           ['E', None, None],
           ['D', 4, 12.3],
@@ -41,6 +40,7 @@ table2
 #############
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           ['A', 1, 2.7],
           ['B', 2, None],
@@ -57,6 +57,7 @@ table2
 ############
 
 import petl as etl
+
 table1 = [['foo', 'bar'],
           ['a', 1],
           ['b'],

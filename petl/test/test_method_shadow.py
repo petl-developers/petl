@@ -9,18 +9,11 @@ Collisions found so far: ``header`` (issue #555, PR #704), ``dicts``
 ``test_no_shadowed_api_names`` scans the source for new ones.
 """
 
-from __future__ import absolute_import, print_function, division
-
-
 import ast
 import json as _json
 import os
 from collections import OrderedDict
 from tempfile import NamedTemporaryFile
-
-
-import pytest
-
 
 import petl as etl
 from petl.test.helpers import eq_
@@ -199,7 +192,7 @@ def test_movefield_index():
 # fromavro/frombcolz need optional dependencies for a full round trip, so
 # feed the readers directly instead of installing fastavro and bcolz here.
 
-class _FakeCtable(object):
+class _FakeCtable:
 
     names = ('foo', 'bar')
 

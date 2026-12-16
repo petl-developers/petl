@@ -1,10 +1,8 @@
-from __future__ import absolute_import, print_function, division
-
-
 # melt()
 ########
 
 import petl as etl
+
 table1 = [['id', 'gender', 'age'],
           [1, 'F', 12],
           [2, 'M', 17],
@@ -28,6 +26,7 @@ table5.lookall()
 ##########
 
 import petl as etl
+
 table1 = [['id', 'variable', 'value'],
           [3, 'age', 16],
           [1, 'gender', 'F'],
@@ -79,6 +78,7 @@ table10
 #############
 
 import petl as etl
+
 table1 = [['id', 'colour'],
           [1, 'blue'],
           [2, 'red'],
@@ -93,6 +93,7 @@ table2
 #########
 
 import petl as etl
+
 table1 = [['region', 'gender', 'style', 'units'],
           ['east', 'boy', 'tee', 12],
           ['east', 'boy', 'golf', 14],
@@ -118,6 +119,7 @@ table4
 ###########
 
 import petl as etl
+
 table1 = [['foo', 'bar', 'baz'],
           ['A', 1, True],
           ['C', 7, False],
@@ -130,6 +132,7 @@ list(etl.flatten(table1))
 #############
 
 import petl as etl
+
 a = ['A', 1, True, 'C', 7, False, 'B', 2, False, 'C', 9]
 table1 = etl.unflatten(a, 3)
 table1
