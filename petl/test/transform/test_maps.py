@@ -208,6 +208,33 @@ def test_row_mapping_error_identifies_input_row(transform):
         assert error.__notes__ == [f'petl.{transform.__name__}: data row 2']
 
 
+@pytest.mark.parametrize('transform', [rowmap, rowmapmany])
+def test_row_mapping_error_identifies_malformed_input(transform):
+    table = [('value',), (1,), None]
+    with pytest.raises(TypeError) as caught:
+        list(transform(table, lambda row: [row], header=('value',), failonerror=True))
+    if hasattr(BaseException, 'add_note'):
+        assert caught.value.__notes__ == [f'petl.{transform.__name__}: data row 2']
+
+
+@pytest.mark.skipif(not hasattr(BaseException, 'add_note'), reason='Python 3.11+')
+def test_reused_mapping_error_keeps_only_current_location():
+    error = ValueError('invalid value')
+    error.add_note('check the input format')
+
+    def mapper(row):
+        if row.value == 'bad':
+            raise error
+        return row
+
+    with pytest.raises(ValueError):
+        list(rowmap([('value',), ('ok',), ('bad',)], mapper, ('value',), True))
+    with pytest.raises(ValueError) as caught:
+        list(rowmapmany([('value',), ('bad',)], mapper, ('value',), True))
+    assert caught.value is error
+    assert error.__notes__ == ['check the input format', 'petl.rowmapmany: data row 1']
+
+
 def test_rowmap_preserves_error_with_nonstandard_notes():
     error = ValueError('invalid value')
     error.__notes__ = 'custom metadata'

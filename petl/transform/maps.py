@@ -1,4 +1,5 @@
 import operator
+import re
 from collections import OrderedDict
 
 from petl import config
@@ -219,11 +220,30 @@ class RowMapView(Table):
 
 def _note_input_row(error, operation, row_number):
     if hasattr(BaseException, 'add_note'):
+        notes = getattr(error, '__notes__', None)
+        if isinstance(notes, list):
+            # A mapper can raise the same exception instance on a later row.
+            notes[:] = [
+                note for note in notes
+                if not (isinstance(note, str) and
+                        re.fullmatch(r'petl\.rowmap(?:many)?: data row [0-9]+', note))
+            ]
         try:
             BaseException.add_note(error, f'petl.{operation}: data row {row_number}')
         except TypeError:
             # A custom exception may already use __notes__ for a non-list value.
             pass
+
+
+def _mapping_records(rows, flds, failonerror, operation):
+    for number, row in enumerate(rows, start=1):
+        try:
+            record = Record(row, flds)
+        except Exception as error:
+            if failonerror and failonerror != 'inline':
+                _note_input_row(error, operation, number)
+            raise
+        yield number, record
 
 
 def iterrowmap(source, rowmapper, header, failonerror):
@@ -234,8 +254,7 @@ def iterrowmap(source, rowmapper, header, failonerror):
         return
     flds = list(map(text_type, hdr))
     yield tuple(header)
-    it = (Record(row, flds) for row in it)
-    for row_number, row in enumerate(it, start=1):
+    for row_number, row in _mapping_records(it, flds, failonerror, 'rowmap'):
         try:
             outrow = rowmapper(row)
             yield tuple(outrow)
@@ -334,8 +353,7 @@ def iterrowmapmany(source, rowgenerator, header, failonerror):
         return
     flds = list(map(text_type, hdr))
     yield tuple(header)
-    it = (Record(row, flds) for row in it)
-    for row_number, row in enumerate(it, start=1):
+    for row_number, row in _mapping_records(it, flds, failonerror, 'rowmapmany'):
         try:
             for outrow in rowgenerator(row):
                 yield tuple(outrow)
