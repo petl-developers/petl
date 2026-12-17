@@ -672,11 +672,15 @@ class Record(tuple):
         try:
             idx = flds.index(f)
         except ValueError:
+            # A custom field comparison can itself raise ValueError. Keep the
+            # membership check on the exceptional path so those errors surface.
+            if f in flds:
+                raise
             raise AttributeError(
                 'item ' + repr(f) + ' not in fields ' + repr(flds)
             ) from None
         try:
-            return tuple.__getitem__(self, idx)
+            return super(Record, self).__getitem__(idx)
         except IndexError:  # handle short rows
             return self.missing
 
