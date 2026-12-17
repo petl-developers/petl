@@ -210,6 +210,20 @@ def test_records_headerless():
     ieq(expect, actual)
 
 
+def test_record_attribute_scans_fields_once():
+    comparisons = []
+
+    class Field(str):
+        def __eq__(self, other):
+            comparisons.append(self)
+            return super().__eq__(other)
+
+    fields = [Field('first'), Field('target'), Field('target')]
+    record = base.Record((1, 2, 3), fields)
+    assert record.target == 2
+    assert len(comparisons) == 2
+
+
 def test_records_errors():
     table = (('foo', 'bar'), ('a', 1), ('b', 2))
     actual = records(table)
