@@ -489,11 +489,19 @@ def _writejson(source, obj, prefix, suffix, *args, **kwargs):
 def _writeobj(encoder, obj, f, prefix, suffix, lines=False):
     if prefix is not None:
         f.write(prefix)
+    # encode() one record at a time: it uses the C encoder when available,
+    # iterencode() never does, and the output is not built in memory as a whole
     if lines:
         for rec in obj:
-            for chunk in encoder.iterencode(rec):
-                f.write(chunk)
+            f.write(encoder.encode(rec))
             f.write('\n')
+    elif encoder.indent is None:
+        f.write('[')
+        for i, rec in enumerate(obj):
+            if i:
+                f.write(encoder.item_separator)
+            f.write(encoder.encode(rec))
+        f.write(']')
     else:
         for chunk in encoder.iterencode(obj):
             f.write(chunk)
