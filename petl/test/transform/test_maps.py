@@ -1,6 +1,8 @@
 from collections import OrderedDict
 from functools import partial
 
+import pytest
+
 from petl.test.failonerror import assert_failonerror
 from petl.test.helpers import ieq
 from petl.transform.maps import fieldmap, rowmap, rowmapmany
@@ -187,6 +189,35 @@ def test_rowmap_failonerror():
     assert_failonerror(
             input_fn=partial(rowmap, input_, mapper, header=('foo',)),
             expected_output=expect_)
+
+
+@pytest.mark.parametrize('transform', [rowmap, rowmapmany])
+def test_row_mapping_error_identifies_input_row(transform):
+    error = ValueError('invalid value')
+
+    def mapper(row):
+        if row.value == 'bad':
+            raise error
+        return [(1,), (2,)] if transform is rowmapmany else (1,)
+
+    table = [('value',), ('ok',), ('bad',)]
+    with pytest.raises(ValueError) as caught:
+        list(transform(table, mapper, header=('result',), failonerror=True))
+    assert caught.value is error
+    if hasattr(BaseException, 'add_note'):
+        assert error.__notes__ == [f'petl.{transform.__name__}: data row 2']
+
+
+def test_rowmap_preserves_error_with_nonstandard_notes():
+    error = ValueError('invalid value')
+    error.__notes__ = 'custom metadata'
+
+    def mapper(row):
+        raise error
+
+    with pytest.raises(ValueError) as caught:
+        list(rowmap([('a',), (1,)], mapper, header=('b',), failonerror=True))
+    assert caught.value is error
 
 
 def test_recordmap():
