@@ -226,6 +226,8 @@ def test_record_attribute_scans_fields_once():
 
 def test_record_attribute_respects_tuple_subclass():
     class ScaledTuple(tuple):
+        __slots__ = ()
+
         def __getitem__(self, key):
             return super().__getitem__(key) * 2
 
