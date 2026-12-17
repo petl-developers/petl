@@ -846,10 +846,15 @@ def intervaljoinvalues(left, right, value, lstart='start', lstop='stop',
     else:
         lkp = facetintervallookup(right, rkey, start=rstart, stop=rstop,
                                   value=value, include_stop=include_stop)
+        # build the key like the facet lookup does, so compound keys match
+        if isinstance(lkey, (list, tuple)):
+            getlkey = itemgetter(*lkey)
+        else:
+            getlkey = itemgetter(lkey)
 
         def f(row):
             # a key missing from the right table has no overlapping intervals
-            facet = lkp.get(row[lkey])
+            facet = lkp.get(getlkey(row))
             if facet is None:
                 return []
             return facet.search(row[lstart], row[lstop])
