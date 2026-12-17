@@ -355,7 +355,8 @@ def itersearch(table, pattern, field, flags, complement):
         hdr = next(it)
     except StopIteration:
         return
-    yield tuple(hdr)
+    # the header may be a one-shot iterator
+    hdr = tuple(hdr)
 
     if field is None:
         # search whole row
@@ -371,6 +372,8 @@ def itersearch(table, pattern, field, flags, complement):
         # whole-row search above
         test = lambda r: any(prog.search(text_type(r[i]))
                              for i in indices if i < len(r))
+    # the field is checked before the header is returned
+    yield hdr
     # complement==False, return rows that match
     if not complement:
         for row in it:
