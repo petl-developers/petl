@@ -2,7 +2,7 @@ import re
 from collections.abc import Iterator
 
 from petl.compat import text_type
-from petl.errors import ArgumentError
+from petl.errors import ArgumentError, FieldSelectionError
 from petl.transform.basics import TransformError
 from petl.transform.conversions import convert
 from petl.util.base import Table, asindices
@@ -355,20 +355,25 @@ def itersearch(table, pattern, field, flags, complement):
         hdr = next(it)
     except StopIteration:
         return
-    flds = list(map(text_type, hdr))
-    yield tuple(hdr)
+    # the header may be a one-shot iterator
+    hdr = tuple(hdr)
 
     if field is None:
         # search whole row
         test = lambda r: any(prog.search(text_type(v)) for v in r)
     else:
         # count negative indices from the header, not from a short row
-        indices = [i + len(hdr) if i < 0 else i
-                   for i in asindices(hdr, field)]
+        indices = []
+        for i in asindices(hdr, field):
+            if i < -len(hdr):
+                raise FieldSelectionError(i)
+            indices.append(i + len(hdr) if i < 0 else i)
         # a cell missing from a short row has nothing to match, as in the
         # whole-row search above
         test = lambda r: any(prog.search(text_type(r[i]))
                              for i in indices if i < len(r))
+    # the field is checked before the header is returned
+    yield hdr
     # complement==False, return rows that match
     if not complement:
         for row in it:
