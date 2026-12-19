@@ -413,8 +413,9 @@ def tojson(table, source=None, prefix=None, suffix=None, *args, **kwargs):
 
 
     Set `lines=True` to write one JSON object per line (https://jsonlines.org/).
-    This requires `indent=None` (the default). Other values, including zero,
-    insert line breaks within records and raise :class:`ValueError`.
+    This requires `indent=None` (the default) and separators without line
+    breaks. Indentation (including zero) or a carriage return or newline
+    in either separator raises :class:`ValueError` before opening the file.
 
         >>> import petl as etl
         >>> table1 = [['name', 'wins'],
@@ -457,8 +458,8 @@ def tojsonarrays(table, source=None, prefix=None, suffix=None,
         ... print(open('example.file4.json').read())
         [["a", 1], ["b", 2], ["c", 2]]
 
-    As with :func:`tojson`, `lines=True` requires `indent=None` so that each
-    array fits on a single line.
+    As with :func:`tojson`, `lines=True` requires `indent=None` and
+    separators without line breaks so each array fits on a single line.
 
     Note that this is currently not streaming, all data is loaded into memory
     before being written to the file.
@@ -478,8 +479,12 @@ Table.tojsonarrays = tojsonarrays
 def _writejson(source, obj, prefix, suffix, *args, **kwargs):
     lines = kwargs.pop('lines', False)
     encoder = JSONEncoder(*args, **kwargs)
-    if lines and encoder.indent is not None:
-        raise ValueError('indent must be None when lines=True')
+    if lines:
+        if encoder.indent is not None:
+            raise ValueError('indent must be None when lines=True')
+        for separator in (encoder.item_separator, encoder.key_separator):
+            if '\n' in separator or '\r' in separator:
+                raise ValueError('separators cannot contain line breaks when lines=True')
     source = write_source_from_arg(source)
     with source.open('wb') as f:
         # wrap buffer for text IO

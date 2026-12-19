@@ -27,6 +27,24 @@ def test_json_lines_rejects_indent_before_truncating(tmpdir, writer, indent):
     assert len(json.loads(path.read())) == 2
 
 
+@pytest.mark.parametrize('writer', [tojson, tojsonarrays])
+@pytest.mark.parametrize('separators', [(',\n', ': '), (',', ':\r')])
+def test_json_lines_rejects_multiline_separators(tmpdir, writer, separators):
+    path = tmpdir.join('records.jsonl')
+    path.write('original')
+    table = [('id', 'data'), (1, {'value': 2})]
+    with pytest.raises(ValueError, match='separators'):
+        writer(table, str(path), lines=True, separators=separators)
+    assert path.read() == 'original'
+
+    writer(table, str(path), lines=True, separators=(',', ':'))
+    assert len(path.readlines()) == 1
+    record = json.loads(path.read())
+
+    writer(table, str(path), separators=separators)
+    assert json.loads(path.read()) == [record]
+
+
 @pytest.mark.parametrize('lines', [False, True])
 @pytest.mark.parametrize('header', [None, ['amount', 'count', 'constant']])
 def test_fromjson_decoder_options(tmpdir, lines, header):
