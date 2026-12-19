@@ -326,6 +326,15 @@ def test_cat_duplicate_columns_issue561():
     ieq(expect, actual)
 
 
+def test_cat_duplicate_fields_in_later_tables():
+    first = (("id", "amount"), (1, 10))
+    second = (("amount", "id", "amount"), (20, 2, 5))
+    third = (("id", "amount", "amount"), (3, 30, 7))
+
+    expect = (("id", "amount", "amount"), (1, 10, "-"), (2, 20, 5), (3, 30, 7))
+    ieq(expect, cat(first, second, third, missing="-"))
+
+
 def test_stack_dupfields():
     table1 = (('foo', 'foo'),
               (1, 'A'),
