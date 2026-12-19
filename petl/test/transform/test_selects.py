@@ -366,6 +366,28 @@ def test_facet_2():
     ieq(fct['cc'], expect_fctc)  # check can iterate twice
 
 
+def test_facet_compound_key_keeps_short_rows():
+    header = ("region", "unit")
+    table = [header, ("west",), ("east", "A"), (), ("west", None)]
+    groups = facet(table, ("region", "unit"))
+
+    assert list(groups["west", None]) == [header, ("west",), ("west", None)]
+    assert list(groups[None, None]) == [header, ()]
+    assert list(groups["east", "A"]) == [header, ("east", "A")]
+
+
+def test_select_compound_key_fills_only_missing_fields():
+    table = [("region", "unit"), ("west",), ("east",), ("west", "A")]
+    result = select(
+        table,
+        ("unit", "region"),
+        lambda key: key == ("?", "west"),
+        missing="?",
+        complement=True,
+    )
+    assert list(result) == [table[0], ("east",), ("west", "A")]
+
+
 def test_facet_empty():
     table = (('foo', 'bar'),)
     actual = facet(table, 'foo')

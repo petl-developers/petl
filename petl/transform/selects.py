@@ -50,6 +50,10 @@ def select(table, *args, **kwargs):
         | 'a' |   2 | 88.2 |
         +-----+-----+------+
 
+    When selecting on multiple fields, the condition receives a tuple of
+    values. Each absent field in a short row is replaced by `missing`
+    (default `None`).
+
     The complement of the selection can be returned (i.e., the query can be
     inverted) by providing `complement=True` as a keyword argument.
 
@@ -123,7 +127,13 @@ def iterfieldselect(source, field, where, complement, missing):
         try:
             v = getv(row)
         except IndexError:
-            v = missing
+            if len(indices) == 1:
+                v = missing
+            else:
+                # Match the compound keys that facet() collects with values().
+                v = tuple(
+                    row[i] if -len(row) <= i < len(row) else missing for i in indices
+                )
         if bool(where(v)) != complement:  # XOR
             yield tuple(row)
 
