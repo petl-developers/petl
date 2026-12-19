@@ -8,6 +8,7 @@ from petl.transform.selects import (
     rowlenselect,
     select,
     selectcontains,
+    selecteq,
     selectgt,
     selectin,
     selectlt,
@@ -376,16 +377,10 @@ def test_facet_compound_key_keeps_short_rows():
     assert list(groups["east", "A"]) == [header, ("east", "A")]
 
 
-def test_select_compound_key_fills_only_missing_fields():
-    table = [("region", "unit"), ("west",), ("east",), ("west", "A")]
-    result = select(
-        table,
-        ("unit", "region"),
-        lambda key: key == ("?", "west"),
-        missing="?",
-        complement=True,
-    )
-    assert list(result) == [table[0], ("east",), ("west", "A")]
+def test_selecteq_compound_key_keeps_scalar_missing_value():
+    table = [("region", "unit"), ("west",), ("east", "A")]
+    result = selecteq(table, ("unit", "region"), None)
+    assert list(result) == [table[0], ("west",)]
 
 
 def test_facet_empty():

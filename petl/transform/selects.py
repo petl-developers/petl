@@ -3,7 +3,8 @@ import operator
 from petl.comparison import Comparable
 from petl.compat import string_types, text_type
 from petl.errors import ArgumentError
-from petl.util.base import Record, Table, asindices, expr, values
+from petl.transform.dedup import _keygetter
+from petl.util.base import Record, Table, asindices, expr, tabulate, values
 
 
 def select(table, *args, **kwargs):
@@ -49,10 +50,6 @@ def select(table, *args, **kwargs):
         +-----+-----+------+
         | 'a' |   2 | 88.2 |
         +-----+-----+------+
-
-    When selecting on multiple fields, the condition receives a tuple of
-    values. Each absent field in a short row is replaced by `missing`
-    (default `None`).
 
     The complement of the selection can be returned (i.e., the query can be
     inverted) by providing `complement=True` as a keyword argument.
@@ -127,13 +124,7 @@ def iterfieldselect(source, field, where, complement, missing):
         try:
             v = getv(row)
         except IndexError:
-            if len(indices) == 1:
-                v = missing
-            else:
-                # Match the compound keys that facet() collects with values().
-                v = tuple(
-                    row[i] if -len(row) <= i < len(row) else missing for i in indices
-                )
+            v = missing
         if bool(where(v)) != complement:  # XOR
             yield tuple(row)
 
@@ -512,17 +503,32 @@ def facet(table, key):
         | 'b' |   3 | False |
         +-----+-----+-------+
 
+    For compound keys, each missing field in a short row contributes
+    ``None`` to the key. The row itself is returned unchanged.
+
     See also :func:`petl.util.materialise.facetcolumns`.
 
     """
 
     fct = {}
     for v in set(values(table, key)):
-        fct[v] = selecteq(table, key, v)
+        fct[v] = _facetrows(table, key, v)
     return fct
 
 
 Table.facet = facet
+
+
+@tabulate
+def _facetrows(table, key, value):
+    """Match the keys collected by values(), including partial compound keys."""
+    it = iter(table)
+    hdr = next(it, ())
+    getkey = _keygetter(asindices(hdr, key))
+    yield tuple(hdr)
+    for row in it:
+        if getkey(row) == value:
+            yield tuple(row)
 
 
 def biselect(table, *args, **kwargs):
