@@ -1,5 +1,7 @@
 """Regression tests for the root petl package public API surface."""
 
+import builtins
+
 import petl
 import petl.io
 from petl.test.helpers import ieq
@@ -29,3 +31,12 @@ def test_base_fromcolumns_exports():
 
     result4 = petl.base.fromcolumns(rows1, header=header1)
     ieq(expected1, result4)
+
+
+def test_compat_names_imported_by_frictionless():
+    # frictionless 4.x and 5.x import these at module level, so removing
+    # them breaks ``import frictionless.steps``.
+    from petl.compat import next, text_type
+
+    assert next is builtins.next
+    assert text_type is str
