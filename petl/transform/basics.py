@@ -333,9 +333,10 @@ def cat(*tables, **kwargs):
     the value of the `missing` keyword argument.
 
     By default, the fields for the output table will be determined as the
-    union of all fields found in the input tables. Use the `header` keyword
-    argument to override this behaviour and specify a fixed set of fields for
-    the output table.
+    union of all fields found in the input tables. Repeated field names
+    are matched in order, keeping as many occurrences as appear in any
+    one input table. Use the `header` keyword argument to specify a fixed
+    set of fields for the output table.
 
     An iterator supplied as ``header`` is read once on first iteration
     and reused for subsequent passes. Repeatable header sequences remain live.
@@ -374,9 +375,11 @@ def itercat(sources, missing, header):
         # determine output fields by gathering all fields found in the sources
         outhdr = list(hdrs[0])
         for hdr in hdrs[1:]:
+            remaining = list(outhdr)
             for h in hdr:
-                if h not in outhdr:
-                    # add any new fields as we find them
+                if h in remaining:
+                    remaining.remove(h)
+                else:
                     outhdr.append(h)
     else:
         # predetermined output fields
