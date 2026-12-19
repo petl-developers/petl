@@ -264,7 +264,9 @@ Table.convert = convert
 def convertall(table, *args, **kwargs):
     """
     Convenience function to convert all fields in the table using a common
-    function or mapping. See also :func:`convert`.
+    function or mapping. All occurrences of each original field name are
+    converted. Assigning a converter by name still targets the first
+    occurrence. See also :func:`convert`.
 
     The ``where`` keyword argument can be given with a callable or expression
     which is evaluated on each row and which should return True if the
@@ -273,7 +275,10 @@ def convertall(table, *args, **kwargs):
     """
 
     # TODO don't read the data twice!
-    return convert(table, fieldnames(table), *args, **kwargs)
+    view = convert(table, fieldnames(table), *args, **kwargs)
+    if args:
+        view._repeat_converters = view.converters.copy()
+    return view
 
 
 Table.convertall = convertall
@@ -355,6 +360,8 @@ Table.convertnumbers = convertnumbers
 
 class FieldConvertView(Table):
 
+    _repeat_converters = None
+
     def __init__(self, source, converters=None, failonerror=None,
                  errorvalue=None, where=None, pass_row=False, trusted=True):
         self.source = source
@@ -375,14 +382,15 @@ class FieldConvertView(Table):
 
     def __iter__(self):
         return iterfieldconvert(self.source, self.converters, self.failonerror,
-                                self.errorvalue, self.where, self.pass_row, self.trusted)
+                                self.errorvalue, self.where, self.pass_row,
+                                self.trusted, self._repeat_converters)
 
     def __setitem__(self, key, value):
         self.converters[key] = value
 
 
 def iterfieldconvert(source, converters, failonerror, errorvalue, where,
-                     pass_row, trusted):
+                     pass_row, trusted, repeat_converters=None):
 
     # grab the fields in the source table
     it = iter(source)
@@ -392,6 +400,17 @@ def iterfieldconvert(source, converters, failonerror, errorvalue, where,
         yield tuple(hdr)  # these are not modified
     except StopIteration:
         hdr = flds = []  # converters will fail selecting a field
+
+    # Resolve repeated names against this iteration's header, after any reorder.
+    if repeat_converters and len(set(flds)) < len(flds):
+        converters = converters.copy()
+        seen = set()
+        for i, name in enumerate(flds):
+            if name in seen and name in converters and name in repeat_converters:
+                if i - len(flds) in converters:
+                    continue
+                converters.setdefault(i, repeat_converters[name])
+            seen.add(name)
 
     # build converter functions
     converter_functions = {}

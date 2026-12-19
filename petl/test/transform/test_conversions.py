@@ -243,6 +243,33 @@ def test_convertall():
     ieq(expect, table2)
 
 
+def test_convertall_repeated_field_names():
+    table = (('fee', 'id', 'fee'), ('12', '2', '5'))
+    converted = convertall(table, int)
+    ieq((table[0], (12, 2, 5)), converted)
+    converted['fee'] = None
+    ieq((table[0], ('12', 2, 5)), converted)
+
+
+def test_convertall_reordered_repeated_fields():
+    table = [('fee', 'fee', 'id'), ('12', '5', '2')]
+    converted = convertall(table, int)
+    converted['fee'] = None
+    table[:] = [('id', 'fee', 'fee'), ('2', '12', '5')]
+    ieq((table[0], (2, '12', 5)), converted)
+    converted[-1] = None
+    ieq((table[0], (2, '12', '5')), converted)
+
+
+def test_convertall_new_field_names():
+    table = [('a', 'b'), ('1', '2')]
+    converted = convertall(table, int)
+    table[:] = [('a', 'b', 'c', 'c'), ('1', '2', 'open', 'closed')]
+    ieq((table[0], (1, 2, 'open', 'closed')), converted)
+    converted['c'] = str.upper
+    ieq((table[0], (1, 2, 'OPEN', 'closed')), converted)
+
+
 def test_convertnumbers():
 
     table1 = (('foo', 'bar', 'baz', 'quux'),
