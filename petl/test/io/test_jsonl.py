@@ -5,9 +5,44 @@ from tempfile import NamedTemporaryFile
 
 import pytest
 
-from petl import fromjson, tojson
+from petl import fromjson, tojson, tojsonarrays
 from petl.io.json import iterjlines
 from petl.test.helpers import ieq
+
+
+@pytest.mark.parametrize('writer', [tojson, tojsonarrays])
+@pytest.mark.parametrize('indent', [0, 2, ''])
+def test_json_lines_rejects_indent_before_truncating(tmpdir, writer, indent):
+    path = tmpdir.join('records.jsonl')
+    path.write('original')
+    table = [('id',), (1,), (2,)]
+    with pytest.raises(ValueError, match='indent'):
+        writer(table, str(path), lines=True, indent=indent)
+    assert path.read() == 'original'
+
+    writer(table, str(path), lines=True, indent=None)
+    assert len([json.loads(line) for line in path.readlines()]) == 2
+
+    writer(table, str(path), indent=indent)
+    assert len(json.loads(path.read())) == 2
+
+
+@pytest.mark.parametrize('writer', [tojson, tojsonarrays])
+@pytest.mark.parametrize('separators', [(',\n', ': '), (',', ':\r')])
+def test_json_lines_rejects_multiline_separators(tmpdir, writer, separators):
+    path = tmpdir.join('records.jsonl')
+    path.write('original')
+    table = [('id', 'data'), (1, {'value': 2})]
+    with pytest.raises(ValueError, match='separators'):
+        writer(table, str(path), lines=True, separators=separators)
+    assert path.read() == 'original'
+
+    writer(table, str(path), lines=True, separators=(',', ':'))
+    assert len(path.readlines()) == 1
+    record = json.loads(path.read())
+
+    writer(table, str(path), separators=separators)
+    assert json.loads(path.read()) == [record]
 
 
 @pytest.mark.parametrize('lines', [False, True])
