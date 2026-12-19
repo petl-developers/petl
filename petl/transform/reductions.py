@@ -9,7 +9,15 @@ from petl.errors import ArgumentError, FieldSelectionError
 from petl.transform.basics import cut
 from petl.transform.dedup import distinct
 from petl.transform.sorts import mergesort, sort
-from petl.util.base import Table, asindices, iterpeek, records, rowgroupby, values
+from petl.util.base import (
+    Table,
+    _reusable_header,
+    asindices,
+    iterpeek,
+    records,
+    rowgroupby,
+    values,
+)
 from petl.util.counting import nrows
 
 
@@ -43,6 +51,8 @@ def rowreduce(table, key, reducer, header=None, presorted=False,
         | 'c' |      4 |
         +-----+--------+
     
+    A header iterator is read on first use and reused on subsequent passes.
+
     N.B., this is not strictly a "reduce" in the sense of the standard Python
     :func:`reduce` function, i.e., the `reducer` function is *not* applied 
     recursively to values within a group, rather it is applied once to each row 
@@ -71,7 +81,7 @@ class RowReduceView(Table):
             self.source = sort(source, key, buffersize=buffersize, 
                                tempdir=tempdir, cache=cache)
         self.key = key
-        self._header = header
+        self._header = _reusable_header(header)
         self.reducer = reducer
 
     def __iter__(self):
