@@ -1024,3 +1024,20 @@ def test_groupselectextreme_presorted_spill_and_iterators(select, cache, tmpdir)
     assert list(result.cache()) == expected
     gc.collect()
     assert not tmpdir.listdir()
+
+
+def test_aggregate_multi_len_of_value_field():
+    # an aggregation function that needs a sized sequence, applied to a
+    # value field, must receive the values of that field as a sequence
+    table = (('foo', 'bar'), (1, 2), (1, 3), (2, 4))
+    aggregation = OrderedDict([('count', ('bar', len))])
+    expect = (('foo', 'count'), (1, 2), (2, 1))
+    ieq(expect, aggregate(table, 'foo', aggregation))
+    ieq(expect, aggregate(table, 'foo', aggregation).cache())
+
+
+def test_aggregate_multi_len_of_compound_value_field():
+    table = (('foo', 'bar', 'baz'), (1, 2, True), (1, 3, False), (2, 4, True))
+    aggregation = OrderedDict([('count', (('bar', 'baz'), len))])
+    expect = (('foo', 'count'), (1, 2), (2, 1))
+    ieq(expect, aggregate(table, 'foo', aggregation))

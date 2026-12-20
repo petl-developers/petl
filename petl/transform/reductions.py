@@ -439,13 +439,17 @@ def itermultiaggregate(source, key, aggregation):
             elif isinstance(srcfld, (list, tuple)):
                 idxs = [_aggregatesrcindex(hdr, f) for f in srcfld]
                 valgetter = operator.itemgetter(*idxs)
-                vals = (valgetter(row) for row in rows)
+                # rows are already materialised, so build the values as a list:
+                # an aggregation function such as len needs a sized sequence,
+                # as it gets from the single-field path below
+                vals = [valgetter(row) for row in rows]
                 aggval = aggfun(vals)
                 outrow.append(aggval)
             else:
                 idx = _aggregatesrcindex(hdr, srcfld)
-                # try using generator comprehension
-                vals = (row[idx] for row in rows)
+                # rows are already materialised, so build the values as a list:
+                # an aggregation function such as len needs a sized sequence
+                vals = [row[idx] for row in rows]
                 aggval = aggfun(vals)
                 outrow.append(aggval)
         yield tuple(outrow)
