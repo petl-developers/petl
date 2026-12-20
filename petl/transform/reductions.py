@@ -220,6 +220,11 @@ def aggregate(table, key, aggregation=None, value=None, presorted=False,
     The source fields of multiple aggregations may also be given by field
     index.
 
+    In a multiple aggregation, a function applied to a value field receives
+    that field's values as a list, as it does in the single aggregation form,
+    so a function such as `len` works. The rows have already been grouped, so
+    this does not change how much of the table is held in memory.
+
     """
 
     if callable(aggregation):
