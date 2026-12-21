@@ -778,6 +778,14 @@ def expr(expression_text, trusted=True):
     caller to install it (``pip install asteval``). Other import errors
     are propagated unchanged.
 
+    .. warning::
+
+        ``trusted=True`` evaluates the expression with Python's ``eval``,
+        which is not a sandbox: the expression runs with the privileges of
+        the calling process. Use it only for expressions written in your own
+        code, and pass ``trusted=False`` for expressions built from data or
+        from anything a user can influence.
+
     Note that in further versions of petl, the default value of ``trusted`` 
     will change to ``False``.
     """
