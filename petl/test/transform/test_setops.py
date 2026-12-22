@@ -308,6 +308,27 @@ def test_recordcomplement_4():
     ieq(expectation, result)
 
 
+def test_diff_sort_options(tmpdir):
+    a = [['foo'], [3], [1], [2]]
+    b = [['foo'], [2]]
+    added, subtracted = diff(a, b, buffersize=1, tempdir=str(tmpdir))
+    ieq((('foo',),), added)
+    ieq((('foo',), (1,), (3,)), subtracted)
+    assert len(tmpdir.listdir()) == 4  # one chunk for each data row
+
+
+def test_diff_without_cache():
+    a = [['foo'], [1]]
+    b = [['foo'], [1]]
+    added, subtracted = diff(a, b, cache=False)
+    ieq((('foo',),), added)
+    ieq((('foo',),), subtracted)
+    a.append([2])
+    b.append([3])
+    ieq((('foo',), (3,)), added)
+    ieq((('foo',), (2,)), subtracted)
+
+
 def test_recorddiff():
 
     tablea = (('foo', 'bar', 'baz'),
