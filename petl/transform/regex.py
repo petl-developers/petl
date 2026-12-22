@@ -8,9 +8,10 @@ from petl.transform.conversions import convert
 from petl.util.base import Table, asindices
 
 
-def _padded(row, width):
-    # a short row lacks its trailing cells; read them as None
-    return tuple(row) + (None,) * (width - len(row))
+def _fitted(row, width):
+    # a short row lacks its trailing cells; read them as None. Cells beyond the
+    # header belong to no field; drop them so new values land under their fields
+    return tuple(row[:width]) + (None,) * (width - len(row))
 
 
 def capture(table, field, pattern, newfields=None, include_original=False,
@@ -129,7 +130,7 @@ def itercapture(source, field, pattern, newfields, include_original, flags,
 
     # construct the output data
     for row in it:
-        row = _padded(row, len(hdr))
+        row = _fitted(row, len(hdr))
         value = row[field_index]
         if include_original:
             out_row = list(row)
@@ -249,7 +250,7 @@ def itersplit(source, field, pattern, newfields, include_original, maxsplit,
 
     # construct the output data
     for row in it:
-        row = _padded(row, len(hdr))
+        row = _fitted(row, len(hdr))
         value = row[field_index]
         if include_original:
             out_row = list(row)
@@ -520,7 +521,7 @@ def itersplitdown(table, field, pattern, maxsplit, flags):
     yield tuple(hdr)
 
     for row in it:
-        row = _padded(row, len(hdr))
+        row = _fitted(row, len(hdr))
         value = row[field_index]
         # None is a missing cell; keep the row once, as split() does
         values = [None] if value is None else prog.split(value, maxsplit)
