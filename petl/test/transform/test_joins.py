@@ -1686,6 +1686,25 @@ def test_unjoin_explicit_key_5():
     ieq(expect_right, right)
 
 
+def test_unjoin_explicit_key_sort_options(tmpdir):
+    table = [['foo', 'bar', 'baz'], ['A', 1, 'apple'], ['B', 2, 'orange']]
+    left, right = unjoin(table, 'baz', key='bar', buffersize=1,
+                         tempdir=str(tmpdir))
+    ieq((('foo', 'bar'), ('A', 1), ('B', 2)), left)
+    ieq((('bar', 'baz'), (1, 'apple'), (2, 'orange')), right)
+    assert len(tmpdir.listdir()) == 4  # one chunk for each row of each table
+
+
+def test_unjoin_explicit_key_without_cache():
+    table = [['foo', 'bar', 'baz'], ['A', 1, 'apple']]
+    left, right = unjoin(table, 'baz', key='bar', cache=False)
+    ieq((('foo', 'bar'), ('A', 1)), left)
+    ieq((('bar', 'baz'), (1, 'apple')), right)
+    table.append(['B', 2, 'orange'])
+    ieq((('foo', 'bar'), ('A', 1), ('B', 2)), left)
+    ieq((('bar', 'baz'), (1, 'apple'), (2, 'orange')), right)
+
+
 def test_joins_negative_key_indices():
     left = [('value', 'id'), ('a', 1)]
     right = [('other', 'key'), ('x', 1)]

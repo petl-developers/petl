@@ -850,6 +850,26 @@ def test_groupselectextreme_presorted(select, expected_rows, key):
         ieq(expected, select(table, key, 'value', buffersize=2))
 
 
+@pytest.mark.parametrize('select, value', [(groupselectmin, 1),
+                                           (groupselectmax, 4)])
+def test_groupselectextreme_sort_options(select, value, tmpdir):
+    table = [('group', 'value'), ('a', 2), ('a', 4), ('a', 1)]
+    result = select(table, 'group', 'value', buffersize=1, tempdir=str(tmpdir))
+    ieq([table[0], ('a', value)], result)
+    # one chunk for each row, sorting by value and then by group
+    assert len(tmpdir.listdir()) == 6
+
+
+@pytest.mark.parametrize('select, value', [(groupselectmin, 1),
+                                           (groupselectmax, 4)])
+def test_groupselectextreme_without_cache(select, value):
+    table = [('group', 'value'), ('a', 2)]
+    result = select(table, 'group', 'value', cache=False)
+    ieq([table[0], ('a', 2)], result)
+    table.append(('a', value))
+    ieq([table[0], ('a', value)], result)
+
+
 @pytest.mark.parametrize('select, expected_rows', [
     (groupselectmin, [('r', 'a', 1, 2, 'first'),
                       ('r', 'b', 2, 0, 'first')]),
