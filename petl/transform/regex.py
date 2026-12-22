@@ -11,7 +11,7 @@ from petl.util.base import Table, asindices
 def _fitted(row, width):
     # a short row lacks its trailing cells; read them as None. Cells beyond the
     # header belong to no field; drop them so new values land under their fields
-    return tuple(row[:width]) + (None,) * (width - len(row))
+    return tuple(row)[:width] + (None,) * (width - len(row))
 
 
 def capture(table, field, pattern, newfields=None, include_original=False,
