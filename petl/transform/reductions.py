@@ -539,9 +539,10 @@ def groupselectmin(table, key, value, presorted=False, buffersize=None,
         return _PresortedGroupSelectExtremeView(table, key, value, False,
                                                buffersize, tempdir, cache)
 
-    return groupselectfirst(sort(table, value, reverse=False), key,
-                            presorted=False, buffersize=buffersize,
-                            tempdir=tempdir, cache=cache)
+    ordered = sort(table, value, reverse=False, buffersize=buffersize,
+                   tempdir=tempdir, cache=cache)
+    return groupselectfirst(ordered, key, presorted=False,
+                            buffersize=buffersize, tempdir=tempdir, cache=cache)
 
 
 Table.groupselectmin = groupselectmin
@@ -564,9 +565,10 @@ def groupselectmax(table, key, value, presorted=False, buffersize=None,
         return _PresortedGroupSelectExtremeView(table, key, value, True,
                                                buffersize, tempdir, cache)
 
-    return groupselectfirst(sort(table, value, reverse=True), key,
-                            presorted=False, buffersize=buffersize,
-                            tempdir=tempdir, cache=cache)
+    ordered = sort(table, value, reverse=True, buffersize=buffersize,
+                   tempdir=tempdir, cache=cache)
+    return groupselectfirst(ordered, key, presorted=False,
+                            buffersize=buffersize, tempdir=tempdir, cache=cache)
 
 
 Table.groupselectmax = groupselectmax
