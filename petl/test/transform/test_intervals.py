@@ -725,6 +725,35 @@ else:
         ieq(expect, actual)
         ieq(expect, actual)
 
+    @pytest.mark.parametrize('key', [None, 'key'])
+    def test_intervaljoins_uneven_rows(key):
+        # rows are trimmed or padded to their header, as in join()
+        left = (('key', 'start', 'stop', 'quux'),
+                ('x', 1, 2, 'a'),
+                ('x', 1, 2),
+                ('x', 5, 7, 'c', 'extra'),
+                ('x', 20, 30))
+        right = (('key', 'start', 'stop', 'value'),
+                 ('x', 1, 4),
+                 ('x', 6, 8, 'bar', 'extra'))
+        header = left[0] + right[0]
+        matched = [('x', 1, 2, 'a', 'x', 1, 4, None),
+                   ('x', 1, 2, None, 'x', 1, 4, None),
+                   ('x', 5, 7, 'c', 'x', 6, 8, 'bar')]
+        actual = intervaljoin(left, right, lkey=key, rkey=key)
+        ieq([header] + matched, actual)
+        ieq([header] + matched, actual)
+
+        actual = intervalleftjoin(left, right, lkey=key, rkey=key, missing='-')
+        expect = [tuple('-' if v is None else v for v in row) for row in matched]
+        expect.append(('x', 20, 30, '-', '-', '-', '-', '-'))
+        ieq([header] + expect, actual)
+        ieq([header] + expect, actual)
+
+        actual = intervalantijoin(left, right, lkey=key, rkey=key)
+        ieq((left[0], ('x', 20, 30)), actual)
+
+
     def test_intervalleftjoin_faceted_rkeymissing():
 
         left = (('fruit', 'begin', 'end'),
