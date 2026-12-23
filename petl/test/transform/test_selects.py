@@ -377,6 +377,17 @@ def test_facet_compound_key_keeps_short_rows():
     assert list(groups["east", "A"]) == [header, ("east", "A")]
 
 
+def test_facet_negative_index_counts_from_header():
+    header = ("region", "unit", "n")
+    table = [header, ("west", "a", 1), ("west",), ("west", "b", None)]
+    expected = [header, ("west",), ("west", "b", None)]
+
+    for key, missing in [(-1, None), (("region", -1), ("west", None))]:
+        groups = facet(table, key)
+        assert len(groups) == 2
+        assert list(groups[missing]) == expected
+
+
 def test_selecteq_compound_key_keeps_scalar_missing_value():
     table = [("region", "unit"), ("west",), ("east", "A")]
     result = selecteq(table, ("unit", "region"), None)
