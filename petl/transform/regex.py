@@ -316,7 +316,8 @@ def search(table, *args, **kwargs):
         | 'mango'  |  42 | 'I like them'            |
         +----------+-----+--------------------------+
 
-    A missing (``None``) value does not match any pattern.
+    A missing (``None``) value does not match any pattern. To select missing
+    values, use :func:`petl.transform.selects.selectnone`.
 
     The complement can be found via
     :func:`petl.transform.regex.searchcomplement`.
