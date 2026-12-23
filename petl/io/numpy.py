@@ -105,6 +105,12 @@ def toarray(table, dtype=None, count=-1, sample=1000):
         except StopIteration:
             return np.empty(0, dtype=dtype)
         it = chain([first], it)
+    if np.dtype(dtype).hasobject and np.lib.NumpyVersion(np.__version__) < '1.23.0':
+        # Older fromiter cannot populate object fields, even with rows available.
+        rows = list(it if count == -1 else islice(it, count))
+        if len(rows) < count:
+            raise ValueError('iterator too short: expected %d items' % count)
+        return np.array(rows, dtype=dtype)
     sa = np.fromiter(it, dtype=dtype, count=count)
 
     return sa
