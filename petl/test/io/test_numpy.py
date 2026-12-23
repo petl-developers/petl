@@ -55,6 +55,15 @@ else:
         with pytest.raises(ValueError):
             toarray([('name',), ('Bob',)], sample=0, count=2)
 
+    def test_object_fields_before_numpy_123(monkeypatch):
+        # Exercise the compatibility path even on jobs with a recent NumPy.
+        monkeypatch.setattr(np, '__version__', '1.22.4')
+        rows = [('value',), ('abc',), (42,)]
+        a = toarray(rows, sample=0)
+        eq_(['abc', 42], a['value'].tolist())
+        with pytest.raises(ValueError):
+            toarray(rows, sample=0, count=3)
+
     def test_sample_header_only():
         a = toarray([('id',)], sample=1)
         eq_(('id',), a.dtype.names)
