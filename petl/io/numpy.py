@@ -1,4 +1,4 @@
-from itertools import chain
+from itertools import chain, islice
 
 from petl.compat import string_types
 from petl.util.base import Table, ValuesView, iterpeek
@@ -78,15 +78,17 @@ def toarray(table, dtype=None, count=-1, sample=1000):
         array([(b'appl', 1, 2.5), (b'oran', 3, 4.4), (b'pear', 7, 0.1)],
               dtype=[('foo', 'S4'), ('bar', '<i8'), ('baz', '<f8')])
 
-    If the dtype is not completely specified, `sample` rows will be
-    examined to infer an appropriate dtype.
+    If the dtype is not completely specified, up to `sample` data rows
+    (excluding the header) will be examined to infer an appropriate dtype.
 
     """
 
     import numpy as np
     it = iter(table)
-    peek, it = iterpeek(it, sample)
     hdr = next(it)
+    peek = [hdr]
+    peek.extend(islice(it, sample))
+    it = chain(islice(peek, 1, None), it)
     flds = list(map(str, hdr))
     dtype = construct_dtype(flds, peek, dtype)
 
