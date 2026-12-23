@@ -47,6 +47,14 @@ else:
         eq_(np.dtype(object), a['label'].dtype)
         eq_(['hello'], a['label'].tolist())
 
+    def test_zero_sample_respects_count():
+        table = iter([('name',), ('Ada',), ('Grace',)])
+        a = toarray(table, sample=0, count=1)
+        eq_(['Ada'], a['name'].tolist())
+        eq_(('Grace',), next(table))
+        with pytest.raises(ValueError):
+            toarray([('name',), ('Bob',)], sample=0, count=2)
+
     def test_sample_header_only():
         a = toarray([('id',)], sample=1)
         eq_(('id',), a.dtype.names)
