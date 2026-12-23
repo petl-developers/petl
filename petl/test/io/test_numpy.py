@@ -41,6 +41,12 @@ else:
         a = toarray([('name',), ('a',), ('hello',)], sample=2)
         eq_(['a', 'hello'], a['name'].tolist())
 
+    def test_zero_sample_partial_dtype():
+        a = toarray([('id', 'label'), (42, 'hello')], dtype={'id': 'i4'}, sample=0)
+        eq_(np.dtype('i4'), a['id'].dtype)
+        eq_(np.dtype(object), a['label'].dtype)
+        eq_(['hello'], a['label'].tolist())
+
     def test_sample_header_only():
         a = toarray([('id',)], sample=1)
         eq_(('id',), a.dtype.names)

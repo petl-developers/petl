@@ -43,8 +43,9 @@ def construct_dtype(flds, peek, dtype):
                 newdtype['formats'].append(dtype[f][0])
             elif f not in dtype:
                 # not specified at all
-                a = np.array(cols[f])
-                newdtype['formats'].append(a.dtype)
+                values = cols[f]
+                inferred = np.array(values).dtype if len(values) else np.dtype(object)
+                newdtype['formats'].append(inferred)
             else:
                 # assume directly specified, just need to add offset
                 newdtype['formats'].append(dtype[f])
