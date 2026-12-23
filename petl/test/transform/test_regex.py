@@ -288,6 +288,21 @@ def test_search_headerless():
     ieq(expect, actual)
 
 
+def test_search_none():
+    # None has no text to match, as for a cell missing from a short row
+    table = (('id', 'answer'),
+             (1, 'No'),
+             (2, None),
+             (3, 'Yes'))
+    short = table[:2] + ((2,),) + table[3:]
+    for args in ('No',), ('answer', 'No'), (('id', 'answer'), 'No'):
+        ieq((table[0], table[1]), search(table, *args))
+        ieq((table[0], table[2], table[3]), searchcomplement(table, *args))
+        ieq((short[0], short[1]), search(short, *args))
+        ieq((short[0], short[2], short[3]), searchcomplement(short, *args))
+    ieq((table[0], table[1], table[3]), search(table, 'answer', '.*'))
+
+
 def test_searchcomplement():
 
     table1 = (('foo', 'bar', 'baz'),
