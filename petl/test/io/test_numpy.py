@@ -30,6 +30,22 @@ else:
         assert_almost_equal(4.4, a['baz'][1])
         assert_almost_equal(.1, a['baz'][2])
 
+    @pytest.mark.parametrize('convert', [toarray, torecarray])
+    def test_sample_one_data_row(convert):
+        a = convert(iter([('id',), (42,), (43,)]), sample=1)
+        eq_(('id',), a.dtype.names)
+        eq_('i', a['id'].dtype.kind)
+        eq_([42, 43], a['id'].tolist())
+
+    def test_sample_excludes_header():
+        a = toarray([('name',), ('a',), ('hello',)], sample=2)
+        eq_(['a', 'hello'], a['name'].tolist())
+
+    def test_sample_header_only():
+        a = toarray([('id',)], sample=1)
+        eq_(('id',), a.dtype.names)
+        eq_(0, len(a))
+
     def test_toarray_lists():
         t = [['foo', 'bar', 'baz'],
              ['apples', 1, 2.5],
