@@ -58,7 +58,8 @@ def fromjson(source, *args, **kwargs):
     :func:`json.loads` for each JSON line. For example, ``parse_float=Decimal``
     preserves decimal precision in both formats. Decoder options also apply
     when discovering the header from the first JSON line. The decoded first
-    record is reused as the first data row.
+    record is reused as the first data row. Set `sample` to discover fields
+    from more lines, as fields missing from the header are left out.
 
         >>> import petl as etl
         >>> data_with_jlines = '''{"name": "Gilbert", "wins": [["straight", "7S"], ["one pair", "10H"]]}
@@ -91,7 +92,8 @@ def fromjson(source, *args, **kwargs):
     .. versionchanged:: 1.1.0
 
     If no `header` is specified, fields will be discovered by sampling keys
-    from the first `sample` objects in `source`. The header will be
+    from the first `sample` objects in `source` (1000 by default, or 1 when
+    `lines` is `True`). The header will be
     constructed from keys in the order discovered. Note that this
     ordering may not be stable, and therefore it may be advisable to specify
     an explicit `header` or to use another function like
@@ -112,8 +114,8 @@ class JsonView(Table):
         self.source = source
         self.missing = kwargs.pop('missing', None)
         self._header = kwargs.pop('header', None)
-        self.sample = kwargs.pop('sample', 1000)
         self.lines = kwargs.pop('lines', False)
+        self.sample = kwargs.pop('sample', 1 if self.lines else 1000)
         self.args = args
         self.kwargs = kwargs
 
@@ -127,7 +129,8 @@ class JsonView(Table):
             try:
                 if self.lines:
                     for row in iterjlines(f, self._header, self.missing,
-                                         self.args, self.kwargs):
+                                         self.args, self.kwargs,
+                                         self.sample):
                         yield row
                 else:
                     dicts = json.load(f, *self.args, **self.kwargs)
@@ -354,35 +357,30 @@ class DictsGeneratorView(DictsView):
             unlink(self._filecache.name)
 
 
-def iterjlines(f, header, missing, args=(), kwargs=None):
+def iterjlines(f, header, missing, args=(), kwargs=None, sample=1):
     """Yield header and rows from an iterable of JSON lines.
 
-    If `header` is None, it is taken from the keys of the first line's
-    JSON object, in order; that first object is then reused as the
-    first data row, so no line is consumed twice. An empty input
-    yields only an empty header tuple. Fields absent from a row are
-    filled with `missing`. `args` and `kwargs` are passed to
-    :func:`json.loads` for each line.
+    If `header` is None, fields are discovered from the keys of the
+    first `sample` JSON objects (1 by default), in the order first seen;
+    the sampled objects are chained back in, so no line is consumed
+    twice. An empty input yields only an empty header tuple. Fields
+    absent from a row are filled with `missing`. `args` and `kwargs` are
+    passed to :func:`json.loads` for each line.
     """
     if kwargs is None:
         kwargs = {}
-    it = iter(f)
-    first = ()
+    it = (json.loads(o, *args, **kwargs) for o in f)
 
     if header is None:
         header = []
-        try:
-            peek = next(it)
-        except StopIteration:
-            yield tuple()
-            return
-        json_obj = json.loads(peek, *args, **kwargs)
-        first = (json_obj,)
-        if hasattr(json_obj, 'keys'):
-            header += [k for k in json_obj.keys() if k not in header]
+        peek = list(islice(it, sample))
+        it = chain(peek, it)
+        for json_obj in peek:
+            if hasattr(json_obj, 'keys'):
+                header += [k for k in json_obj.keys() if k not in header]
     yield tuple(header)
 
-    for json_obj in chain(first, (json.loads(o, *args, **kwargs) for o in it)):
+    for json_obj in it:
         yield tuple(json_obj[f] if f in json_obj else missing for f in header)
 
 
