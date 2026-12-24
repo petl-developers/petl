@@ -367,16 +367,25 @@ class SortView(Table):
 
             # Merge consecutive runs so ties retain their original ordering.
             while len(chunkfiles) > _MAX_MERGE_INPUTS:
+                # Use the smallest groups that fit the next pass. For example,
+                # one run over the limit only requires merging two runs.
+                count = len(chunkfiles)
+                limit = _MAX_MERGE_INPUTS
+                size = min(limit, (count + limit - 1) // limit)
                 merged = []
-                for start in range(0, len(chunkfiles), _MAX_MERGE_INPUTS):
-                    group = chunkfiles[start:start + _MAX_MERGE_INPUTS]
-                    if len(group) == 1:
-                        merged.extend(group)
-                    else:
-                        with closing(_mergechunks(group, getkey, reverse)) as run:
-                            merged.append(_writechunk(run, self.tempdir))
+                for start in range(0, count, size):
+                    left = count - start
+                    if left == 1 or len(merged) + left <= limit:
+                        merged.extend(chunkfiles[start:])
+                        break
+                    group = chunkfiles[start:start + size]
+                    with closing(_mergechunks(group, getkey, reverse)) as run:
+                        merged.append(_writechunk(run, self.tempdir))
+                    # The output and all readers are closed. Reclaim space
+                    # before writing the next group, even with delayed GC.
+                    for chunk in group:
+                        chunk.delete()
                 chunkfiles = merged
-                del group
 
             if self._cache:
                 debug('caching files')
@@ -393,8 +402,11 @@ class _NamedTempFileDeleteOnGC:
 
     def __init__(self, name):
         self.name = name
+        self._deleted = False
 
     def delete(self, unlink=os.unlink, log=logger.debug):
+        if self._deleted:
+            return
         name = self.name
         try:
             log('deleting %s' % name)
@@ -403,6 +415,7 @@ class _NamedTempFileDeleteOnGC:
             log('exception deleting %s: %s' % (name, e))
             raise
         else:
+            self._deleted = True
             log('deleted %s' % name)
 
     def __del__(self):

@@ -57,6 +57,33 @@ def test_sort_limits_open_chunks(tmp_path, monkeypatch, reverse, cache):
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize('limit, count, extra', [(3, 9, 3), (4, 5, 2)])
+def test_sort_reclaims_disk_space_between_groups(
+    tmp_path, monkeypatch, limit, count, extra
+):
+    monkeypatch.setattr(sorts, '_MAX_MERGE_INPUTS', limit)
+    write = sorts._writechunk
+    row_size = len(sorts.pickle.dumps((0,), protocol=-1))
+    budget = (count + extra) * row_size
+
+    def write_with_quota(rows, tempdir):
+        chunk = write(rows, tempdir)
+        used = sum(path.stat().st_size for path in tmp_path.iterdir())
+        if used > budget:
+            raise OSError('temporary storage exhausted')
+        return chunk
+
+    monkeypatch.setattr(sorts, '_writechunk', write_with_quota)
+    rows = [(i,) for i in reversed(range(count))]
+    result = sort([('key',)] + rows, buffersize=1, tempdir=str(tmp_path))
+    expected = [('key',)] + sorted(rows)
+    assert list(result) == expected
+    assert list(result) == expected
+    result.clearcache()
+    gc.collect()
+    assert not list(tmp_path.iterdir())
+
+
 def test_sort_releases_intermediate_files_on_write_error(tmp_path, monkeypatch):
     monkeypatch.setattr(sorts, '_MAX_MERGE_INPUTS', 2)
     dump = sorts.pickle.dump
