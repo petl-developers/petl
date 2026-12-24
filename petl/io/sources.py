@@ -458,6 +458,9 @@ def _resolve_source_from_arg(source, handlers):
                 return codec(source)
             assert '://' not in source, _invalid_source_msg % source
             return FileSource(source)
+        if codec is not None and handler is URLSource:
+            # urlopen() gives the bytes of the file as they are, unlike fsspec
+            return CompressedSource(handler(source), codec)
         return handler(source)
     else:
         assert (hasattr(source, 'open')
