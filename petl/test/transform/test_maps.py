@@ -209,12 +209,15 @@ def test_row_mapping_error_identifies_input_row(transform):
 
 
 @pytest.mark.parametrize('transform', [rowmap, rowmapmany])
-def test_row_mapping_error_identifies_malformed_input(transform):
+@pytest.mark.parametrize('failonerror', [True, False, 'inline'])
+def test_row_mapping_error_identifies_malformed_input(transform, failonerror):
     table = [('value',), (1,), None]
     with pytest.raises(TypeError) as caught:
-        list(transform(table, lambda row: [row], header=('value',), failonerror=True))
-    if hasattr(BaseException, 'add_note'):
+        list(transform(table, lambda row: [row], header=('value',), failonerror=failonerror))
+    if failonerror is True and hasattr(BaseException, 'add_note'):
         assert caught.value.__notes__ == [f'petl.{transform.__name__}: data row 2']
+    else:
+        assert not getattr(caught.value, '__notes__', None)
 
 
 @pytest.mark.skipif(not hasattr(BaseException, 'add_note'), reason='Python 3.11+')
