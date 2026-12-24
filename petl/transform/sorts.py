@@ -6,6 +6,7 @@ import os
 import pickle
 from collections import namedtuple
 from collections.abc import Iterator
+from contextlib import closing
 from tempfile import NamedTemporaryFile
 
 from petl import config
@@ -17,6 +18,10 @@ logger = logging.getLogger(__name__)
 warning = logger.warning
 info = logger.info
 debug = logger.debug
+
+
+# Leave room for the output and other files open in the process.
+_MAX_MERGE_INPUTS = 64
 
 
 def sort(table, key=None, reverse=False, buffersize=None, tempdir=None,
@@ -105,7 +110,8 @@ def sort(table, key=None, reverse=False, buffersize=None, tempdir=None,
     If the number of rows in the table is less than `buffersize`, the table
     will be sorted in memory. Otherwise, the table is sorted in chunks of
     no more than `buffersize` rows, each chunk is written to a temporary file,
-    and then a merge sort is performed on the temporary files.
+    and then a merge sort is performed on the temporary files. Large
+    sorts use additional merge passes to limit the number of open files.
 
     If `buffersize` is `None`, the value of
     `petl.config.sort_buffersize` will be used. By default this is
@@ -237,6 +243,25 @@ def _mergesorted(key=None, reverse=False, *iterables):
         return _heapqmergesorted(key, *iterables)
 
 
+def _writechunk(rows, tempdir):
+    with NamedTemporaryFile(dir=tempdir, delete=False, mode='wb') as f:
+        # Keep the file until its last reader or the sort cache releases it.
+        chunk = _NamedTempFileDeleteOnGC(f.name)
+        for row in rows:
+            pickle.dump(row, f, protocol=-1)
+    return chunk
+
+
+def _mergechunks(chunks, getkey, reverse):
+    readers = [_iterchunk(chunk.name) for chunk in chunks]
+    try:
+        yield from _mergesorted(getkey, reverse, *readers)
+    finally:
+        # On Windows the readers must close before the files can be removed.
+        for reader in readers:
+            reader.close()
+
+
 class SortView(Table):
     def __init__(self, source, key=None, reverse=False, buffersize=None,
                  tempdir=None, cache=True):
@@ -279,26 +304,12 @@ class SortView(Table):
             yield tuple(row)
 
     def _iterfromfilecache(self):
-        # create a reference to the filecache here, so cleanup happens in the
-        # correct order
         filecache = self._filecache
-        filenames = list(map(operator.attrgetter('name'), filecache))
-        debug('iterate from file cache: %r', filenames)
+        getkey = self._getkey
         yield tuple(self._hdrcache)
-        chunkiters = [_iterchunk(fn) for fn in filenames]
-        rows = _mergesorted(self._getkey, self.reverse, *chunkiters)
-        try:
+        with closing(_mergechunks(filecache, getkey, self.reverse)) as rows:
             for row in rows:
                 yield tuple(row)
-        finally:
-            debug('attempt cleanup from generator')
-            # N.B., need to ensure that any open files are closed **before**
-            # temporary files are deleted, as deletion will fail on Windows
-            # if file is in use (i.e., still open)
-            del chunkiters
-            del rows
-            del filecache
-            debug('exiting generator')
 
     def _iternocache(self, source, key, reverse):
         debug('iterate without cache')
@@ -348,24 +359,24 @@ class SortView(Table):
 
             while rows:
 
-                # dump the chunk
-                with NamedTemporaryFile(dir=self.tempdir, delete=False,
-                                        mode='wb') as f:
-                    # N.B., we **don't** want the file to be deleted on close,
-                    # but we **do** want the file to be deleted when self
-                    # is garbage collected, or when the program exits. When
-                    # all references to the wrapper are gone, the file should
-                    # get deleted.
-                    wrapper = _NamedTempFileDeleteOnGC(f.name)
-                    debug('created temporary chunk file %s' % f.name)
-                    for row in rows:
-                        pickle.dump(row, f, protocol=-1)
-                    f.flush()
-                    chunkfiles.append(wrapper)
+                chunkfiles.append(_writechunk(rows, self.tempdir))
 
                 # grab the next chunk
                 rows = list(itertools.islice(it, 0, self.buffersize))
                 rows.sort(key=getkey, reverse=reverse)
+
+            # Merge consecutive runs so ties retain their original ordering.
+            while len(chunkfiles) > _MAX_MERGE_INPUTS:
+                merged = []
+                for start in range(0, len(chunkfiles), _MAX_MERGE_INPUTS):
+                    group = chunkfiles[start:start + _MAX_MERGE_INPUTS]
+                    if len(group) == 1:
+                        merged.extend(group)
+                    else:
+                        with closing(_mergechunks(group, getkey, reverse)) as run:
+                            merged.append(_writechunk(run, self.tempdir))
+                chunkfiles = merged
+                del group
 
             if self._cache:
                 debug('caching files')
@@ -373,9 +384,9 @@ class SortView(Table):
                 self._filecache = chunkfiles
                 self._getkey = getkey
 
-            chunkiters = [_iterchunk(f.name) for f in chunkfiles]
-            for row in _mergesorted(getkey, reverse, *chunkiters):
-                yield tuple(row)
+            with closing(_mergechunks(chunkfiles, getkey, reverse)) as merged_rows:
+                for row in merged_rows:
+                    yield tuple(row)
 
 
 class _NamedTempFileDeleteOnGC:
