@@ -636,6 +636,43 @@ def test_mergesort_empty():
     ieq(expect, actual)
 
 
+@pytest.mark.parametrize('kwargs', [
+    {},
+    {'reverse': True},
+    {'buffersize': 2},
+    {'cache': False},
+    {'header': ['bar', 'foo']},
+    {'header': ['baz', 'bar']},
+    {'header': {'bar': int, 'foo': str}, 'key': 'foo'},
+    {'key': 0},
+    {'key': (1, 0)},
+    {'key': -3},
+])
+def test_mergesort_field_order(kwargs):
+
+    table1 = (('foo', 'bar'),
+              ('A', 9),
+              ('C', 2))
+
+    table2 = (('bar', 'foo'),
+              (1, 'Z'),
+              (5, 'B'),
+              (9, 'A'))
+
+    # should be same as concatenate then sort, whatever the order of the
+    # fields in each table
+    expect = sort(cat(table1, table2, header=kwargs.get('header')),
+                  key=kwargs.get('key'), reverse=kwargs.get('reverse', False))
+
+    actual = mergesort(table1, table2, **kwargs)
+    ieq(expect, actual)
+    ieq(expect, actual)
+
+    # should not need to read a table twice
+    actual = mergesort(iter(table1), iter(table2), **kwargs)
+    ieq(expect, iter(actual))
+
+
 def test_issorted():
 
     table1 = (('foo', 'bar', 'baz'),
