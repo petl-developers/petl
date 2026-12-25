@@ -327,3 +327,17 @@ def test_isunique():
     table = (('foo', 'bar'), ('a', 1), ('b',), ('b', 2), ('c', 3, True))
     assert not isunique(table, 'foo')
     assert isunique(table, 'bar')
+
+
+def test_conflicts_after_equal_pair():
+    table = (('time', 'value', 'line'),
+             ('A', 1, 1),
+             ('A', 2, 2),
+             ('A', 2, 3),
+             ('A', 3, 4),
+             ('A', 4, 5),
+             ('B', 4, 6))
+    # Both middle rows have a conflicting neighbour, on opposite sides.
+    result = conflicts(table, 'time', include='value', presorted=True)
+    ieq(table[:-1], result)
+    ieq(table[:-1], result)

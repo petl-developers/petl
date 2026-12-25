@@ -381,8 +381,8 @@ def iterconflicts(source, key, missing, exclude, include):
                 if conflict:
                     if not previous_yielded:
                         yield tuple(previous)
-                        previous_yielded = True
                     yield tuple(row)
+                previous_yielded = conflict
             else:
                 # reset
                 previous_yielded = False
