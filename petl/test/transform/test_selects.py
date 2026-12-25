@@ -11,6 +11,7 @@ from petl.transform.selects import (
     selectgt,
     selectin,
     selectlt,
+    selectnotin,
     selectusingcontext,
 )
 
@@ -196,6 +197,20 @@ def test_selectin():
               ('a', 2, 88.2))
     ieq(expect, actual)
     ieq(expect, actual)  # check can iterate twice
+
+
+def test_selectin_iterator():
+    table = (('foo', 'bar'), ('a', 4), ('b', 1), ('c', 8), ('a', 2))
+
+    actual = selectin(table, 'foo', map(str.lower, ['B', 'A']))
+    expect = (('foo', 'bar'), ('a', 4), ('b', 1), ('a', 2))
+    ieq(expect, actual)
+    ieq(expect, actual)
+
+    actual = selectnotin(table, 'foo', map(str.lower, ['B', 'A']))
+    expect = (('foo', 'bar'), ('c', 8))
+    ieq(expect, actual)
+    ieq(expect, actual)
 
 
 def test_selectcontains():
