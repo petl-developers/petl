@@ -466,7 +466,8 @@ def stack(*tables, **kwargs):
     Similar to :func:`petl.transform.basics.cat` except that no attempt is
     made to align fields from different tables. Data rows are simply emitted
     in order, trimmed or padded to the length of the header row from the
-    first table.
+    first table with a header. Empty inputs are skipped. An explicit
+    zero-column header still determines the output width.
 
     .. versionadded:: 1.1.0
 
@@ -492,13 +493,13 @@ class StackView(Table):
 
 def iterstack(sources, missing, trim, pad):
     its = [iter(t) for t in sources]
-    hdrs = []
+    hdr = None
     for it in its:
-        try:
-            hdrs.append(next(it))
-        except StopIteration:
-            hdrs.append([])
-    hdr = hdrs[0]
+        fields = next(it, None)
+        if hdr is None and fields is not None:
+            hdr = tuple(fields)
+    if hdr is None:
+        hdr = ()
     n = len(hdr)
     yield tuple(hdr)
     for it in its:
