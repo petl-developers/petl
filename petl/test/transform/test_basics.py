@@ -362,6 +362,20 @@ def test_stack_headerless():
     ieq(expect, actual)
 
 
+def test_stack_leading_empty_tables():
+    source = iter([("id", "name"), (1, "Ana"), (2,)])
+    result = stack([], iter(()), source, [("x", "y"), (3, "Ben", "extra")], missing="-")
+    ieq([("id", "name"), (1, "Ana"), (2, "-"), (3, "Ben")], result)
+
+
+def test_stack_all_empty_tables():
+    ieq([()], stack([], []))
+
+
+def test_stack_explicit_empty_header():
+    ieq([(), ()], stack([()], [("id",), (1,)]))
+
+
 def test_addfield():
     table = (('foo', 'bar'),
              ('M', 12),
