@@ -32,3 +32,11 @@ def test_limits_missing_values():
              ('D',))
 
     eq_((None, 3), limits(table, 'bar'))
+
+
+def test_limits_nan():
+
+    # NaN is not ordered, so it does not replace a number
+    table = (('foo',), (1,), (2,), (float('nan'),))
+
+    eq_((1, 2), limits(table, 'foo'))
