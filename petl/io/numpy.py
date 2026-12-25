@@ -1,4 +1,4 @@
-from itertools import chain
+from itertools import chain, islice
 
 from petl.compat import string_types
 from petl.util.base import Table, ValuesView, iterpeek
@@ -43,8 +43,9 @@ def construct_dtype(flds, peek, dtype):
                 newdtype['formats'].append(dtype[f][0])
             elif f not in dtype:
                 # not specified at all
-                a = np.array(cols[f])
-                newdtype['formats'].append(a.dtype)
+                values = cols[f]
+                inferred = np.array(values).dtype if len(values) else np.dtype(object)
+                newdtype['formats'].append(inferred)
             else:
                 # assume directly specified, just need to add offset
                 newdtype['formats'].append(dtype[f])
@@ -78,15 +79,17 @@ def toarray(table, dtype=None, count=-1, sample=1000):
         array([(b'appl', 1, 2.5), (b'oran', 3, 4.4), (b'pear', 7, 0.1)],
               dtype=[('foo', 'S4'), ('bar', '<i8'), ('baz', '<f8')])
 
-    If the dtype is not completely specified, `sample` rows will be
-    examined to infer an appropriate dtype.
+    If the dtype is not completely specified, up to `sample` data rows
+    (excluding the header) will be examined to infer an appropriate dtype.
 
     """
 
     import numpy as np
     it = iter(table)
-    peek, it = iterpeek(it, sample)
     hdr = next(it)
+    peek = [hdr]
+    peek.extend(islice(it, sample))
+    it = chain(islice(peek, 1, None), it)
     flds = list(map(str, hdr))
     dtype = construct_dtype(flds, peek, dtype)
 
@@ -102,6 +105,12 @@ def toarray(table, dtype=None, count=-1, sample=1000):
         except StopIteration:
             return np.empty(0, dtype=dtype)
         it = chain([first], it)
+    if np.dtype(dtype).hasobject and np.lib.NumpyVersion(np.__version__) < '1.23.0':
+        # Older fromiter cannot populate object fields, even with rows available.
+        rows = list(it if count == -1 else islice(it, count))
+        if len(rows) < count:
+            raise ValueError('iterator too short: expected %d items' % count)
+        return np.array(rows, dtype=dtype)
     sa = np.fromiter(it, dtype=dtype, count=count)
 
     return sa
