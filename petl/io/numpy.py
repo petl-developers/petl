@@ -1,4 +1,4 @@
-from itertools import chain
+from itertools import chain, islice
 
 from petl.compat import string_types
 from petl.util.base import Table, ValuesView, iterpeek
@@ -179,12 +179,19 @@ def valuestoarray(vals, dtype=None, count=-1, sample=1000):
         ... table.values('bar').array(dtype='i4')
         array([1, 3, 7], dtype=int32)
 
+    When `dtype` is omitted, up to `sample` values are used to infer it.
+    A positive `count` also limits the sample, leaving later values unread.
+
     """
 
     import numpy as np
     it = iter(vals)
     if dtype is None:
-        peek, it = iterpeek(it, sample)
+        if count > 0:
+            peek = list(islice(it, min(sample, count)))
+            it = chain(peek, it)
+        else:
+            peek, it = iterpeek(it, sample)
         dtype = np.array(peek).dtype
     a = np.fromiter(it, dtype=dtype, count=count)
     return a
