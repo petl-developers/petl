@@ -165,7 +165,8 @@ def fillright(table, missing=None):
         +------+-----+------+
 
     Use the `missing` keyword argument to control which value is treated as
-    missing (`None` by default).
+    missing (`None` by default). Short rows are padded with the missing
+    value before filling.
 
     """
 
@@ -194,6 +195,7 @@ def iterfillright(table, missing):
     yield tuple(hdr)
     for row in it:
         outrow = list(row)
+        outrow.extend([missing] * max(0, len(hdr) - len(outrow)))
         for i, _ in enumerate(outrow):
             if i > 0 and outrow[i] == missing and outrow[i-1] != missing:
                 outrow[i] = outrow[i-1]
@@ -234,7 +236,8 @@ def fillleft(table, missing=None):
         +-----+------+------+
 
     Use the `missing` keyword argument to control which value is treated as
-    missing (`None` by default).
+    missing (`None` by default). Short rows are padded with the missing
+    value before filling.
 
     """
 
@@ -262,7 +265,9 @@ def iterfillleft(table, missing):
         return
     yield tuple(hdr)
     for row in it:
-        outrow = list(reversed(row))
+        padded = list(row)
+        padded.extend([missing] * max(0, len(hdr) - len(padded)))
+        outrow = list(reversed(padded))
         for i, _ in enumerate(outrow):
             if i > 0 and outrow[i] == missing and outrow[i-1] != missing:
                 outrow[i] = outrow[i-1]
