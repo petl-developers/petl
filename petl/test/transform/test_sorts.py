@@ -9,12 +9,112 @@ import pytest
 from petl import config
 from petl.errors import FieldSelectionError
 from petl.test.helpers import eq_, ieq
+from petl.transform import sorts
 from petl.transform.basics import cat
 from petl.transform.sorts import issorted, mergesort, sort
 from petl.util import nrows
 
 logger = logging.getLogger(__name__)
 debug = logger.debug
+
+
+@pytest.mark.parametrize('reverse', [False, True])
+@pytest.mark.parametrize('cache', [False, True])
+def test_sort_limits_open_chunks(tmp_path, monkeypatch, reverse, cache):
+    # Three readers and 22 runs force several passes with a trailing singleton.
+    monkeypatch.setattr(sorts, '_MAX_MERGE_INPUTS', 3)
+    read = sorts._iterchunk
+    active = 0
+    peak = 0
+
+    def track_readers(name):
+        nonlocal active, peak
+        active += 1
+        peak = max(peak, active)
+        try:
+            yield from read(name)
+        finally:
+            active -= 1
+
+    monkeypatch.setattr(sorts, '_iterchunk', track_readers)
+    rows = [(i % 5, i) for i in range(43)]
+    table = [('key', 'index')] + rows
+    result = sort(table, 'key', buffersize=2, tempdir=str(tmp_path),
+                  reverse=reverse, cache=cache)
+    expected = [table[0]] + sorted(rows, key=lambda row: row[0], reverse=reverse)
+    for _ in range(2):
+        assert list(result) == expected
+        assert active == 0
+        assert 0 < peak <= 3
+
+    it = iter(result)
+    next(it)
+    next(it)
+    it.close()
+    assert active == 0
+    if not cache:
+        assert not list(tmp_path.iterdir())
+    result.clearcache()
+    gc.collect()
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize('limit, count, extra', [(3, 9, 3), (4, 5, 2)])
+def test_sort_reclaims_disk_space_between_groups(
+    tmp_path, monkeypatch, limit, count, extra
+):
+    monkeypatch.setattr(sorts, '_MAX_MERGE_INPUTS', limit)
+    write = sorts._writechunk
+    row_size = len(sorts.pickle.dumps((0,), protocol=-1))
+    budget = (count + extra) * row_size
+
+    def write_with_quota(rows, tempdir, pending):
+        chunk = write(rows, tempdir, pending)
+        used = sum(path.stat().st_size for path in tmp_path.iterdir())
+        assert used <= budget
+        return chunk
+
+    monkeypatch.setattr(sorts, '_writechunk', write_with_quota)
+    rows = [(i,) for i in reversed(range(count))]
+    result = sort([('key',)] + rows, buffersize=1, tempdir=str(tmp_path))
+    expected = [('key',)] + sorted(rows)
+    assert list(result) == expected
+    assert list(result) == expected
+    result.clearcache()
+    gc.collect()
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize('fail_at', [1, 6, 8])
+def test_sort_releases_intermediate_files_on_write_error(
+    tmp_path, monkeypatch, fail_at
+):
+    monkeypatch.setattr(sorts, '_MAX_MERGE_INPUTS', 2)
+    dump = sorts.pickle.dump
+    written = 0
+
+    def fail_once(*args, **kwargs):
+        nonlocal written
+        written += 1
+        # Four initial runs, then two groups of two rows each.
+        if written == fail_at:
+            raise OSError('out of space')
+        return dump(*args, **kwargs)
+
+    monkeypatch.setattr(sorts.pickle, 'dump', fail_once)
+    result = sort([('a',), (4,), (1,), (2,), (3,)], buffersize=1,
+                  tempdir=str(tmp_path))
+    with pytest.raises(OSError, match='out of space') as error:
+        list(result)
+    # Logging or collecting failures can keep the traceback alive during
+    # a retry. The failed sort must have released its disk space by then.
+    assert error.traceback
+    assert not list(tmp_path.iterdir())
+    assert result._filecache is None
+    assert list(result) == [('a',), (1,), (2,), (3,), (4,)]
+    result.clearcache()
+    gc.collect()
+    assert not list(tmp_path.iterdir())
 
 
 def test_sort_1():
