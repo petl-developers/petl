@@ -796,7 +796,7 @@ def expr(expression_text, trusted=True):
         expr_impl = _safe_expr
 
     def _expr_repl(matchobj):
-        return "rec['%s']" % matchobj.group(1)
+        return "rec[%r]" % matchobj.group(1)
 
     global _expr_regex
     if _expr_regex is None:

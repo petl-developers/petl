@@ -432,6 +432,12 @@ def test_expr_ok():
     eq_(6, res)
 
 
+@pytest.mark.parametrize('field', ["driver's age", 'the "real" age', 'a\\b', "it's \\"])
+def test_expr_quoted_field_names(field):
+    fu = expr('{%s} * 2' % field)
+    eq_(6, fu({field: 3}))
+
+
 def test_expr_nok():
     fu = expr("{foo2} * {bar2}", trusted=True)
     with pytest.raises(KeyError) as exc_info:
