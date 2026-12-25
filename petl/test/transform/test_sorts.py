@@ -52,6 +52,8 @@ def test_sort_limits_open_chunks(tmp_path, monkeypatch, reverse, cache):
     next(it)
     it.close()
     assert active == 0
+    if not cache:
+        assert not list(tmp_path.iterdir())
     result.clearcache()
     gc.collect()
     assert not list(tmp_path.iterdir())
@@ -66,11 +68,10 @@ def test_sort_reclaims_disk_space_between_groups(
     row_size = len(sorts.pickle.dumps((0,), protocol=-1))
     budget = (count + extra) * row_size
 
-    def write_with_quota(rows, tempdir):
-        chunk = write(rows, tempdir)
+    def write_with_quota(rows, tempdir, pending):
+        chunk = write(rows, tempdir, pending)
         used = sum(path.stat().st_size for path in tmp_path.iterdir())
-        if used > budget:
-            raise OSError('temporary storage exhausted')
+        assert used <= budget
         return chunk
 
     monkeypatch.setattr(sorts, '_writechunk', write_with_quota)
@@ -84,26 +85,36 @@ def test_sort_reclaims_disk_space_between_groups(
     assert not list(tmp_path.iterdir())
 
 
-def test_sort_releases_intermediate_files_on_write_error(tmp_path, monkeypatch):
+@pytest.mark.parametrize('fail_at', [1, 6, 8])
+def test_sort_releases_intermediate_files_on_write_error(
+    tmp_path, monkeypatch, fail_at
+):
     monkeypatch.setattr(sorts, '_MAX_MERGE_INPUTS', 2)
     dump = sorts.pickle.dump
     written = 0
 
-    def fail_during_merge(*args, **kwargs):
+    def fail_once(*args, **kwargs):
         nonlocal written
         written += 1
-        if written == 6:  # Four original runs, then the second merged row.
+        # Four initial runs, then two groups of two rows each.
+        if written == fail_at:
             raise OSError('out of space')
         return dump(*args, **kwargs)
 
-    monkeypatch.setattr(sorts.pickle, 'dump', fail_during_merge)
+    monkeypatch.setattr(sorts.pickle, 'dump', fail_once)
     result = sort([('a',), (4,), (1,), (2,), (3,)], buffersize=1,
                   tempdir=str(tmp_path))
-    with pytest.raises(OSError, match='out of space'):
+    with pytest.raises(OSError, match='out of space') as error:
         list(result)
-    gc.collect()
+    # Logging or collecting failures can keep the traceback alive during
+    # a retry. The failed sort must have released its disk space by then.
+    assert error.traceback
     assert not list(tmp_path.iterdir())
     assert result._filecache is None
+    assert list(result) == [('a',), (1,), (2,), (3,), (4,)]
+    result.clearcache()
+    gc.collect()
+    assert not list(tmp_path.iterdir())
 
 
 def test_sort_1():

@@ -243,10 +243,11 @@ def _mergesorted(key=None, reverse=False, *iterables):
         return _heapqmergesorted(key, *iterables)
 
 
-def _writechunk(rows, tempdir):
+def _writechunk(rows, tempdir, pending):
     with NamedTemporaryFile(dir=tempdir, delete=False, mode='wb') as f:
-        # Keep the file until its last reader or the sort cache releases it.
         chunk = _NamedTempFileDeleteOnGC(f.name)
+        # Register before the first write so partial runs are cleaned up too.
+        pending.add(chunk)
         for row in rows:
             pickle.dump(row, f, protocol=-1)
     return chunk
@@ -351,15 +352,15 @@ class SortView(Table):
 
             for row in rows:
                 yield tuple(row)
+            return
 
-        else:
-            # no, table is too big, need to sort in chunks
-
+        # A retained exception traceback can keep all the runs alive. Own
+        # them here until they are deleted or handed over to the sort cache.
+        pending = set()
+        try:
             chunkfiles = []
-
             while rows:
-
-                chunkfiles.append(_writechunk(rows, self.tempdir))
+                chunkfiles.append(_writechunk(rows, self.tempdir, pending))
 
                 # grab the next chunk
                 rows = list(itertools.islice(it, 0, self.buffersize))
@@ -380,11 +381,12 @@ class SortView(Table):
                         break
                     group = chunkfiles[start:start + size]
                     with closing(_mergechunks(group, getkey, reverse)) as run:
-                        merged.append(_writechunk(run, self.tempdir))
+                        merged.append(_writechunk(run, self.tempdir, pending))
                     # The output and all readers are closed. Reclaim space
                     # before writing the next group, even with delayed GC.
                     for chunk in group:
                         chunk.delete()
+                        pending.remove(chunk)
                 chunkfiles = merged
 
             if self._cache:
@@ -392,10 +394,14 @@ class SortView(Table):
                 self._hdrcache = hdr
                 self._filecache = chunkfiles
                 self._getkey = getkey
+                pending.clear()
 
             with closing(_mergechunks(chunkfiles, getkey, reverse)) as merged_rows:
                 for row in merged_rows:
                     yield tuple(row)
+        finally:
+            for chunk in pending:
+                chunk.delete()
 
 
 class _NamedTempFileDeleteOnGC:
