@@ -2,6 +2,7 @@ import builtins
 import pickle
 import shelve
 import sys
+import threading
 from contextlib import closing
 from types import FunctionType, ModuleType
 
@@ -484,6 +485,29 @@ def test_expr_untrusted_then_trusted(trusted):
     trusted_expr = expr('{foo} + 1', trusted=trusted)
     assert isinstance(trusted_expr, FunctionType)
     eq_(4, trusted_expr({'foo': 3}))
+
+
+@pytest.mark.skipif(not _has_asteval(), reason='asteval is not installed')
+def test_expr_untrusted_overlapping_calls_keep_their_rows():
+    fu = expr('{foo} + {bar}', trusted=False)
+    results = {}
+
+    class Rec(dict):
+        # Reading foo of the first row starts a call for another row on a
+        # second thread, so the two calls overlap.
+        def __getitem__(self, key):
+            if key == 'foo' and self.get('overlap'):
+                other = threading.Thread(
+                    target=lambda: results.update(b=fu(Rec(foo=100, bar=200))))
+                other.start()
+                other.join(0.5)
+                self.other = other
+            return dict.__getitem__(self, key)
+
+    first = Rec(foo=1, bar=2, overlap=True)
+    results['a'] = fu(first)
+    first.other.join()
+    eq_({'a': 3, 'b': 300}, results)
 
 
 def test_expr_untrusted_without_asteval(monkeypatch):
