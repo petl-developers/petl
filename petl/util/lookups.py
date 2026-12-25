@@ -1,7 +1,7 @@
 import operator
 
 from petl.compat import text_type
-from petl.errors import DuplicateKeyError
+from petl.errors import DuplicateKeyError, FieldSelectionError
 from petl.util.base import Record, Table, asdict, asindices, rowgetter
 
 
@@ -9,6 +9,21 @@ def _padrows(it, width):
     # pad short rows so a missing field reads as None
     return (row if len(row) >= width else tuple(row) + (None,) * (width - len(row))
             for row in it)
+
+
+def _lookup_indices(hdr, spec):
+    """Resolve negative indexes against the header, even on wider rows.
+
+    >>> _lookup_indices(('sku', 'price'), ('sku', -1))
+    [0, 1]
+    """
+    indices = asindices(hdr, spec)
+    for pos, index in enumerate(indices):
+        if index < -len(hdr):
+            raise FieldSelectionError(index)
+        if index < 0:
+            indices[pos] = len(hdr) + index
+    return indices
 
 
 def _setup_lookup(table, key, value):
@@ -23,7 +38,7 @@ def _setup_lookup(table, key, value):
     it = _padrows(it, len(hdr))
 
     # prepare key getter
-    keyindices = asindices(hdr, key)
+    keyindices = _lookup_indices(hdr, key)
     assert len(keyindices) > 0, 'no key selected'
     getkey = operator.itemgetter(*keyindices)
 
@@ -32,7 +47,7 @@ def _setup_lookup(table, key, value):
         # default value is complete row
         getvalue = rowgetter(*range(len(hdr)))
     else:
-        valueindices = asindices(hdr, value)
+        valueindices = _lookup_indices(hdr, value)
         assert len(valueindices) > 0, 'no value selected'
         getvalue = operator.itemgetter(*valueindices)
 
@@ -41,7 +56,8 @@ def _setup_lookup(table, key, value):
 
 def lookup(table, key, value=None, dictionary=None):
     """
-    Load a dictionary with data from the given table. E.g.::
+    Load a dictionary with data from the given table. Negative key and value
+    indexes count from the end of the header, even on uneven rows. E.g.::
 
         >>> import petl as etl
         >>> table1 = [['foo', 'bar'],
@@ -238,7 +254,7 @@ def dictlookup(table, key, dictionary=None):
         hdr = []
     flds = list(map(text_type, hdr))
     it = _padrows(it, len(hdr))
-    keyindices = asindices(hdr, key)
+    keyindices = _lookup_indices(hdr, key)
     assert len(keyindices) > 0, 'no key selected'
     getkey = operator.itemgetter(*keyindices)
     for row in it:
@@ -320,7 +336,7 @@ def dictlookupone(table, key, dictionary=None, strict=False):
         hdr = []
     flds = list(map(text_type, hdr))
     it = _padrows(it, len(hdr))
-    keyindices = asindices(hdr, key)
+    keyindices = _lookup_indices(hdr, key)
     assert len(keyindices) > 0, 'no key selected'
     getkey = operator.itemgetter(*keyindices)
     for row in it:
@@ -352,7 +368,7 @@ def recordlookup(table, key, dictionary=None):
         hdr = []
     flds = list(map(text_type, hdr))
     it = _padrows(it, len(hdr))
-    keyindices = asindices(hdr, key)
+    keyindices = _lookup_indices(hdr, key)
     assert len(keyindices) > 0, 'no key selected'
     getkey = operator.itemgetter(*keyindices)
     for row in it:
@@ -388,7 +404,7 @@ def recordlookupone(table, key, dictionary=None, strict=False):
         hdr = []
     flds = list(map(text_type, hdr))
     it = _padrows(it, len(hdr))
-    keyindices = asindices(hdr, key)
+    keyindices = _lookup_indices(hdr, key)
     assert len(keyindices) > 0, 'no key selected'
     getkey = operator.itemgetter(*keyindices)
     for row in it:
