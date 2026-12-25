@@ -88,3 +88,11 @@ def test_repr_html_limit():
     print(actual)
     for l1, l2 in zip(expect.split('\n'), actual.split('\n')):
         eq_(l1, l2)
+
+
+def test_repr_html_ignores_locale_encoding(monkeypatch):
+    monkeypatch.setattr('locale.getpreferredencoding', lambda *args: 'cp1252')
+    table = (('name', 'price'), ('日本', '₹100'))
+    actual = etl.wrap(table)._repr_html_()
+    assert '<td>日本</td>' in actual
+    assert '<td>₹100</td>' in actual
