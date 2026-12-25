@@ -32,9 +32,14 @@ def limits(table, field):
         return None, None
     else:
         for v in vals:
-            if Comparable(v) < Comparable(minv):
+            try:
+                lower, higher = v < minv, v > maxv
+            except TypeError:
+                cv = Comparable(v)
+                lower, higher = cv < Comparable(minv), cv > Comparable(maxv)
+            if lower:
                 minv = v
-            if Comparable(v) > Comparable(maxv):
+            if higher:
                 maxv = v
         return minv, maxv
 
