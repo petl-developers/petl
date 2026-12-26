@@ -208,3 +208,29 @@ def test_comparable_ieq_missing():
         ieq(x, y)
     with pytest.raises(AssertionError):
         ieq(y, x)
+
+
+def test_enum_fallback_preserves_native_order_and_aliases():
+    from enum import Enum, IntEnum
+
+    class Region(Enum):
+        SOUTH = 1
+        NORTH = 2
+        N = NORTH
+
+    class Priority(IntEnum):
+        LOW = 1
+        HIGH = 2
+
+    class Ordered(Enum):
+        Z = 1
+        A = 2
+
+        def __lt__(self, other):
+            return self.value < other.value
+
+    assert Comparable(Region.N) == Comparable(Region.NORTH)
+    assert not Comparable(Region.N) < Comparable(Region.NORTH)
+    assert Comparable(Region.NORTH) < Comparable(Region.SOUTH)
+    assert Comparable(Priority.LOW) < Comparable(Priority.HIGH)
+    assert Comparable(Ordered.Z) < Comparable(Ordered.A)

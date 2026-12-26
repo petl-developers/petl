@@ -1,4 +1,5 @@
 import operator
+from enum import Enum, Flag
 from functools import partial
 
 from petl.compat import binary_type, numeric_types, text_type
@@ -55,6 +56,15 @@ class Comparable:
             return obj < other
 
         except TypeError:
+            # Merge joins need distinct unordered enum keys to sort consistently
+            # across both tables, even when first encountered in opposite orders.
+            if (
+                type(obj) is type(other)
+                and isinstance(obj, Enum)
+                and not isinstance(obj, Flag)
+                and type(obj).__lt__ is object.__lt__
+            ):
+                return obj._name_ < other._name_
             # fall back to comparing type names
             return _typestr(obj) < _typestr(other)
 

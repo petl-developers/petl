@@ -111,6 +111,9 @@ def sort(table, key=None, reverse=False, buffersize=None, tempdir=None,
     The callable should give consistent results because merging sorted
     chunks can evaluate the key more than once per row.
 
+    Members of the same plain :class:`enum.Enum` without native ordering
+    are sorted by member name so sort-merge joins can align matching keys.
+
     The `buffersize` argument should be an `int` or `None`.
 
     If the number of rows in the table is less than `buffersize`, the table
