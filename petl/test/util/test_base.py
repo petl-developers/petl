@@ -310,6 +310,17 @@ def test_itervalues():
     ieq(expect, actual)
 
 
+def test_values_missing_negative_index():
+    table = (("name", "qty", "unit"), ("a", 1, "kg"), ("b",), (), ("c", 2))
+
+    assert list(values(table, "name", -2, missing="?")) == [
+        ("a", 1),
+        ("b", "?"),
+        ("?", "?"),
+        ("c", "c"),
+    ]
+
+
 def test_itervalues_headerless():
     table = []
     actual = itervalues(table, 'foo')

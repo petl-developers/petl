@@ -219,7 +219,8 @@ def values(table, *field, **kwargs):
     zero) or a tuple of field names and/or indexes. Multiple fields can also be
     provided as positional arguments.
 
-    If rows are uneven, the value of the keyword argument `missing` is returned.
+    If rows are uneven, each requested value outside the row is replaced by
+    the keyword argument `missing` (default None).
 
     """
 
@@ -272,9 +273,9 @@ def itervalues(table, field, **kwargs):
                 # try one at a time
                 value = []
                 for i in indices:
-                    if i < len(row):
+                    try:
                         value.append(row[i])
-                    else:
+                    except IndexError:
                         value.append(missing)
                 yield tuple(value)
             else:
