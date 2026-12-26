@@ -3,11 +3,11 @@ from threading import Barrier
 
 import pytest
 
-from petl.errors import ArgumentError
+from petl.errors import ArgumentError, FieldSelectionError
 from petl.test.helpers import eq_, ieq
 from petl.transform.basics import TransformError
 from petl.transform.regex import capture, search, searchcomplement, split, splitdown
-from petl.util.base import values
+from petl.util.base import header, values
 
 
 def test_capture():
@@ -338,6 +338,31 @@ def test_search_unicode():
               ('Արամ Խաչատրյան', 1))
     ieq(expect, actual)
     ieq(expect, actual)
+
+
+@pytest.mark.parametrize('operation', [search, searchcomplement])
+@pytest.mark.parametrize('field', [-3, ('name', -3)])
+def test_search_rejects_negative_field_outside_header(operation, field):
+    table = [('name', 'city'), ('Ada', 'London')]
+    with pytest.raises(FieldSelectionError):
+        list(operation(table, field, 'London'))
+
+
+@pytest.mark.parametrize('operation', [search, searchcomplement])
+def test_search_rejects_field_before_yielding_header(operation):
+    table = [('name', 'city'), ('Ada', 'London')]
+    with pytest.raises(FieldSelectionError):
+        header(operation(table, -3, 'London'))
+
+
+@pytest.mark.parametrize('operation', [search, searchcomplement])
+def test_search_one_shot_header(operation):
+    table = [iter(['name', 'city']), ('Ada', 'London'), ('Bob', 'Paris')]
+    result = operation(table, 'city', 'London')
+    expect = ([('name', 'city'), ('Bob', 'Paris')]
+              if operation is searchcomplement
+              else [('name', 'city'), ('Ada', 'London')])
+    ieq(expect, result)
 
 
 def test_search_short_rows():
