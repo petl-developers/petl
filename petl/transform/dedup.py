@@ -278,6 +278,9 @@ def conflicts(table, key, missing=None, include=None, exclude=None,
     as the missing value, this can be changed via the `missing` keyword 
     argument.
 
+    A row with a missing value does not hide a conflict between the rows before
+    and after it.
+
     One or more fields can be ignored when determining conflicts by providing
     the `exclude` keyword argument. Alternatively, fields to use when
     determining conflicts can be specified explicitly with the `include`
@@ -359,34 +362,39 @@ def iterconflicts(source, key, missing, exclude, include):
     # now use field indices to construct a _getkey function
     getkey = _keygetter(indices)
     
-    previous = None
-    previous_yielded = False
-    
-    for row in it:
-        if previous is None:
-            previous = row
-        else:
-            kprev = getkey(previous)
-            kcurr = getkey(row)
-            if kprev == kcurr:
-                # is there a conflict?
-                conflict = False
-                for x, y, f in zip(previous, row, flds):
-                    if (exclude and f not in exclude) \
-                            or (include and f in include) \
-                            or (not exclude and not include):
-                        if missing not in (x, y) and x != y:
-                            conflict = True
-                            break
-                if conflict:
-                    if not previous_yielded:
-                        yield tuple(previous)
-                        previous_yielded = True
-                    yield tuple(row)
-            else:
-                # reset
-                previous_yielded = False
-            previous = row
+    # find the fields to compare
+    if exclude:
+        compared = [i for i, f in enumerate(flds) if f not in exclude]
+    elif include:
+        compared = [i for i, f in enumerate(flds) if f in include]
+    else:
+        compared = range(len(flds))
+
+    # compare each value with the one before it, which can be more than one row
+    # back if the rows between them have a missing value
+    previous_key = None
+    latest = {}  # for each field, the latest row with a value in it
+
+    for n, row in enumerate(it):
+        current_key = getkey(row)
+        if previous_key != current_key:
+            latest = {}
+        previous_key = current_key
+
+        current = [n, tuple(row), False]  # the last item: is it yielded?
+        conflicting = []
+        for i in compared:
+            if i < len(row) and missing not in (row[i],):
+                if i in latest and latest[i][1][i] != row[i]:
+                    conflicting.append(latest[i])
+                latest[i] = current
+
+        if conflicting:
+            conflicting.append(current)
+        for item in sorted(conflicting, key=operator.itemgetter(0)):
+            if not item[2]:
+                item[2] = True
+                yield item[1]
 
 
 def distinct(table, key=None, count=None, presorted=False, buffersize=None,
