@@ -206,6 +206,25 @@ def test_conflicts_missing_value_anywhere():
         ieq(expect, conflicts(table, 'foo'))
 
 
+def test_conflicts_reads_no_further_than_needed():
+    def rows():
+        yield ('foo', 'bar')
+        yield ('A', 1)
+        yield ('A', None)
+        yield ('A', 2)
+        raise AssertionError('read too far')
+
+    it = iter(conflicts(rows(), 'foo', presorted=True))
+    assert [('foo', 'bar'), ('A', 1), ('A', 2)] == [next(it) for _ in range(3)]
+
+
+def test_conflicts_nan_key():
+    # not equal to itself, so it is never the same key
+    nan = float('nan')
+    table = (('foo', 'bar'), (nan, 1), (nan, 2))
+    ieq(table[:1], conflicts(table, 'foo', presorted=True))
+
+
 def test_conflicts_other_missing_value():
     table = (('foo', 'bar'), ('A', 1), ('A', ''), ('A', 2))
     ieq((('foo', 'bar'), ('A', 1), ('A', 2)), conflicts(table, 'foo', missing=''))
