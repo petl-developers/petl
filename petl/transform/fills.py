@@ -1,5 +1,23 @@
+import math
+import numbers
+
 from petl.errors import FieldSelectionError
 from petl.util.base import Table, asindices
+
+
+def _is_float_nan(value):
+    # Integers and fractions cannot be NaN and may overflow on conversion to float.
+    return (
+        isinstance(value, numbers.Real)
+        and not isinstance(value, numbers.Rational)
+        and math.isnan(value)
+    )
+
+
+def _missing_checks(missing):
+    if _is_float_nan(missing):
+        return _is_float_nan, lambda value: not _is_float_nan(value)
+    return lambda value: value == missing, lambda value: value != missing
 
 
 def filldown(table, *fields, **kwargs):
@@ -79,6 +97,7 @@ def filldown(table, *fields, **kwargs):
     missing (`None` by default). If no fields are specified, all columns are
     filled by position, including columns with non-string header values.
     Short rows are padded with the missing value before filling.
+    A real floating-point NaN marker matches any real floating-point NaN scalar.
 
     """
 
@@ -120,11 +139,12 @@ def iterfilldown(table, fillfields, missing):
         return
     fill.extend([missing] * max(0, len(hdr) - len(fill)))
     yield tuple(fill)
+    is_missing, _ = _missing_checks(missing)
     for row in it:
         outrow = list(row)
         outrow.extend([missing] * max(0, len(hdr) - len(outrow)))
         for idx in fillindices:
-            if outrow[idx] == missing:
+            if is_missing(outrow[idx]):
                 outrow[idx] = fill[idx]  # fill down
             else:
                 fill[idx] = outrow[idx]  # new fill value
@@ -167,6 +187,7 @@ def fillright(table, missing=None):
     Use the `missing` keyword argument to control which value is treated as
     missing (`None` by default). Short rows are padded with the missing
     value before filling.
+    A real floating-point NaN marker matches any real floating-point NaN scalar.
 
     """
 
@@ -193,11 +214,12 @@ def iterfillright(table, missing):
     except StopIteration:
         return
     yield tuple(hdr)
+    is_missing, is_present = _missing_checks(missing)
     for row in it:
         outrow = list(row)
         outrow.extend([missing] * max(0, len(hdr) - len(outrow)))
         for i, _ in enumerate(outrow):
-            if i > 0 and outrow[i] == missing and outrow[i-1] != missing:
+            if i > 0 and is_missing(outrow[i]) and is_present(outrow[i - 1]):
                 outrow[i] = outrow[i-1]
         yield tuple(outrow)
 
@@ -238,6 +260,7 @@ def fillleft(table, missing=None):
     Use the `missing` keyword argument to control which value is treated as
     missing (`None` by default). Short rows are padded with the missing
     value before filling.
+    A real floating-point NaN marker matches any real floating-point NaN scalar.
 
     """
 
@@ -264,11 +287,12 @@ def iterfillleft(table, missing):
     except StopIteration:
         return
     yield tuple(hdr)
+    is_missing, is_present = _missing_checks(missing)
     for row in it:
         padded = list(row)
         padded.extend([missing] * max(0, len(hdr) - len(padded)))
         outrow = list(reversed(padded))
         for i, _ in enumerate(outrow):
-            if i > 0 and outrow[i] == missing and outrow[i-1] != missing:
+            if i > 0 and is_missing(outrow[i]) and is_present(outrow[i - 1]):
                 outrow[i] = outrow[i-1]
         yield tuple(reversed(outrow))

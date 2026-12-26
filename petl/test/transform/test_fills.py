@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from petl.test.helpers import ieq
@@ -221,3 +223,62 @@ def test_fillleft_short_rows():
     actual = fillleft(table)
     expect = (('foo', 'bar', 'baz'), (1, None, None), (2, 2, None))
     assert tuple(actual) == expect
+
+
+@pytest.fixture(params=["float", "float32"])
+def nan_marker(request):
+    if request.param == "float32":
+        return pytest.importorskip("numpy").float32("nan")
+    return float("nan")
+
+
+@pytest.mark.parametrize(
+    "fill, expected", [(filldown, 2), (fillright, 0), (fillleft, 4)]
+)
+def test_fill_float32_nan_fromarray(fill, expected, nan_marker):
+    import petl as etl
+
+    np = pytest.importorskip("numpy")
+    dtype = [("a", "i4"), ("b", "f4"), ("c", "i4")]
+    table = etl.fromarray(np.array([(1, 2, 3), (0, np.nan, 4)], dtype=dtype))
+    assert list(fill(table, missing=nan_marker))[-1] == (0, expected, 4)
+
+
+def test_fill_nan_preserves_other_numbers():
+    from decimal import Decimal
+    from fractions import Fraction
+
+    for value in (10**400, Fraction(10**400, 3), Decimal("NaN"), complex("nan")):
+        _, row = fillright([("a", "b"), (1, value)], missing=float("nan"))
+        assert row[1] is value
+
+
+def test_filldown_nan_marker(nan_marker):
+    table = [("a", "b"), (1, 0), (float("nan"), float("nan")), (3,)]
+    actual = filldown(table, "b", missing=nan_marker)
+    for _ in range(2):
+        _, _, explicit, padded = actual
+        assert math.isnan(explicit[0])
+        assert explicit[1] == 0
+        assert padded == (3, 0)
+
+
+def test_fillright_nan_marker(nan_marker):
+    table = [("a", "b", "c"), ("", float("nan")), (None,)]
+    actual = fillright(table, missing=nan_marker)
+    assert list(actual) == [table[0], ("", "", ""), (None, None, None)]
+
+
+def test_fillleft_nan_marker(nan_marker):
+    table = [("a", "b", "c"), (float("nan"), False)]
+    _, row = fillleft(table, missing=nan_marker)
+    assert row[0] is row[1] is False
+    assert math.isnan(row[2])
+
+
+@pytest.mark.parametrize("missing, cell", [(None, None), (["NA"], ["NA"])])
+def test_fillright_nan_is_data_with_other_markers(missing, cell):
+    table = [("a", "b", "c"), (1, float("nan"), cell)]
+    _, row = fillright(table, missing=missing)
+    assert math.isnan(row[1])
+    assert math.isnan(row[2])
