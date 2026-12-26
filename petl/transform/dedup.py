@@ -1,5 +1,4 @@
 import operator
-from itertools import groupby
 
 from petl.comparison import _itemgetter_with_default
 from petl.compat import text_type
@@ -373,18 +372,29 @@ def iterconflicts(source, key, missing, exclude, include):
 
     # compare each value with the one before it, which can be more than one row
     # back if the rows between them have a missing value
-    for _, group in groupby(it, key=getkey):
-        rows = [tuple(row) for row in group]
-        conflicting = set()
+    previous_key = None
+    latest = {}  # for each field, the latest row with a value in it
+
+    for n, row in enumerate(it):
+        current_key = getkey(row)
+        if previous_key != current_key:
+            latest = {}
+        previous_key = current_key
+
+        current = [n, tuple(row), False]  # the last item: is it yielded?
+        conflicting = []
         for i in compared:
-            previous = None
-            for n, row in enumerate(rows):
-                if i < len(row) and missing not in (row[i],):
-                    if previous is not None and rows[previous][i] != row[i]:
-                        conflicting.update((previous, n))
-                    previous = n
-        for n in sorted(conflicting):
-            yield rows[n]
+            if i < len(row) and missing not in (row[i],):
+                if i in latest and latest[i][1][i] != row[i]:
+                    conflicting.append(latest[i])
+                latest[i] = current
+
+        if conflicting:
+            conflicting.append(current)
+        for item in sorted(conflicting, key=operator.itemgetter(0)):
+            if not item[2]:
+                item[2] = True
+                yield item[1]
 
 
 def distinct(table, key=None, count=None, presorted=False, buffersize=None,
