@@ -9,7 +9,7 @@ import pytest
 from petl import config
 from petl.errors import FieldSelectionError
 from petl.test.helpers import eq_, ieq
-from petl.transform.basics import cat
+from petl.transform.basics import cat, cutout
 from petl.transform.sorts import issorted, mergesort, sort
 from petl.util import nrows
 
@@ -712,6 +712,23 @@ def test_issorted_zero_columns(reverse):
     table = [(), (), ()]
     assert issorted(table, reverse=reverse)
     assert not issorted(table, reverse=reverse, strict=True)
+
+
+@pytest.mark.parametrize('buffersize', [1, 100])
+@pytest.mark.parametrize('reverse', [False, True])
+def test_sort_zero_columns(buffersize, reverse, tmp_path):
+    table = cutout([('value',), (2,), (1,)], 'value')
+    result = sort(table, reverse=reverse, buffersize=buffersize, tempdir=tmp_path)
+    ieq([(), (), ()], result)
+    assert issorted(result, reverse=reverse)
+    assert not issorted(result, reverse=reverse, strict=True)
+
+
+@pytest.mark.parametrize('reverse', [False, True])
+def test_mergesort_zero_columns(reverse):
+    left = cutout([('value',), (2,)], 'value')
+    right = cutout([('value',), (1,)], 'value')
+    ieq([(), (), ()], mergesort(left, right, reverse=reverse))
 
 
 def test_sort_missing_cell_numeric():
