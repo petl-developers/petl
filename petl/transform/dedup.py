@@ -1,4 +1,5 @@
 import operator
+from itertools import groupby
 
 from petl.comparison import _itemgetter_with_default
 from petl.compat import text_type
@@ -278,6 +279,9 @@ def conflicts(table, key, missing=None, include=None, exclude=None,
     as the missing value, this can be changed via the `missing` keyword 
     argument.
 
+    A row with a missing value does not hide a conflict between the rows before
+    and after it.
+
     One or more fields can be ignored when determining conflicts by providing
     the `exclude` keyword argument. Alternatively, fields to use when
     determining conflicts can be specified explicitly with the `include`
@@ -359,34 +363,28 @@ def iterconflicts(source, key, missing, exclude, include):
     # now use field indices to construct a _getkey function
     getkey = _keygetter(indices)
     
-    previous = None
-    previous_yielded = False
-    
-    for row in it:
-        if previous is None:
-            previous = row
-        else:
-            kprev = getkey(previous)
-            kcurr = getkey(row)
-            if kprev == kcurr:
-                # is there a conflict?
-                conflict = False
-                for x, y, f in zip(previous, row, flds):
-                    if (exclude and f not in exclude) \
-                            or (include and f in include) \
-                            or (not exclude and not include):
-                        if missing not in (x, y) and x != y:
-                            conflict = True
-                            break
-                if conflict:
-                    if not previous_yielded:
-                        yield tuple(previous)
-                        previous_yielded = True
-                    yield tuple(row)
-            else:
-                # reset
-                previous_yielded = False
-            previous = row
+    # find the fields to compare
+    if exclude:
+        compared = [i for i, f in enumerate(flds) if f not in exclude]
+    elif include:
+        compared = [i for i, f in enumerate(flds) if f in include]
+    else:
+        compared = range(len(flds))
+
+    # compare each value with the one before it, which can be more than one row
+    # back if the rows between them have a missing value
+    for _, group in groupby(it, key=getkey):
+        rows = [tuple(row) for row in group]
+        conflicting = set()
+        for i in compared:
+            previous = None
+            for n, row in enumerate(rows):
+                if i < len(row) and missing not in (row[i],):
+                    if previous is not None and rows[previous][i] != row[i]:
+                        conflicting.update((previous, n))
+                    previous = n
+        for n in sorted(conflicting):
+            yield rows[n]
 
 
 def distinct(table, key=None, count=None, presorted=False, buffersize=None,
