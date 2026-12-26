@@ -1029,6 +1029,24 @@ else:
         ieq(expect, actual)
         ieq(expect, actual)
 
+        # repeated field names pick their columns in order, as on the right
+        left = (('k', 'k', 'begin', 'end'),
+                ('A', 'B', 1, 2),
+                ('A', 'A', 1, 2))
+        right = (('k', 'k', 'start', 'stop', 'value'),
+                 ('A', 'B', 1, 4, 'foo'))
+
+        expect = (('k', 'k', 'begin', 'end', 'value'),
+                  ('A', 'B', 1, 2, ['foo']),
+                  ('A', 'A', 1, 2, []))
+
+        actual = intervaljoinvalues(left, right, lstart='begin', lstop='end',
+                                    rstart='start', rstop='stop',
+                                    lkey=('k', 'k'), rkey=('k', 'k'),
+                                    value='value')
+        ieq(expect, actual)
+        ieq(expect, actual)
+
     def test_subtract_1():
 
         left = (('begin', 'end', 'label'),
