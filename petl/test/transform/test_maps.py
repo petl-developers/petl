@@ -153,6 +153,13 @@ def test_rowmap():
     ieq(expect, actual)
 
 
+def test_rowmap_slice():
+    table = (('foo', 'bar', 'baz'), ('a', 1, True), ('b', 2, False))
+    actual = rowmap(table, lambda row: row[1:], header=['bar', 'baz'])
+    expect = (('bar', 'baz'), (1, True), (2, False))
+    ieq(expect, actual)
+
+
 def test_rowmap_empty():
     table = (('id', 'sex', 'age', 'height', 'weight'),)
 

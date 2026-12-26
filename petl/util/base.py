@@ -655,7 +655,10 @@ class Record(tuple):
         return type(self), (tuple(self), self.flds, self.missing), self.__dict__
 
     def __getitem__(self, f):
-        if isinstance(f, int):
+        if isinstance(f, slice):  # pad short rows
+            pad = (self.missing,) * (len(self.flds) - len(self))
+            return (tuple(self) + pad)[f]
+        elif isinstance(f, int):
             idx = f
         elif f in self.flds:
             idx = self.flds.index(f)
