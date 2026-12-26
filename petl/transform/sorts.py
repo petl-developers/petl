@@ -161,6 +161,9 @@ def _sort_key(hdr, key):
         flds = list(map(text_type, hdr))
         return lambda row: _ComputedKey(key(Record(row, flds)))
     indices = range(len(hdr)) if key is None else asindices(hdr, key)
+    # With no columns all rows have the same default key.
+    if key is None and not indices:
+        return lambda _: ()
     return comparable_itemgetter(*indices)
 
 
@@ -632,10 +635,7 @@ def issorted(table, key=None, reverse=False, strict=False):
 
     it = iter(table)
     hdr = tuple(next(it, ()))
-    if key is not None or hdr:
-        getkey = _sort_key(hdr, key)
-    else:
-        getkey = lambda row: row  # no fields to select in a zero-column table
+    getkey = _sort_key(hdr, key)
     try:
         prev = next(it)
     except StopIteration:
