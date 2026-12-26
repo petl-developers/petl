@@ -670,14 +670,20 @@ class Record(tuple):
     def __getattr__(self, f):
         # Unpickling older records can probe attributes before restoring flds.
         flds = object.__getattribute__(self, 'flds')
-        if f in flds:
-            try:
-                return super(Record, self).__getitem__(flds.index(f))
-            except IndexError:  # handle short rows
-                return self.missing
-        else:
-            raise AttributeError('item ' + repr(f) +
-                                ' not in fields ' + repr(flds))
+        try:
+            idx = flds.index(f)
+        except ValueError:
+            # A custom field comparison can itself raise ValueError. Keep the
+            # membership check on the exceptional path so those errors surface.
+            if f in flds:
+                raise
+            raise AttributeError(
+                'item ' + repr(f) + ' not in fields ' + repr(flds)
+            ) from None
+        try:
+            return super(Record, self).__getitem__(idx)
+        except IndexError:  # handle short rows
+            return self.missing
 
     def get(self, key, default=None):
         try:
