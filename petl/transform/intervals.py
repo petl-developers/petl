@@ -835,6 +835,10 @@ def intervaljoinvalues(left, right, value, lstart='start', lstop='stop',
     from the interval. Use the `include_stop` keyword argument to include the
     upper bound of the interval when finding overlaps.
 
+    As in :func:`petl.transform.intervals.intervaljoin`, `lkey` and `rkey` may
+    be a single field or a tuple of fields; a one-field tuple matches the same
+    rows as the bare field.
+
     """
     
     assert (lkey is None) == (rkey is None), \
@@ -846,10 +850,18 @@ def intervaljoinvalues(left, right, value, lstart='start', lstop='stop',
     else:
         lkp = facetintervallookup(right, rkey, start=rstart, stop=rstop,
                                   value=value, include_stop=include_stop)
+        # resolve the key like the facet lookup does, so compound keys and
+        # repeated field names match; rows of one iteration share their flds
+        cache = [None, None]
+
+        def getlkey(row):
+            if row.flds is not cache[0]:
+                cache[:] = [row.flds, itemgetter(*asindices(row.flds, lkey))]
+            return cache[1](row)
 
         def f(row):
             # a key missing from the right table has no overlapping intervals
-            facet = lkp.get(row[lkey])
+            facet = lkp.get(getlkey(row))
             if facet is None:
                 return []
             return facet.search(row[lstart], row[lstop])

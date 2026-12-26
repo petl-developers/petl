@@ -993,6 +993,60 @@ else:
         ieq(expect, actual)
         ieq(expect, actual)
 
+    def test_intervaljoinvalues_faceted_compound():
+
+        left = (('fruit', 'sort', 'begin', 'end'),
+                ('apple', 'cox', 1, 2),
+                ('apple', 'fuji', 2, 4),
+                ('apple', 'gala', 2, 4))
+        right = (('type', 'variety', 'start', 'stop', 'value'),
+                 ('apple', 'cox', 1, 4, 'foo'),
+                 ('apple', 'fuji', 3, 7, 'bar'),
+                 ('orange', 'mandarin', 4, 9, 'baz'))
+
+        expect = (('fruit', 'sort', 'begin', 'end', 'value'),
+                  ('apple', 'cox', 1, 2, ['foo']),
+                  ('apple', 'fuji', 2, 4, ['bar']),
+                  ('apple', 'gala', 2, 4, []))
+
+        actual = intervaljoinvalues(left, right, lstart='begin', lstop='end',
+                                    rstart='start', rstop='stop',
+                                    lkey=('fruit', 'sort'),
+                                    rkey=('type', 'variety'), value='value')
+        ieq(expect, actual)
+        ieq(expect, actual)
+
+        # a one-field key matches as the bare value, as in intervaljoin()
+        expect = (('fruit', 'sort', 'begin', 'end', 'value'),
+                  ('apple', 'cox', 1, 2, ['foo']),
+                  ('apple', 'fuji', 2, 4, ['foo', 'bar']),
+                  ('apple', 'gala', 2, 4, ['foo', 'bar']))
+
+        actual = intervaljoinvalues(left, right, lstart='begin', lstop='end',
+                                    rstart='start', rstop='stop',
+                                    lkey=('fruit',), rkey=('type',),
+                                    value='value')
+        ieq(expect, actual)
+        ieq(expect, actual)
+
+        # repeated field names pick their columns in order, as on the right
+        left = (('k', 'k', 'begin', 'end'),
+                ('A', 'B', 1, 2),
+                ('A', 'A', 1, 2))
+        right = (('k', 'k', 'start', 'stop', 'value'),
+                 ('A', 'B', 1, 4, 'foo'))
+
+        expect = (('k', 'k', 'begin', 'end', 'value'),
+                  ('A', 'B', 1, 2, ['foo']),
+                  ('A', 'A', 1, 2, []))
+
+        actual = intervaljoinvalues(left, right, lstart='begin', lstop='end',
+                                    rstart='start', rstop='stop',
+                                    lkey=('k', 'k'), rkey=('k', 'k'),
+                                    value='value')
+        ieq(expect, actual)
+        ieq(expect, actual)
+
     def test_subtract_1():
 
         left = (('begin', 'end', 'label'),
