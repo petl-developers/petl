@@ -1,3 +1,5 @@
+from itertools import permutations
+
 import pytest
 
 from petl.errors import FieldSelectionError
@@ -176,6 +178,37 @@ def test_conflicts():
                    ('D', 'xyz', 12.3))
     ieq(expectation, result)
     ieq(expectation, result)
+
+
+def test_conflicts_not_adjacent():
+    # 'x' and 'y' conflict, with rows between them that conflict with neither
+    table = (('foo', 'bar', 'baz'),
+             ('A', 'x', None),
+             ('A', None, 1),
+             ('A',),
+             ('A', 'y', 1),
+             ('B', 'x', None),
+             ('B', None, 1))
+    expect = (('foo', 'bar', 'baz'),
+              ('A', 'x', None),
+              ('A', 'y', 1))
+    ieq(expect, conflicts(table, 'foo'))
+    ieq(expect, conflicts(table, 'foo', presorted=True))
+    ieq(expect, conflicts(table, 'foo', include='bar'))
+    ieq(expect, conflicts(table, 'foo', exclude='baz'))
+    ieq(expect[:1], conflicts(table, 'foo', exclude='bar'))
+
+
+def test_conflicts_missing_value_anywhere():
+    for values in permutations((1, 2, None, None)):
+        table = [('foo', 'bar')] + [('A', v) for v in values]
+        expect = [row for row in table if row[1] is not None]
+        ieq(expect, conflicts(table, 'foo'))
+
+
+def test_conflicts_other_missing_value():
+    table = (('foo', 'bar'), ('A', 1), ('A', ''), ('A', 2))
+    ieq((('foo', 'bar'), ('A', 1), ('A', 2)), conflicts(table, 'foo', missing=''))
 
 
 def test_conflicts_empty():
