@@ -3,7 +3,8 @@ import operator
 from petl.comparison import Comparable
 from petl.compat import string_types, text_type
 from petl.errors import ArgumentError
-from petl.util.base import Record, Table, asindices, expr, values
+from petl.transform.dedup import _keygetter
+from petl.util.base import Record, Table, asindices, expr, tabulate
 
 
 def select(table, *args, **kwargs):
@@ -502,17 +503,37 @@ def facet(table, key):
         | 'b' |   3 | False |
         +-----+-----+-------+
 
+    Negative indices count from the end of the header. Each missing
+    field in a short row contributes ``None`` to the key. The row itself
+    is returned unchanged.
+
     See also :func:`petl.util.materialise.facetcolumns`.
 
     """
 
-    fct = {}
-    for v in set(values(table, key)):
-        fct[v] = selecteq(table, key, v)
-    return fct
+    it = iter(table)
+    hdr = next(it, ())
+    indices = asindices(hdr, key)
+    assert indices, "no field selected"
+    width = len(hdr)
+    indices = [width + i if -width <= i < 0 else i for i in indices]
+    keys = set(map(_keygetter(indices), it))
+    return {v: _facetrows(table, indices, v) for v in keys}
 
 
 Table.facet = facet
+
+
+@tabulate
+def _facetrows(table, indices, value):
+    """Match the same header-relative fields used to collect the facet keys."""
+    it = iter(table)
+    hdr = next(it, ())
+    getkey = _keygetter(indices)
+    yield tuple(hdr)
+    for row in it:
+        if getkey(row) == value:
+            yield tuple(row)
 
 
 def biselect(table, *args, **kwargs):

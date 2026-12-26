@@ -8,6 +8,7 @@ from petl.transform.selects import (
     rowlenselect,
     select,
     selectcontains,
+    selecteq,
     selectgt,
     selectin,
     selectlt,
@@ -364,6 +365,33 @@ def test_facet_2():
                    ('cc', 2))
     ieq(fct['cc'], expect_fctc)
     ieq(fct['cc'], expect_fctc)  # check can iterate twice
+
+
+def test_facet_compound_key_keeps_short_rows():
+    header = ("region", "unit")
+    table = [header, ("west",), ("east", "A"), (), ("west", None)]
+    groups = facet(table, ("region", "unit"))
+
+    assert list(groups["west", None]) == [header, ("west",), ("west", None)]
+    assert list(groups[None, None]) == [header, ()]
+    assert list(groups["east", "A"]) == [header, ("east", "A")]
+
+
+def test_facet_negative_index_counts_from_header():
+    header = ("region", "unit", "n")
+    table = [header, ("west", "a", 1), ("west",), ("west", "b", None)]
+    expected = [header, ("west",), ("west", "b", None)]
+
+    for key, missing in [(-1, None), (("region", -1), ("west", None))]:
+        groups = facet(table, key)
+        assert len(groups) == 2
+        assert list(groups[missing]) == expected
+
+
+def test_selecteq_compound_key_keeps_scalar_missing_value():
+    table = [("region", "unit"), ("west",), ("east", "A")]
+    result = selecteq(table, ("unit", "region"), None)
+    assert list(result) == [table[0], ("west",)]
 
 
 def test_facet_empty():
