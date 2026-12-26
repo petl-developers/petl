@@ -5,9 +5,44 @@ from tempfile import NamedTemporaryFile
 
 import pytest
 
-from petl import fromjson, tojson
+from petl import fromjson, tojson, tojsonarrays
 from petl.io.json import iterjlines
 from petl.test.helpers import ieq
+
+
+@pytest.mark.parametrize('writer', [tojson, tojsonarrays])
+@pytest.mark.parametrize('indent', [0, 2, ''])
+def test_json_lines_rejects_indent_before_truncating(tmpdir, writer, indent):
+    path = tmpdir.join('records.jsonl')
+    path.write('original')
+    table = [('id',), (1,), (2,)]
+    with pytest.raises(ValueError, match='indent'):
+        writer(table, str(path), lines=True, indent=indent)
+    assert path.read() == 'original'
+
+    writer(table, str(path), lines=True, indent=None)
+    assert len([json.loads(line) for line in path.readlines()]) == 2
+
+    writer(table, str(path), indent=indent)
+    assert len(json.loads(path.read())) == 2
+
+
+@pytest.mark.parametrize('writer', [tojson, tojsonarrays])
+@pytest.mark.parametrize('separators', [(',\n', ': '), (',', ':\r')])
+def test_json_lines_rejects_multiline_separators(tmpdir, writer, separators):
+    path = tmpdir.join('records.jsonl')
+    path.write('original')
+    table = [('id', 'data'), (1, {'value': 2})]
+    with pytest.raises(ValueError, match='separators'):
+        writer(table, str(path), lines=True, separators=separators)
+    assert path.read() == 'original'
+
+    writer(table, str(path), lines=True, separators=(',', ':'))
+    assert len(path.readlines()) == 1
+    record = json.loads(path.read())
+
+    writer(table, str(path), separators=separators)
+    assert json.loads(path.read()) == [record]
 
 
 @pytest.mark.parametrize('lines', [False, True])
@@ -324,3 +359,31 @@ def test_tojson_2():
     assert result[2]['wins'] == []
     assert result[3]['name'] == 'Deloise'
     assert result[3]['wins'] == [['three of a kind', '5S']]
+
+
+_TEXT_TABLE = (('foo', 'bar'),
+               ('a', 1),
+               ('\u00e9', [None, True, 2.5]))
+
+
+@pytest.mark.parametrize('write, kwargs, expected', [
+    (tojson, {},
+     '{"foo": "a", "bar": 1}\n{"foo": "\\u00e9", "bar": [null, true, 2.5]}\n'),
+    (tojson, {'sort_keys': True, 'separators': (',', ':')},
+     '{"bar":1,"foo":"a"}\n{"bar":[null,true,2.5],"foo":"\\u00e9"}\n'),
+    (tojson, {'ensure_ascii': False},
+     '{"foo": "a", "bar": 1}\n{"foo": "\u00e9", "bar": [null, true, 2.5]}\n'),
+    (tojson, {'prefix': '#\n', 'suffix': '#\n'},
+     '#\n{"foo": "a", "bar": 1}\n{"foo": "\\u00e9", "bar": [null, true, 2.5]}\n#\n'),
+    (tojsonarrays, {}, '["a", 1]\n["\\u00e9", [null, true, 2.5]]\n'),
+])
+def test_tojson_lines_text(tmpdir, write, kwargs, expected):
+    path = tmpdir.join('output.jsonl')
+    write(_TEXT_TABLE, str(path), lines=True, **kwargs)
+    assert path.read_binary().decode('utf-8') == expected
+
+
+def test_tojson_lines_empty_table_text(tmpdir):
+    path = tmpdir.join('output.jsonl')
+    tojson([('foo', 'bar')], str(path), lines=True)
+    assert path.read_binary().decode('utf-8') == ''

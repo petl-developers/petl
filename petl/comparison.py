@@ -101,6 +101,20 @@ def _typestr(x):
 
 
 def comparable_itemgetter(*args):
+    """Return a key function that extracts items like
+    `operator.itemgetter`, but wraps the result in `Comparable` so
+    that values of different types (and `None`) can be ordered
+    against each other. This is used to build sort and join keys
+    from rows whose values may not all be of the same type.
+
+    Unlike `operator.itemgetter`, a missing index or key does not
+    raise `IndexError` or `KeyError`: that position is treated as
+    `None` instead, so short rows can still be sorted. With a
+    single argument the returned function gives the single wrapped
+    value; with several arguments it gives a tuple of the values,
+    each wrapped in `Comparable`.
+
+    """
     getter = operator.itemgetter(*args)
     getter_with_default = _itemgetter_with_default(*args)
 

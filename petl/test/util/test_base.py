@@ -486,6 +486,26 @@ def test_expr_untrusted_then_trusted(trusted):
     eq_(4, trusted_expr({'foo': 3}))
 
 
+@pytest.mark.skipif(not _has_asteval(), reason='asteval is not installed')
+@pytest.mark.parametrize('text', ['{foo} > 1\nleaked = 42',
+                                  '{foo} > 1; leaked = 42',
+                                  '', '   ', '# a comment'])
+def test_expr_untrusted_rejects_statements(text):
+    with pytest.raises(SyntaxError, match='not a single expression'):
+        expr(text, trusted=False)
+
+
+@pytest.mark.skipif(not _has_asteval(), reason='asteval is not installed')
+def test_expr_untrusted_invalid_on_header_only_table():
+    with pytest.raises(SyntaxError):
+        etl.select([['foo']], '{foo} >', trusted=False)
+
+
+@pytest.mark.skipif(not _has_asteval(), reason='asteval is not installed')
+def test_expr_untrusted_accepts_surrounding_whitespace():
+    eq_(4, expr(' {foo} + 1 ', trusted=False)({'foo': 3}))
+
+
 def test_expr_untrusted_without_asteval(monkeypatch):
     monkeypatch.setitem(sys.modules, 'asteval', None)
     with pytest.raises(ImportError, match="pip install asteval") as exc_info:

@@ -2,6 +2,7 @@ from collections import namedtuple
 from fractions import Fraction
 from math import isfinite
 
+from petl.comparison import Comparable
 from petl.util.base import Table, values
 
 
@@ -19,6 +20,9 @@ def limits(table, field):
 
     The `field` argument can be a field name or index (starting from zero).
 
+    Values are ordered as in :func:`petl.transform.sorts.sort`, so `None`
+    is less than all other values.
+
     """
 
     vals = iter(values(table, field))
@@ -28,9 +32,14 @@ def limits(table, field):
         return None, None
     else:
         for v in vals:
-            if v < minv:
+            try:
+                lower, higher = v < minv, v > maxv
+            except TypeError:
+                cv = Comparable(v)
+                lower, higher = cv < Comparable(minv), cv > Comparable(maxv)
+            if lower:
                 minv = v
-            if v > maxv:
+            if higher:
                 maxv = v
         return minv, maxv
 

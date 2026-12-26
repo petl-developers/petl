@@ -6,6 +6,17 @@ from petl.util.materialise import columns
 
 
 def infer_dtype(table):
+    """
+    Infer a NumPy structured dtype from a table's header and rows.
+
+    The header row supplies the field names (converted to strings) and
+    NumPy infers each field's type from the data rows. The whole table
+    is consumed, so pass a re-iterable table or a sample (as `toarray`
+    does) rather than a one-shot iterator that is still needed. If
+    there are no data rows there is nothing to infer from, so every
+    field falls back to `object` dtype.
+
+    """
     import numpy as np
     # get numpy to infer dtype
     it = iter(table)
@@ -21,6 +32,20 @@ def infer_dtype(table):
 
 
 def construct_dtype(flds, peek, dtype):
+    """
+    Resolve the `dtype` argument accepted by `toarray`.
+
+    `None` infers the dtype from `peek` (a sample of the table,
+    including its header). A comma-separated string of type strings
+    is paired with `flds` in order via `zip`, so a shorter list
+    silently drops the trailing fields. A dict without both `names`
+    and `formats` is treated as a partial specification: fields it
+    omits are inferred from `peek`, a tuple value is assumed fully
+    specified and only its first item (the format) is kept, and any
+    other value is used as the format directly. Anything else (e.g.
+    a complete NumPy dtype) is returned unchanged.
+
+    """
     import numpy as np
 
     if dtype is None:

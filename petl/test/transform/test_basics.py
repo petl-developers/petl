@@ -362,6 +362,20 @@ def test_stack_headerless():
     ieq(expect, actual)
 
 
+def test_stack_leading_empty_tables():
+    source = iter([("id", "name"), (1, "Ana"), (2,)])
+    result = stack([], iter(()), source, [("x", "y"), (3, "Ben", "extra")], missing="-")
+    ieq([("id", "name"), (1, "Ana"), (2, "-"), (3, "Ben")], result)
+
+
+def test_stack_all_empty_tables():
+    ieq([()], stack([], []))
+
+
+def test_stack_explicit_empty_header():
+    ieq([(), ()], stack([()], [("id",), (1,)]))
+
+
 def test_addfield():
     table = (('foo', 'bar'),
              ('M', 12),
@@ -880,6 +894,24 @@ def test_addfieldusingcontext_stateful():
     table3 = addfieldusingcontext(table2, 'quux', downstream)
     ieq(expect, table3)
     ieq(expect, table3)
+
+
+def test_addfieldusingcontext_uneven_rows():
+    table = [("amount", "note"), (3,), (4, "x", 99), (5, "y")]
+
+    def running_total(prv, cur, nxt):
+        return cur.amount + (prv.total if prv is not None else 0)
+
+    actual = addfieldusingcontext(table, "total", running_total)
+    expected = [("amount", "note", "total"), (3, None, 3), (4, "x", 7), (5, "y", 12)]
+    assert list(actual) == expected
+    assert list(actual) == expected
+
+
+def test_addfieldusingcontext_iterator_header():
+    table = [iter(["amount"]), (3,)]
+    actual = addfieldusingcontext(table, "double", lambda prv, cur, nxt: cur.amount * 2)
+    assert list(iter(actual)) == [("amount", "double"), (3, 6)]
 
 
 def test_addfieldusingcontext_empty():
