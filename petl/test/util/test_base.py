@@ -230,6 +230,12 @@ def test_records_errors():
         raise Exception('expected exception not raised')
 
 
+def test_records_slice():
+    table = (('foo', 'bar', 'baz'), ('a', 1, True), ('b', 2))
+    actual = [rec[1:] for rec in records(table, missing='x')]
+    eq_([(1, True), (2, 'x')], actual)
+
+
 def test_records_unevenrows():
     table = (('foo', 'bar'), ('a', 1, True), ('b',))
     actual = records(table)
