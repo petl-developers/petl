@@ -729,6 +729,13 @@ class IntervalAntiJoinView(Table):
         )
 
 
+def _fit(row, width, missing):
+    # trim or pad the row to the header, as join() does, so that the values of
+    # the other table stay under their own fields
+    row = tuple(row)[:width]
+    return row + (missing,) * (width - len(row))
+
+
 def iterintervaljoin(left, right, lstart, lstop, rstart, rstop, lkey,
                      rkey, include_stop, missing, lprefix, rprefix, leftouter,
                      anti=False):
@@ -780,14 +787,13 @@ def iterintervaljoin(left, right, lstart, lstop, rstart, rstop, lkey,
             if rrows:
                 if not anti:
                     for rrow in rrows:
-                        outrow = list(lrow)
-                        outrow.extend(rrow)
-                        yield tuple(outrow)
+                        yield (_fit(lrow, len(lflds), missing)
+                               + _fit(rrow, len(rflds), missing))
+            elif anti:
+                yield tuple(lrow)
             elif leftouter:
-                outrow = list(lrow)
-                if not anti:
-                    outrow.extend([missing] * len(rflds))
-                yield tuple(outrow)
+                yield (_fit(lrow, len(lflds), missing)
+                       + (missing,) * len(rflds))
 
     else:
         # build interval lookup for right table
@@ -814,14 +820,13 @@ def iterintervaljoin(left, right, lstart, lstop, rstart, rstop, lkey,
             if rrows:
                 if not anti:
                     for rrow in rrows:
-                        outrow = list(lrow)
-                        outrow.extend(rrow)
-                        yield tuple(outrow)
+                        yield (_fit(lrow, len(lflds), missing)
+                               + _fit(rrow, len(rflds), missing))
+            elif anti:
+                yield tuple(lrow)
             elif leftouter:
-                outrow = list(lrow)
-                if not anti:
-                    outrow.extend([missing] * len(rflds))
-                yield tuple(outrow)
+                yield (_fit(lrow, len(lflds), missing)
+                       + (missing,) * len(rflds))
 
 
 def intervaljoinvalues(left, right, value, lstart='start', lstop='stop',
