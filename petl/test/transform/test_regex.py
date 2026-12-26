@@ -522,3 +522,53 @@ def test_short_rows():
          (2, '2', None),
          (3, None, None)),
         splitdown(table, 'variable', '_'))
+
+
+def test_rows_without_slicing():
+    # e.g. rows of a database driver
+    class Row(object):
+        def __init__(self, *cells):
+            self.cells = cells
+
+        def __len__(self):
+            return len(self.cells)
+
+        def __getitem__(self, index):
+            if isinstance(index, slice):
+                raise TypeError('slices are not supported')
+            return self.cells[index]
+
+    table = (('id', 'variable'), Row(1, 'A_1'))
+    expect = (('id', 'treat', 'time'), (1, 'A', '1'))
+    ieq(expect, capture(table, 'variable', r'(\w)_(\d)', ('treat', 'time')))
+    ieq(expect, split(table, 'variable', '_', ('treat', 'time')))
+    ieq((('id', 'variable'), (1, 'A'), (1, '1')),
+        splitdown(table, 'variable', '_'))
+
+
+def test_wide_rows():
+    # cells beyond the header belong to no field, so they are dropped and the
+    # new values stay under their own fields
+    table = (('id', 'variable'),
+             (1, 'A_1', 'surplus'),
+             [2, 'B_2', 'surplus', None],
+             (3, 'C_3'))
+    expect = (('id', 'treat', 'time'),
+              (1, 'A', '1'),
+              (2, 'B', '2'),
+              (3, 'C', '3'))
+    ieq(expect, capture(table, 'variable', r'(\w)_(\d)', ('treat', 'time')))
+    ieq(expect, split(table, 'variable', '_', ('treat', 'time')))
+    expect = (('id', 'variable', 'treat', 'time'),
+              (1, 'A_1', 'A', '1'),
+              (2, 'B_2', 'B', '2'),
+              (3, 'C_3', 'C', '3'))
+    ieq(expect, capture(table, 'variable', r'(\w)_(\d)', ('treat', 'time'),
+                        include_original=True))
+    ieq(expect, split(table, 'variable', '_', ('treat', 'time'),
+                      include_original=True))
+    ieq((('id', 'variable'),
+         (1, 'A'), (1, '1'),
+         (2, 'B'), (2, '2'),
+         (3, 'C'), (3, '3')),
+        splitdown(table, 'variable', '_'))
