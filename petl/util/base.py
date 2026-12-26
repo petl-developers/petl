@@ -770,6 +770,10 @@ def expr(expression_text, trusted=True):
     So, e.g., the expression string ``"{foo} * {bar}"`` is converted to the
     function ``lambda rec: rec['foo'] * rec['bar']``
 
+    Write field names as they are in the header, without escaping quotes or
+    backslashes, e.g., ``"{driver's age} > 30"``. Earlier versions needed a
+    backslash before the quote, which now has to be removed.
+
     The ``trusted`` keyword argument can be used to specify whether the
     expression is trusted and doesn't contains any type of code injection.
     If the expression is trusted, it will be evaluated using ``eval``,
@@ -802,7 +806,7 @@ def expr(expression_text, trusted=True):
         expr_impl = _safe_expr
 
     def _expr_repl(matchobj):
-        return "rec['%s']" % matchobj.group(1)
+        return "rec[%r]" % matchobj.group(1)
 
     global _expr_regex
     if _expr_regex is None:
