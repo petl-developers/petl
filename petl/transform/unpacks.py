@@ -35,7 +35,8 @@ def unpack(table, field, newfields=None, include_original=False, missing=None):
     fields receive `missing` rather than raising a ``TypeError``.
 
     Short rows are padded with `missing`; an absent sequence is treated
-    as an empty sequence.
+    as an empty sequence. When adding new fields, values beyond the
+    input header are ignored so the unpacked values align with their fields.
 
     Negative field indices count from the end of the header.
     When field names repeat, an index selects that position rather than the
@@ -65,6 +66,15 @@ class UnpackView(Table):
     def __iter__(self):
         return iterunpack(self.source, self.field, self.newfields,
                           self.include_original, self.missing)
+
+
+def _unpack_row(row, width, missing, truncate):
+    """Copy the source cells before appending any unpacked fields."""
+    if isinstance(row, (list, tuple)) and len(row) == width:
+        return list(row)
+    cells = list(itertools.islice(row, width if truncate else None))
+    cells.extend([missing] * (width - len(cells)))
+    return cells
 
 
 def iterunpack(source, field, newfields, include_original, missing):
@@ -102,14 +112,13 @@ def iterunpack(source, field, newfields, include_original, missing):
     yield tuple(outhdr)
 
     # construct the output data
+    width = len(flds)
+    truncate = nunpack > 0
     for row in it:
         value = row[field_index] if field_index < len(row) else None
-        if len(row) < len(flds):
-            row = list(row) + [missing] * (len(flds) - len(row))
-        if include_original:
-            out_row = list(row)
-        else:
-            out_row = [v for i, v in enumerate(row) if i != field_index]
+        out_row = _unpack_row(row, width, missing, truncate)
+        if not include_original:
+            del out_row[field_index]
         if value is None:
             # None is a missing cell; treat as an empty sequence
             nvals = 0
@@ -151,6 +160,9 @@ def unpackdict(table, field, keys=None, includeoriginal=False,
     The `field` can be a field name or an index. Negative indices count
     from the end of the header. An index selects that position even when
     field names repeat.
+
+    When adding new fields, values beyond the input header are ignored
+    so the unpacked values align with their fields.
 
     See also :func:`petl.transform.unpacks.unpack`.
 
@@ -216,9 +228,10 @@ def iterunpackdict(table, field, keys, includeoriginal, samplesize, missing):
     yield tuple(outhdr)
 
     # generate the data rows
+    width = len(flds)
+    truncate = bool(keys)
     for row in it:
-        outrow = list(row)
-        outrow.extend([missing] * (len(flds) - len(outrow)))
+        outrow = _unpack_row(row, width, missing, truncate)
         if not includeoriginal:
             del outrow[fidx]
         for key in keys:

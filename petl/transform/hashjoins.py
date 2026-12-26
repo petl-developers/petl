@@ -361,13 +361,15 @@ def iterhashantijoin(left, right, lkey, rkey):
     lit = iter(left)
     rit = iter(right)
 
-    lhdr = next(lit)
-    rhdr = next(rit)
-    yield tuple(lhdr)
+    # a missing header has no key field, so asindices() raises
+    # FieldSelectionError instead of leaking StopIteration
+    lhdr = next(lit, ())
+    rhdr = next(rit, ())
 
     # determine indices of the key fields in left and right tables
     lkind = asindices(lhdr, lkey)
     rkind = asindices(rhdr, rkey)
+    yield tuple(lhdr)
     
     # a key missing from a short row reads as None, as in antijoin()
     lgetk = _itemgetter_with_default(*lkind)
