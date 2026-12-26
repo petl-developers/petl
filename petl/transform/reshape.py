@@ -278,6 +278,10 @@ def recast(table, key=None, variablefield='variable', valuefield='value',
     This also applies to an empty table with no fields; define the expected
     header before recasting it.
 
+    Cells missing from a short row are read as ``None``, as in :func:`pivot`:
+    a missing variable cell maps to a ``None`` output field, and a missing
+    value cell is passed as ``None`` to any matching function in `reducers`.
+
     The sorted rows and discovered fields are cached after the first data
     read. Later iterations use this cache, as with :func:`sort`. Create a new
     recast view to read the source again. Cached rows are shallow tuple
@@ -327,8 +331,13 @@ class _RecastSource:
         self.source = source
 
     def __iter__(self):
+        width = None
         for row in self.source:
-            yield tuple(row)
+            row = tuple(row)
+            if width is None:
+                width = len(row)  # the header
+            # a short row lacks its trailing cells; read them as None
+            yield row + (None,) * (width - len(row))
 
 
 class _CachedRecastSource(_RecastSource):
@@ -347,7 +356,7 @@ class _CachedRecastSource(_RecastSource):
 def _prepare_recast(source, key, variablefield, valuefield, samplesize):
     """Find the output fields and prepare a lazy sort."""
 
-    it = iter(source)
+    it = iter(_RecastSource(source))
     try:
         hdr = next(it)
     except StopIteration:
