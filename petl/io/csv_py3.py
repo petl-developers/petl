@@ -1,10 +1,8 @@
 import csv
 import io
 import logging
-from collections.abc import Iterator
-from threading import RLock
 
-from petl.util.base import Table, data
+from petl.util.base import Table, _IteratorHeader, _reusable_header, data
 
 logger = logging.getLogger(__name__)
 warning = logger.warning
@@ -37,23 +35,6 @@ def _strip_nulls(stream):
         line = prefix if prefix == '\r' else prefix + stream.readline()
 
 
-class _IteratorHeader:
-    """Share a one-shot header between readers without consuming it early."""
-
-    def __init__(self, fields):
-        self.fields = fields
-        self.lock = RLock()
-
-    def get(self):
-        with self.lock:
-            self.fields = tuple(self.fields)
-            return self.fields
-
-    def __reduce__(self):
-        # Recreate the lock when unpickling a view before its first read.
-        return type(self), (self.fields,)
-
-
 class CSVView(Table):
 
     def __init__(self, source, encoding, errors, header, strip_nulls=False, **csvargs):
@@ -61,7 +42,7 @@ class CSVView(Table):
         self.encoding = encoding
         self.errors = errors
         self.csvargs = csvargs
-        self._header = _IteratorHeader(header) if isinstance(header, Iterator) else header
+        self._header = _reusable_header(header)
         self.strip_nulls = strip_nulls
 
     def __iter__(self):

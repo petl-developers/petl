@@ -3,6 +3,7 @@ import operator
 import re
 import sys
 from collections import Counter, OrderedDict, namedtuple
+from collections.abc import Iterator
 from functools import reduce, wraps
 from itertools import (
     chain,
@@ -21,6 +22,7 @@ from itertools import (
     tee,
     zip_longest,
 )
+from threading import RLock
 
 from petl.comparison import comparable_itemgetter
 from petl.compat import string_types, text_type
@@ -372,6 +374,31 @@ def rowgetter(*indices):
     # if more than one index, use itemgetter, it should be the most efficient
     else:
         return operator.itemgetter(*indices)
+
+
+class _IteratorHeader:
+    """Share a one-shot header between readers without consuming it early."""
+
+    def __init__(self, fields):
+        self.fields = fields
+        self.lock = RLock()
+
+    def __iter__(self):
+        return iter(self.get())
+
+    def get(self):
+        with self.lock:
+            self.fields = tuple(self.fields)
+            return self.fields
+
+    def __reduce__(self):
+        # Recreate the lock when unpickling a view before its first read.
+        return type(self), (self.fields,)
+
+
+def _reusable_header(header):
+    """Keep iterator headers across passes without freezing mutable sequences."""
+    return _IteratorHeader(header) if isinstance(header, Iterator) else header
 
 
 def header(table):
