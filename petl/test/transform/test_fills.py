@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from petl.test.helpers import ieq
@@ -221,3 +223,34 @@ def test_fillleft_short_rows():
     actual = fillleft(table)
     expect = (('foo', 'bar', 'baz'), (1, None, None), (2, 2, None))
     assert tuple(actual) == expect
+
+
+def test_filldown_nan_marker():
+    table = [("a", "b"), (1, 0), (float("nan"), float("nan")), (3,)]
+    actual = filldown(table, "b", missing=float("nan"))
+    for _ in range(2):
+        _, _, explicit, padded = actual
+        assert math.isnan(explicit[0])
+        assert explicit[1] == 0
+        assert padded == (3, 0)
+
+
+def test_fillright_nan_marker():
+    table = [("a", "b", "c"), ("", float("nan")), (None,)]
+    actual = fillright(table, missing=float("nan"))
+    assert list(actual) == [table[0], ("", "", ""), (None, None, None)]
+
+
+def test_fillleft_nan_marker():
+    table = [("a", "b", "c"), (float("nan"), False)]
+    _, row = fillleft(table, missing=float("nan"))
+    assert row[0] is row[1] is False
+    assert math.isnan(row[2])
+
+
+@pytest.mark.parametrize("missing, cell", [(None, None), (["NA"], ["NA"])])
+def test_fillright_nan_is_data_with_other_markers(missing, cell):
+    table = [("a", "b", "c"), (1, float("nan"), cell)]
+    _, row = fillright(table, missing=missing)
+    assert math.isnan(row[1])
+    assert math.isnan(row[2])
