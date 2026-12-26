@@ -1,8 +1,12 @@
+import gc
 import os
 import sqlite3
 from contextlib import closing
 from tempfile import NamedTemporaryFile
 
+import pytest
+
+from petl.errors import ArgumentError
 from petl.io import db
 from petl.io.db import appenddb, fromdb, todb
 from petl.io.db_create import drop_table
@@ -179,6 +183,48 @@ def test_fromdb():
         eq_(('a', 1), next(i1))
         eq_(('foo', 'bar'), next(i2))
         eq_(('b', 2), next(i1))
+
+
+def test_fromdb_temporary_view():
+    # like a for loop, the comprehension keeps only the iterator, not the view
+    rows = [row for row in fromdb(':memory:', 'SELECT 1 AS n')]
+    eq_([('n',), (1,)], rows)
+
+
+def test_fromdb_temporary_view_after_gc():
+    # collect explicitly so the view is finalized even without reference
+    # counting, before the first row is read
+    rows = iter(fromdb(':memory:', 'SELECT 1 AS n'))
+    gc.collect()
+    eq_([('n',), (1,)], list(rows))
+
+
+def test_fromdb_owned_connection_closed_after_iteration():
+    connection = sqlite3.connect(':memory:')
+    rows = iter(fromdb(connection, 'SELECT 1 AS n', ownsdb=True))
+    gc.collect()
+    eq_([('n',), (1,)], list(rows))
+    del rows
+    gc.collect()
+    with pytest.raises(sqlite3.ProgrammingError):
+        connection.execute('SELECT 1')
+
+
+def test_fromdb_owned_connection_closed_after_failed_query():
+    connection = sqlite3.connect(':memory:')
+    with pytest.raises(sqlite3.OperationalError) as excinfo:
+        for _ in fromdb(connection, 'SELECT * FROM missing', ownsdb=True):
+            pass
+    gc.collect()
+    # excinfo still holds the traceback of the failed query
+    excinfo.match('no such table')
+    with pytest.raises(sqlite3.ProgrammingError):
+        connection.execute('SELECT 1')
+
+
+def test_fromdb_unsupported_type_raises_on_iter():
+    with pytest.raises(ArgumentError):
+        iter(fromdb(object(), 'SELECT 1'))
 
 
 def test_fromdb_mkcursor():

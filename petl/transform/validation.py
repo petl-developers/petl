@@ -1,6 +1,7 @@
 import operator
 
 from petl.compat import text_type
+from petl.errors import FieldSelectionError
 from petl.util.base import Record, Table, asindices
 
 
@@ -82,6 +83,27 @@ class ProblemsView(Table):
         return iterproblems(self.table, self.constraints, self._header)
 
 
+def _resolve_field_indices(flds, spec):
+    indices = []
+    for idx in asindices(flds, spec):
+        if idx < -len(flds):
+            raise FieldSelectionError(idx)
+        indices.append(idx + len(flds) if idx < 0 else idx)
+    if not indices:
+        raise FieldSelectionError(spec)
+    return indices
+
+
+def _has_valid_field(constraint, flds):
+    if 'field' not in constraint:
+        return False
+    try:
+        _resolve_field_indices(flds, constraint['field'])
+    except FieldSelectionError:
+        return False
+    return True
+
+
 def normalize_constraints(constraints, flds):
     """
     This method renders local constraints such that return value is:
@@ -97,8 +119,7 @@ def normalize_constraints(constraints, flds):
     local_constraints = [dict(**c) for c in local_constraints]
     local_constraints = [
         c for c in local_constraints
-        if c.get('field') in flds or
-        not c.get('optional')
+        if not c.get('optional') or _has_valid_field(c, flds)
     ]
     return local_constraints
 
@@ -130,12 +151,11 @@ def iterproblems(table, constraints, expected_header):
 
     # setup getters
     for constraint in local_constraints:
-        if 'getter' not in constraint:
-            if 'field' in constraint:
-                # should ensure FieldSelectionError if bad field in constraint
-                indices = asindices(flds, constraint['field'])
-                getter = operator.itemgetter(*indices)
-                constraint['getter'] = getter
+        if 'getter' not in constraint and 'field' in constraint:
+            # should ensure FieldSelectionError if bad field in constraint
+            indices = _resolve_field_indices(flds, constraint['field'])
+            getter = operator.itemgetter(*indices)
+            constraint['getter'] = getter
 
     # generate problems
     expected_len = len(flds)

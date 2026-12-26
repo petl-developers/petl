@@ -13,6 +13,8 @@ display_index_header = False
 display_vrepr = text_type
 sort_buffersize = 100000
 temp_dir = None
+csv_encoding = None
+csv_encoding_errors = 'strict'
 failonerror=False # False, True, 'inline'
 """
 Controls what happens when unhandled exceptions are raised in a

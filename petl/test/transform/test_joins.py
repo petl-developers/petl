@@ -1,3 +1,5 @@
+from functools import partial
+
 import pytest
 
 from petl import (
@@ -17,6 +19,7 @@ from petl import (
     sort,
     unjoin,
 )
+from petl.errors import FieldSelectionError
 from petl.test.helpers import ieq
 
 
@@ -1246,6 +1249,22 @@ def test_antijoin_final_numeric_match(presorted, left):
     ieq(expect, actual)
 
 
+@pytest.mark.parametrize('antijoin_impl', [
+    antijoin,
+    partial(antijoin, presorted=True),
+    hashantijoin,
+])
+@pytest.mark.parametrize('left, right', [
+    ((('id', 'amount'), (1, 10)), ()),
+    ((), (('id',), (1,))),
+    ((), ()),
+])
+def test_antijoin_no_header(antijoin_impl, left, right):
+    actual = antijoin_impl(left, right, key='id')
+    with pytest.raises(FieldSelectionError):
+        list(actual)
+
+
 def _test_lookupjoin_1(lookupjoin_impl):
 
     table1 = (('id', 'color', 'cost'),
@@ -1684,6 +1703,25 @@ def test_unjoin_explicit_key_5():
     ieq(expect_left, left)
     ieq(expect_right, right)
     ieq(expect_right, right)
+
+
+def test_unjoin_explicit_key_sort_options(tmpdir):
+    table = [['foo', 'bar', 'baz'], ['A', 1, 'apple'], ['B', 2, 'orange']]
+    left, right = unjoin(table, 'baz', key='bar', buffersize=1,
+                         tempdir=str(tmpdir))
+    ieq((('foo', 'bar'), ('A', 1), ('B', 2)), left)
+    ieq((('bar', 'baz'), (1, 'apple'), (2, 'orange')), right)
+    assert len(tmpdir.listdir()) == 4  # one chunk for each row of each table
+
+
+def test_unjoin_explicit_key_without_cache():
+    table = [['foo', 'bar', 'baz'], ['A', 1, 'apple']]
+    left, right = unjoin(table, 'baz', key='bar', cache=False)
+    ieq((('foo', 'bar'), ('A', 1)), left)
+    ieq((('bar', 'baz'), (1, 'apple')), right)
+    table.append(['B', 2, 'orange'])
+    ieq((('foo', 'bar'), ('A', 1), ('B', 2)), left)
+    ieq((('bar', 'baz'), (1, 'apple'), (2, 'orange')), right)
 
 
 def test_joins_negative_key_indices():
