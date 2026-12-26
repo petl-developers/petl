@@ -8,6 +8,8 @@ import petl
 
 
 def fixtures():
+    yield 'constant-fraction', [0.1] * 10
+    yield 'constant-large', [1e200] * 10
     yield 'constant-positive', [1e308, 1e308]
     yield 'constant-negative', [-1e308, -1e308]
     yield 'constant-three', [1e308] * 3
@@ -25,6 +27,7 @@ def test_mean_finite(name, values):
     assert math.isfinite(result.mean)
     assert math.isclose(result.mean, expected, rel_tol=2e-15)
     if len(set(values)) == 1:
+        assert result.mean == values[0]
         assert result.pvariance == 0
 
 

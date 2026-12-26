@@ -106,7 +106,8 @@ def onlinestats(xi, n, mean=0, variance=0):
     `n - 1` values. Return the updated mean and variance as a pair, where
     the variance is the population variance (the mean squared deviation
     from the mean). The calculation keeps intermediate values finite when
-    the running mean or variance would otherwise overflow.
+    the running mean or variance would otherwise overflow. A constant
+    sequence of finite floats retains zero variance.
 
     Used by :func:`petl.util.statistics.stats` and by the progress
     reporting in :mod:`petl.util.timing`.
@@ -115,7 +116,11 @@ def onlinestats(xi, n, mean=0, variance=0):
     # function to calculate online mean and variance
     meanprv = mean
     varianceprv = variance
-    mean = (((n - 1)*meanprv) + xi)/n
+    # Reweighting an unchanged mean can introduce a spurious deviation.
+    if isinstance(xi, float) and isinstance(meanprv, float) and xi == meanprv:
+        mean = meanprv
+    else:
+        mean = (((n - 1)*meanprv) + xi)/n
     if (not isfinite(mean) and isfinite(meanprv) and isfinite(xi)):
         if isinstance(meanprv, float) and isinstance(xi, float):
             # Keep cancellation exact on this exceptional binary-float path.
