@@ -1,11 +1,17 @@
 import math
+import numbers
 
 from petl.errors import FieldSelectionError
 from petl.util.base import Table, asindices
 
 
 def _is_float_nan(value):
-    return isinstance(value, float) and math.isnan(value)
+    # Integers and fractions cannot be NaN and may overflow on conversion to float.
+    return (
+        isinstance(value, numbers.Real)
+        and not isinstance(value, numbers.Rational)
+        and math.isnan(value)
+    )
 
 
 def _missing_checks(missing):
@@ -91,7 +97,7 @@ def filldown(table, *fields, **kwargs):
     missing (`None` by default). If no fields are specified, all columns are
     filled by position, including columns with non-string header values.
     Short rows are padded with the missing value before filling.
-    A float NaN marker matches any float NaN.
+    A real floating-point NaN marker matches any real floating-point NaN scalar.
 
     """
 
@@ -181,7 +187,7 @@ def fillright(table, missing=None):
     Use the `missing` keyword argument to control which value is treated as
     missing (`None` by default). Short rows are padded with the missing
     value before filling.
-    A float NaN marker matches any float NaN.
+    A real floating-point NaN marker matches any real floating-point NaN scalar.
 
     """
 
@@ -254,7 +260,7 @@ def fillleft(table, missing=None):
     Use the `missing` keyword argument to control which value is treated as
     missing (`None` by default). Short rows are padded with the missing
     value before filling.
-    A float NaN marker matches any float NaN.
+    A real floating-point NaN marker matches any real floating-point NaN scalar.
 
     """
 
