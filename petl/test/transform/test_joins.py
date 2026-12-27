@@ -1731,6 +1731,12 @@ def test_unjoin_short_rows():
     ieq((('id', 'bar'), (1, None), (2, 'apple')), right)
 
 
+def test_unjoin_short_rows_with_later_fields():
+    table = [['foo', 'bar', 'baz'], ['A', 'apple', 1], ['B']]
+    left, _ = unjoin(table, 'bar')
+    ieq((('foo', 'bar_id', 'baz'), ('B', 1, None), ('A', 2, 1)), left)
+
+
 def test_joins_negative_key_indices():
     left = [('value', 'id'), ('a', 1)]
     right = [('other', 'key'), ('x', 1)]
