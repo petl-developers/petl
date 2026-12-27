@@ -1,6 +1,6 @@
+import io
 import sys
 from tempfile import NamedTemporaryFile
-from urllib.request import urlopen
 
 import pytest
 
@@ -196,19 +196,24 @@ def test_fromxml_6():
     ieq(expect, actual)  # verify can iterate twice
 
 
-def test_fromxml_url():
-    # check internet connection
-    try:
-        url = 'http://raw.githubusercontent.com/petl-developers/petl/master/petl/test/resources/test.xml'
-        urlopen(url)
-        filename = str(files('petl') / 'test/resources/test.xml')
-    except Exception as e:
-        pytest.skip('SKIP test_fromxml_url: %s' % e)
-    else:
-        actual = fromxml(url, 'pydev_property', {'name': ( '.', 'name'), 'prop': '.'})
-        assert nrows(actual) > 0
-        expect = fromxml(filename, 'pydev_property', {'name': ( '.', 'name'), 'prop': '.'})
-        ieq(expect, actual)
+@pytest.mark.parametrize('protocol', ['http', 'https'])
+def test_fromxml_url(monkeypatch, protocol):
+    url = protocol + '://example.test/test.xml'
+    resource = files('petl') / 'test/resources/test.xml'
+    responses = []
+
+    def urlopen(requested):
+        assert requested == url
+        responses.append(io.BytesIO(resource.read_bytes()))
+        return responses[-1]
+
+    monkeypatch.setattr('petl.io.sources.urlopen', urlopen)
+    fields = {'name': ('.', 'name'), 'prop': '.'}
+    actual = fromxml(url, 'pydev_property', fields)
+    assert nrows(actual) > 0
+    expect = fromxml(str(resource), 'pydev_property', fields)
+    ieq(expect, actual)
+    assert responses and all(response.closed for response in responses)
 
 
 def _write_temp_file(content, out=None):
