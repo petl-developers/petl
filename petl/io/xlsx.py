@@ -118,6 +118,9 @@ def toxlsx(tbl, filename, sheet=None, write_header=True, mode="replace",
     will then get a default name.
     If the file does not exist, it will be created.
 
+    The workbook is saved to a temporary file before the destination is
+    opened for writing. Allow temporary space for the complete workbook.
+
     When updating an existing macro-enabled (.xlsm) workbook, set
     `keep_vba=True` to preserve its VBA project. Use `mode='add'` or
     replace a named sheet. Whole-workbook writes create a plain workbook.
@@ -202,6 +205,9 @@ Table.toxlsx = toxlsx
 def appendxlsx(tbl, filename, sheet=None, write_header=False):
     """
     Appends rows to an existing Excel .xlsx file.
+
+    As with :func:`toxlsx`, the complete workbook must fit in temporary
+    storage before it is copied to the destination.
     """
 
     import openpyxl
