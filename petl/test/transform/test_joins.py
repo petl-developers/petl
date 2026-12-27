@@ -1734,7 +1734,8 @@ def test_unjoin_short_rows():
 def test_unjoin_short_rows_with_later_fields():
     table = [['foo', 'bar', 'baz'], ['A', 'apple', 1], ['B']]
     left, _ = unjoin(table, 'bar')
-    ieq((('foo', 'bar_id', 'baz'), ('B', 1, None), ('A', 2, 1)), left)
+    # ieq() treats a missing cell as None, so compare the rows themselves
+    assert list(left) == [('foo', 'bar_id', 'baz'), ('B', 1, None), ('A', 2, 1)]
 
 
 def test_joins_negative_key_indices():
