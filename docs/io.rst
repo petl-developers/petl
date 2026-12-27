@@ -29,7 +29,8 @@ Extract (read)
 ^^^^^^^^^^^^^^
 
 The "from..." functions extract a table from a file-like source or
-database. For everything except :func:`petl.io.db.fromdb` the
+database. Except for :func:`petl.io.db.fromdb` and
+:func:`petl.io.connectorx.fromconnectorx`, the
 ``source`` argument provides information about where to extract the
 underlying data from. If the ``source`` argument is ``None`` or a
 string it is interpreted as follows:
@@ -523,6 +524,31 @@ any connection it opened. Supplied connections and sessions remain open.
 .. autofunction:: petl.io.db.fromdb
 .. autofunction:: petl.io.db.todb
 .. autofunction:: petl.io.db.appenddb
+
+.. module:: petl.io.connectorx
+
+ConnectorX
+^^^^^^^^^^
+
+To run queries in parallel, install
+`ConnectorX <https://sfu-db.github.io/connector-x/api.html>`_ and PyArrow::
+
+    $ pip install "connectorx>=0.4.6" pyarrow
+
+Use a ConnectorX connection URL in place of a DB-API connection or SQLAlchemy
+engine. For example, to export a table with a non-null integer primary key::
+
+    import petl as etl
+
+    cities = etl.fromconnectorx(
+        "sqlite://cities.db",
+        "SELECT id, city FROM cities",
+        partition_on="id",
+        partition_num=2,
+    )
+    cities.tocsv("cities.csv")
+
+.. autofunction:: petl.io.connectorx.fromconnectorx
 
 .. module:: petl.io.remote
 .. _io_remotes:

@@ -1,6 +1,7 @@
 from petl.io.avro import appendavro, fromavro, toavro
 from petl.io.base import fromcolumns
 from petl.io.bcolz import appendbcolz, frombcolz, tobcolz
+from petl.io.connectorx import fromconnectorx
 from petl.io.csv import (
     appendcsv,
     appendtsv,
@@ -76,6 +77,7 @@ __all__ = [
     "fromavro",
     "frombcolz",
     "fromcolumns",
+    "fromconnectorx",
     "fromcsv",
     "fromdataframe",
     "fromdb",
