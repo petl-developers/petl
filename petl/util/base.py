@@ -540,8 +540,19 @@ def iterdicts(table, *sliceargs, **kwargs):
         return
     if sliceargs:
         it = islice(it, *sliceargs)
+    # Immutable string headers need no per-row conversion. Exact built-in
+    # rows can also be zipped without allocating a list of (field, value)
+    # pairs. Keep asdict() for ragged rows and custom indexing semantics.
+    plain_header = type(hdr) is tuple and all(type(f) is text_type for f in hdr)
     for row in it:
-        yield asdict(hdr, row, missing)
+        if (
+            plain_header
+            and (type(row) is tuple or type(row) is list)
+            and len(row) >= len(hdr)
+        ):
+            yield dict(zip(hdr, row))
+        else:
+            yield asdict(hdr, row, missing)
 
 
 def asdict(hdr, row, missing=None):
