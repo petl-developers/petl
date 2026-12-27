@@ -3,6 +3,7 @@ from functools import partial
 
 import pytest
 
+from petl.errors import FieldSelectionError
 from petl.test.failonerror import assert_failonerror
 from petl.test.helpers import ieq
 from petl.transform.maps import fieldmap, rowmap, rowmapmany
@@ -78,6 +79,32 @@ def test_fieldmap_record_access():
               (5, '-', 25 * 12, 51.9 / 1.65 ** 2))
     ieq(expect, actual)
     ieq(expect, actual)  # can iteratate twice?
+
+
+def test_fieldmap_negative_indexes_use_header_width():
+    table = [("sku", "quantity"), ("A",), ("B", 5, "note"), ("C", 2)]
+    mappings = OrderedDict()
+    mappings["sku"] = -2
+    mappings["quantity"] = -1
+    mappings["label"] = (-1, str)
+    mappings["status"] = [-1, {None: "missing", 5: "five"}]
+    actual = fieldmap(table, mappings)
+    expected = [
+        ("sku", "quantity", "label", "status"),
+        ("A", None, "None", "missing"),
+        ("B", 5, "5", "five"),
+        ("C", 2, "2", 2),
+    ]
+    assert list(actual) == expected
+    assert list(actual) == expected
+
+
+@pytest.mark.parametrize("mapping", [-3, (-3, str), (-3, {})])
+def test_fieldmap_negative_index_outside_header(mapping):
+    table = [("sku", "quantity"), ("A", 5, "note")]
+    with pytest.raises(FieldSelectionError) as exc:
+        list(fieldmap(table, {"result": mapping}))
+    assert exc.value.value == -3
 
 
 def test_fieldmap_empty():
