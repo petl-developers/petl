@@ -27,7 +27,8 @@ def standardize(table, fields, newfields=None, ddof=0):
     By default, standardized
     values replace the selected fields. Use `newfields` to append the values
     under new field names instead. The number of `newfields` must match the
-    number of selected fields.
+    number of selected fields. When appending fields, short rows are padded
+    with ``None``. Any extra cells beyond the header follow the new fields.
 
     Use `ddof` to set the delta degrees of freedom used when calculating the
     standard deviation. The default, 0, uses the population standard
@@ -111,8 +112,10 @@ def iterstandardize(source, fields, newfields, ddof):
             for index, value in zip(indices, standardized):
                 if _has_index(outrow, index):
                     outrow[index] = value
-        else:
-            outrow.extend(standardized)
+        elif newfields:
+            width = len(hdr)
+            outrow.extend([None] * (width - len(outrow)))
+            outrow[width:width] = standardized
         yield tuple(outrow)
 
 
