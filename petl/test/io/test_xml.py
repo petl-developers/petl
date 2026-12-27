@@ -254,7 +254,7 @@ def _write_test_file(data, pre='', pos=''):
     return _write_temp_file(content)
 
 
-def test_fromxml_entity():
+def test_fromxml_entity(tmp_path):
     _DATA1 = """
         <tr><td>foo</td><td>bar</td></tr>
         <tr><td>a</td><td>1</td></tr>
@@ -267,7 +267,7 @@ def test_fromxml_entity():
     _DOCTYPE = """<?xml version="1.0" encoding="ISO-8859-1"?>
     <!DOCTYPE foo [  
         <!ELEMENT table ANY >
-        <!ENTITY inserted SYSTEM "file://%s" >]>
+        <!ENTITY inserted SYSTEM "%s" >]>
         """
 
     _INSERTED = '<tr>&inserted;</tr>'
@@ -287,9 +287,10 @@ def test_fromxml_entity():
     except:
         return
 
-    data_file_tmp = _write_temp_file(_DATA2)
-    doc_type_temp = _DOCTYPE % data_file_tmp
-    doc_type_miss = _DOCTYPE % '/tmp/doesnotexist'
+    data_file_tmp = tmp_path / 'inserted.xml'
+    data_file_tmp.write_text(_DATA2, encoding='ascii')
+    doc_type_temp = _DOCTYPE % data_file_tmp.as_uri()
+    doc_type_miss = _DOCTYPE % (tmp_path / 'missing.xml').as_uri()
 
     _EXPECT_IT = (('X', '9'),)
     _EXPECT_NO = ((None, None),)
