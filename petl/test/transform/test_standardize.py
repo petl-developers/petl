@@ -23,6 +23,16 @@ def test_standardize_fraction_values(values):
     assert actual[3:] == [True, None, 'unchanged']
 
 
+@pytest.mark.parametrize('values', [
+    [Fraction(10 ** 30 + i, 3) for i in range(3)],
+    [Decimal('1'), 1 + Fraction(1, 10 ** 35), 1 + Fraction(2, 10 ** 35)],
+])
+def test_standardize_close_fractions(values):
+    table = [('value',)] + [(value,) for value in values]
+    scores = standardize(table, 'value', ddof=1).values('value').list()
+    assert scores == pytest.approx([-1, 0, 1])
+
+
 def test_standardize_overwrite_single_field():
     table = (('id', 'x', 'y'),
              (1, 10.0, 100),
