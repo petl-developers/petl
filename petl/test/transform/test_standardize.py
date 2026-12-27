@@ -155,7 +155,23 @@ def test_standardize_short_rows():
     assert overwritten.list()[1] == (1,)
 
     appended = standardize(table, 'value', newfields='value_z')
-    assert appended.list()[1] == (1, None)
+    assert appended.list()[1] == (1, None, None)
+
+
+def test_standardize_appended_scores_follow_the_header():
+    table = (('value', 'label'),
+             (10,),
+             (20, 'b', 'extra'))
+
+    appended = standardize(table, 'value', newfields='z')
+    assert appended.list() == [('value', 'label', 'z'),
+                               (10, None, -1.0),
+                               (20, 'b', 1.0, 'extra')]
+
+    # Replacing values in place preserves the original row lengths.
+    assert standardize(table, 'value').list() == [
+        ('value', 'label'), (-1.0,), (1.0, 'b', 'extra')
+    ]
 
 
 def test_standardize_table_method():
