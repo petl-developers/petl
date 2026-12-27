@@ -962,6 +962,8 @@ class ConvertToIncrementingCounterView(Table):
         for n, (_, group) in enumerate(rowgroupby(table, value)):
             for row in group:
                 outrow = list(row)
+                # a short row has a missing value
+                outrow.extend([None] * (vidx + 1 - len(outrow)))
                 outrow[vidx] = (n * multiplier) + offset
                 yield tuple(outrow)
 
