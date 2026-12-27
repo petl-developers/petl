@@ -134,6 +134,61 @@ def test_dicts_shortrows():
     ieq(expect, actual)
 
 
+@pytest.mark.parametrize("row_type", [tuple, list])
+def test_dicts_plain_header_rows_preserve_existing_semantics(row_type):
+    table = (
+        ('foo', 'bar', 'foo'),
+        row_type((1, 2, 3)),
+        row_type((4, 5, 6, 7)),
+        row_type((8,)),
+        row_type(()),
+    )
+    assert dicts(table, missing='MISSING').list() == [
+        {'foo': 3, 'bar': 2},
+        {'foo': 6, 'bar': 5},
+        {'foo': 'MISSING', 'bar': 'MISSING'},
+        {'foo': 'MISSING', 'bar': 'MISSING'},
+    ]
+    assert dicts(table, 1, 2).list() == [{'foo': 6, 'bar': 5}]
+    assert dicts(((), row_type((1, 2)))).list() == [{}]
+
+
+def test_dicts_preserves_custom_row_indexing():
+    class Row(tuple):
+        def __getitem__(self, index):
+            return super().__getitem__(index) * 10
+
+    assert dicts((('a', 'b'), Row((1, 2)))).list() == [{'a': 10, 'b': 20}]
+
+
+def test_dicts_preserves_mutable_and_non_string_headers():
+    fields = ['a', 'b']
+
+    def rows():
+        yield fields
+        yield (1, 2)
+        fields[0] = 3
+        yield (4, 5)
+
+    assert dicts(rows()).list() == [{'a': 1, 'b': 2}, {'3': 4, 'b': 5}]
+
+    class Field:
+        name = 'before'
+
+        def __str__(self):
+            return self.name
+
+    field = Field()
+
+    def named_rows():
+        yield (field,)
+        yield (1,)
+        field.name = 'after'
+        yield (2,)
+
+    assert dicts(named_rows()).list() == [{'before': 1}, {'after': 2}]
+
+
 def test_records():
     table = (('foo', 'bar'), ('a', 1), ('b', 2), ('c', 3))
     actual = records(table)
