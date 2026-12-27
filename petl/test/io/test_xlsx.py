@@ -448,3 +448,19 @@ def test_toxlsx_headerless():
     actual = fromxlsx(f.name)
     ieq(expect, actual)
     ieq(expect, actual)
+
+
+@pytest.mark.parametrize("write", [toxlsx, appendxlsx])
+def test_save_failure_preserves_existing_workbook(tmp_path, write, monkeypatch):
+    path = tmp_path / "report.xlsx"
+    toxlsx([("id",), (1,)], str(path), sheet="Data")
+    original = path.read_bytes()
+
+    def fail_save(self, stream):
+        stream.write(b"partial workbook")
+        raise OSError("save failed")
+
+    monkeypatch.setattr(openpyxl.Workbook, "save", fail_save)
+    with pytest.raises(OSError, match="save failed"):
+        write([("id",), (2,)], str(path), sheet="Data")
+    assert path.read_bytes() == original
