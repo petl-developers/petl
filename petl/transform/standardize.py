@@ -1,5 +1,5 @@
 import math
-from decimal import Decimal, localcontext
+from decimal import Decimal, getcontext, localcontext
 from fractions import Fraction
 
 from petl.compat import integer_types, numeric_types
@@ -157,18 +157,36 @@ def _decimal_precision(values):
     return max(28, adjusted - exponent + 3)
 
 
+def _as_fraction(value):
+    if isinstance(value, Fraction):
+        return value
+    return Fraction(_as_decimal(value))
+
+
+def _offset(value, origin):
+    if isinstance(origin, Fraction):
+        # Subtract exactly before rounding. Close fractions can otherwise
+        # become the same decimal and appear to have zero variance.
+        return _as_decimal(_as_fraction(value) - origin)
+    return _as_decimal(value) - origin
+
+
 def _mean_std(values, ddof):
     if not values:
         return None
     divisor = len(values) - ddof
     if divisor <= 0:
         raise ValueError('ddof must be less than the number of numeric values')
-    values = [_as_decimal(value) for value in values]
-    precision = _decimal_precision(values)
+    if any(isinstance(value, Fraction) for value in values):
+        origin = _as_fraction(values[0])
+        precision = max(28, getcontext().prec)
+    else:
+        values = [_as_decimal(value) for value in values]
+        origin = values[0]
+        precision = _decimal_precision(values)
     with localcontext() as context:
         context.prec = precision
-        origin = values[0]
-        offsets = [value - origin for value in values]
+        offsets = [_offset(value, origin) for value in values]
         mean = sum(offsets) / len(offsets)
         variance = sum((value - mean) ** 2
                        for value in offsets) / divisor
@@ -182,4 +200,4 @@ def _standardize_value(value, stats):
         return 0.0
     with localcontext() as context:
         context.prec = precision
-        return float((_as_decimal(value) - origin - mean) / std)
+        return float((_offset(value, origin) - mean) / std)
