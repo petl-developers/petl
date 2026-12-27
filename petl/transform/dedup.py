@@ -101,6 +101,19 @@ class DuplicatesView(Table):
 
 
 def iterduplicates(source, key):
+    """Yield the header, then every row whose key also appears on an
+    adjacent row.
+
+    The source must already be sorted by `key` (the `duplicates`
+    function arranges this unless `presorted` is given): only
+    neighbouring rows are compared, so equal keys separated by other
+    rows are not detected. With `key=None` whole rows are compared.
+    A value missing from a short row reads as `None` when the key is
+    extracted. An empty source yields nothing when `key` is None;
+    with a key, an empty header is yielded and resolving the key
+    against it then raises `FieldSelectionError`.
+
+    """
     # assume source is sorted
     # first need to sort the data
     it = iter(source)
@@ -204,6 +217,17 @@ class UniqueView(Table):
 
 
 def iterunique(source, key):
+    """Yield the header, then every row whose key occurs exactly once.
+
+    The source must already be sorted by `key` (the `unique`
+    function arranges this unless `presorted` is given): a row is
+    kept only when its key differs from both neighbours', so equal
+    keys that are not adjacent are each kept. With `key=None` whole
+    rows are compared. A value missing from a short row reads as
+    `None` when the key is extracted. An empty source yields
+    nothing; a source with only a header yields just the header.
+
+    """
     # assume source is sorted
     # first need to sort the data
     it = iter(source)
@@ -334,6 +358,22 @@ class ConflictsView(Table):
     
     
 def iterconflicts(source, key, missing, exclude, include):
+    """Yield the header, then adjacent rows that share a key but
+    differ in another field.
+
+    The source must already be sorted by `key` (the `conflicts`
+    function arranges this unless `presorted` is given): only
+    neighbouring pairs are compared, so in a run of equal keys only
+    the rows next to a differing row are yielded. `exclude` names
+    fields ignored when looking for a difference and takes
+    precedence over `include`, which names the only fields
+    considered; with neither, every field is considered. A field
+    where either row holds `missing` never counts as a difference,
+    fields beyond the end of a short row are not compared, and a
+    key value missing from a short row reads as `None`. An empty
+    source yields nothing.
+
+    """
 
     # normalise arguments
     if exclude and not isinstance(exclude, (list, tuple)):
