@@ -464,6 +464,20 @@ def test_csv_configured_errors(reader, monkeypatch):
                        encoding='utf-8')) == [('name',), ('café',)]
 
 
+@pytest.mark.parametrize("writer, delimiter", [(teecsv, b","), (teetsv, b"\t")])
+@pytest.mark.parametrize("write_header", [True, False])
+def test_tee_preserves_iterator_rows(writer, delimiter, write_header):
+    source = MemorySource()
+    table = [iter(["sku", "quantity"]), iter(["A", 3]), ("B", 5)]
+    result = writer(table, source, write_header=write_header)
+
+    assert list(iter(result)) == [("sku", "quantity"), ("A", 3), ("B", 5)]
+    expected = b"A,3\r\nB,5\r\n"
+    if write_header:
+        expected = b"sku,quantity\r\n" + expected
+    assert source.getvalue() == expected.replace(b",", delimiter)
+
+
 @pytest.mark.parametrize('writer', [tocsv, totsv, appendcsv, appendtsv, teecsv, teetsv])
 def test_csv_writer_configured_encoding(writer, monkeypatch):
     monkeypatch.setattr(config, 'csv_encoding', 'latin-1', raising=False)
