@@ -4,7 +4,7 @@ from collections import OrderedDict
 
 from petl import config
 from petl.compat import string_types, text_type
-from petl.errors import ArgumentError
+from petl.errors import ArgumentError, FieldSelectionError
 from petl.transform.sorts import sort
 from petl.util.base import Record, Table, expr, iterpeek, rowgroupby
 
@@ -47,6 +47,10 @@ def fieldmap(table, mappings=None, failonerror=None, errorvalue=None, trusted=Tr
         +------------+--------+------------+--------------------+
         |          5 | '-'    |        300 |   19.0633608815427 |
         +------------+--------+------------+--------------------+
+
+    Negative source field indexes count from the end of the header, even
+    when rows differ in length. An index before the start of the header
+    raises :class:`petl.errors.FieldSelectionError`.
 
     Note also that the mapping value can be an expression string, which will be
     converted to a lambda function via :func:`petl.util.base.expr`.
@@ -97,18 +101,23 @@ def iterfieldmap(source, mappings, failonerror, errorvalue, trusted):
     outhdr = mappings.keys()
     yield tuple(outhdr)
 
+    def source_field(field):
+        if isinstance(field, int) and field < 0:
+            if field < -len(flds):
+                raise FieldSelectionError(field)
+            return field + len(flds)
+        return field
+
     mapfuns = {}
     for outfld, m in mappings.items():
-        if m in hdr:
-            mapfuns[outfld] = operator.itemgetter(m)
-        elif isinstance(m, int) and m < len(hdr):
-            mapfuns[outfld] = operator.itemgetter(m)
+        if m in hdr or (isinstance(m, int) and m < len(hdr)):
+            mapfuns[outfld] = operator.itemgetter(source_field(m))
         elif isinstance(m, string_types):
             mapfuns[outfld] = expr(m, trusted=trusted)
         elif callable(m):
             mapfuns[outfld] = m
         elif isinstance(m, (tuple, list)) and len(m) == 2:
-            srcfld = m[0]
+            srcfld = source_field(m[0])
             fm = m[1]
             if callable(fm):
                 mapfuns[outfld] = composefun(fm, srcfld)
