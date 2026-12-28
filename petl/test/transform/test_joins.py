@@ -1731,3 +1731,13 @@ def test_joins_negative_key_indices():
     for join_impl in (join, leftjoin, rightjoin, outerjoin, hashjoin,
                       hashleftjoin, hashrightjoin, lookupjoin, hashlookupjoin):
         ieq(expected, join_impl(left, right, lkey=-1, rkey=-1))
+
+
+def test_crossjoin_lprefix_rprefix():
+    left = [['id', 'v'], [1, 'a']]
+    right = [['id', 'v'], [2, 'b']]
+    ieq([['l_id', 'l_v', 'r_id', 'r_v'], [1, 'a', 2, 'b']], crossjoin(left, right, lprefix='l_', rprefix='r_'))
+
+
+
+
