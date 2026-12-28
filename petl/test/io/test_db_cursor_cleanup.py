@@ -59,11 +59,60 @@ def assert_owned_cursors_closed(connection):
             cursor.execute('SELECT 1')
 
 
+@pytest.mark.parametrize("kind", ["connection", "cursor", "factory"])
+def test_insert_batches(connection, kind, monkeypatch):
+    sizes = []
+
+    def insert(cursor, sql, rows):
+        assert isinstance(rows, list)
+        sizes.append(len(rows))
+        return sqlite3.Cursor.executemany(cursor, sql, rows)
+
+    monkeypatch.setattr(TrackedCursor, "executemany", insert)
+
+    def table():
+        yield ["value"]
+        row = [0]
+        for i in range(5):
+            assert len(sizes) == i // 2
+            row[0] = i + 2
+            yield row
+
+    dbo = connection
+    if kind == "cursor":
+        dbo = connection.cursor()
+    elif kind == "factory":
+        dbo = connection.cursor
+    etl.appenddb(table(), dbo, "target", batchsize=2)
+    assert sizes == [2, 2, 1]
+    assert connection.commit_calls == 1
+    if kind == "cursor":
+        assert dbo.close_calls == 0
+        dbo.close()
+    else:
+        assert_owned_cursors_closed(connection)
+    stored = connection.execute("SELECT value FROM target ORDER BY value")
+    assert stored.fetchall() == [(1,), (2,), (3,), (4,), (5,), (6,)]
+
+
+@pytest.mark.parametrize("batchsize", [0, -1, 1.5, True, 2**128])
+def test_invalid_batchsize_preserves_table(connection, batchsize):
+    with pytest.raises(etl.ArgumentError, match="batchsize"):
+        etl.todb(
+            [("value",), (2,)], connection, "target",
+            create=True, drop=True, batchsize=batchsize,
+        )
+    assert not connection.created_cursors
+    assert connection.execute("SELECT value FROM target").fetchall() == [(1,)]
+    assert connection.commit_calls == 0
+
+
 @pytest.mark.parametrize('use_factory', [False, True])
 @pytest.mark.parametrize('replace', [False, True])
 @pytest.mark.parametrize('source_error', [False, True])
+@pytest.mark.parametrize("options", [{}, {"batchsize": 1}])
 def test_owned_load_cursor_closes_after_error(connection, use_factory,
-                                             replace, source_error):
+                                             replace, source_error, options):
     failure = ValueError('source iteration failed')
 
     def rows():
@@ -77,7 +126,7 @@ def test_owned_load_cursor_closes_after_error(connection, use_factory,
     load = etl.todb if replace else etl.appenddb
     expected_error = ValueError if source_error else sqlite3.IntegrityError
     with pytest.raises(expected_error) as caught:
-        load(rows(), database, 'target')
+        load(rows(), database, 'target', **options)
     if source_error:
         assert caught.value is failure
 

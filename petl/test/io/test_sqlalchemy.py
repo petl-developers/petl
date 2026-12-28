@@ -67,13 +67,42 @@ def test_sqlalchemy_fromdb_parameters_and_expressions(dbo, engine):
     assert list(etl.fromdb(dbo, sa.text(query), {'id': 2})) == expected
 
 
-def test_sqlalchemy_failed_write_rolls_back(dbo, engine):
+def test_sqlite_batches_with_psycopg2_loaded(dbo, engine):
+    pytest.importorskip("psycopg2.extras")
+    table = [("id", "name"), (1, "Alice"), (2, "Bob"), (3, "Carol"), (4, "Dan")]
+
+    # Use sqlite3 directly, then SQLAlchemy against the same SQLite file.
+    etl.todb(table[:3], engine.url.database, "records", create=True, batchsize=2)
+    etl.appenddb([table[0]] + table[3:], dbo, "records", batchsize=2)
+    assert rows(engine) == table[1:]
+
+
+def test_sqlalchemy_insert_batches(dbo, engine):
+    with engine.begin() as connection:
+        connection.execute(sa.text("CREATE TABLE records (id INTEGER, name TEXT)"))
+
+    sizes = []
+
+    @sa.event.listens_for(engine, "before_cursor_execute")
+    def record_batch(conn, cursor, statement, parameters, context, executemany):
+        if statement.startswith("INSERT"):
+            sizes.append(len(parameters) if executemany else 1)
+
+    table = [["id", "name"], [1, "Alice"], [2, "Bob"], [3, "Carol"]]
+    etl.todb(iter(table), dbo, "records", batchsize=2)
+    etl.appenddb([table[0]], dbo, "records", batchsize=2)
+    assert sizes == [2, 1]
+    assert rows(engine) == list(map(tuple, table[1:]))
+
+
+@pytest.mark.parametrize("options", [{}, {"batchsize": 1}])
+def test_sqlalchemy_failed_write_rolls_back(dbo, engine, options):
     with engine.begin() as connection:
         connection.execute(sa.text('CREATE TABLE records (id INTEGER UNIQUE, name TEXT)'))
         connection.execute(sa.text("INSERT INTO records VALUES (1, 'original')"))
     table = [('id', 'name'), (2, 'new'), (2, 'duplicate')]
     with pytest.raises(sa.exc.IntegrityError):
-        etl.todb(table, dbo, 'records')
+        etl.todb(table, dbo, 'records', **options)
     assert rows(engine) == [(1, 'original')]
     etl.appenddb([table[0], (3, 'retry')], dbo, 'records')
     assert rows(engine) == [(1, 'original'), (3, 'retry')]
