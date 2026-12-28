@@ -1,3 +1,6 @@
+from decimal import Decimal
+from math import isnan
+
 from petl.errors import FieldSelectionError
 from petl.util.base import Table, asindices
 
@@ -5,7 +8,8 @@ from petl.util.base import Table, asindices
 def clampvalues(table, field, low, high):
     """Clamp numeric values in a field so they never fall below `low` or
     exceed `high`. Values already within the range are left unchanged.
-    Non-numeric values (e.g. ``None``, ``bool``) are passed through as-is.
+    Non-numeric values (e.g. ``None``, ``bool``) and floating-point or decimal
+    NaNs are passed through as-is.
 
     For example::
 
@@ -76,7 +80,12 @@ class ClampValuesView(Table):
             row = list(row)
             if idx < len(row):
                 val = row[idx]
-                if val is not None and not isinstance(val, bool):
+                if not (
+                    val is None
+                    or isinstance(val, bool)
+                    or (isinstance(val, Decimal) and val.is_nan())
+                    or (isinstance(val, float) and isnan(val))
+                ):
                     try:
                         if val < low:
                             row[idx] = low
