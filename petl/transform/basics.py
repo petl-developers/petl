@@ -1,5 +1,6 @@
 # standard library dependencies
 import logging
+import operator
 from collections import deque
 from collections.abc import Iterator
 from itertools import chain, count, islice, zip_longest
@@ -791,6 +792,20 @@ def iterrowslice(source, sliceargs):
         yield tuple(row)
 
 
+def _validate_row_count(n):
+    try:
+        n = operator.index(n)
+    except TypeError:
+        raise TypeError(
+            f'row count must be an integer, got {n!r}'
+        ) from None
+    if n < 0:
+        raise ValueError(
+            f'row count must be non-negative, got {n}'
+        )
+    return n
+
+
 def head(table, n=5):
     """
     Select the first `n` data rows. E.g.::
@@ -823,7 +838,7 @@ def head(table, n=5):
 
     """
 
-    return rowslice(table, n)
+    return rowslice(table, _validate_row_count(n))
 
 
 Table.head = head
@@ -874,7 +889,7 @@ class TailView(Table):
 
     def __init__(self, source, n):
         self.source = source
-        self.n = n
+        self.n = _validate_row_count(n)
 
     def __iter__(self):
         return itertail(self.source, self.n)
