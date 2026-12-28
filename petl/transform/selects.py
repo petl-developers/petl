@@ -242,7 +242,8 @@ Table.ge = selectge
 def selectcontains(table, field, value, complement=False):
     """Select rows where the given field contains the given value.
 
-    A row with a missing or `None` value does not contain anything.
+    A row with a missing or `None` value does not contain anything, so only
+    `complement=True` selects it.
     """
 
     return select(table, field, lambda v: v is not None and value in v,
