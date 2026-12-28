@@ -619,13 +619,15 @@ def iterantijoin(left, right, lkey, rkey):
     lit = iter(left)
     rit = iter(right)
 
-    lhdr = next(lit)
-    rhdr = next(rit)
-    yield tuple(lhdr)
+    # a missing header has no key field, so asindices() raises
+    # FieldSelectionError instead of leaking StopIteration
+    lhdr = next(lit, ())
+    rhdr = next(rit, ())
 
     # determine indices of the key fields in left and right tables
     lkind = asindices(lhdr, lkey)
     rkind = asindices(rhdr, rkey)
+    yield tuple(lhdr)
 
     # construct functions to extract key values from both tables
     lgetk = comparable_itemgetter(*lkind)
@@ -931,10 +933,12 @@ def unjoin(table, value, key=None, autoincrement=(1, 1), presorted=False,
     else:
         # on the left, return distinct rows from the original table
         # with the value field cut out
-        left = distinct(cutout(table, value))
+        left = distinct(cutout(table, value), buffersize=buffersize,
+                        tempdir=tempdir, cache=cache)
         # on the right, return distinct rows from the original table
         # with all fields but the key and value cut out
-        right = distinct(cut(table, key, value))
+        right = distinct(cut(table, key, value), buffersize=buffersize,
+                         tempdir=tempdir, cache=cache)
     return left, right
 
 

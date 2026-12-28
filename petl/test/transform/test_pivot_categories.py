@@ -61,3 +61,24 @@ def test_pivot_default_memory_aggregator_preserves_category_value_order():
     result = list(pivot(source, 'region', 'category', 'value', tuple))
     values = dict(zip(result[0][1:], result[1][1:]))
     assert values == {Category.A: ('first', 'last'), Category.B: ('other',)}
+
+
+def test_wide_pivot_does_not_scan_categories_for_each_cell():
+    class Label(int):
+        comparisons = 0
+        __hash__ = int.__hash__
+
+        def __eq__(self, other):
+            Label.comparisons += 1
+            return super().__eq__(other)
+
+    width = 128
+    source = [("region", "category", "value")]
+    source.extend(("north", Label(i), i) for i in range(width))
+    source.extend(("south", Label(i), i) for i in range(0, width, 2))
+    result = list(pivot(source, "region", "category", "value", sum, presorted=True))
+
+    assert result[1] == ("north", *range(width))
+    assert result[2] == ("south", *(i if i % 2 == 0 else None for i in range(width)))
+    # Leave room for hash lookups, but not a linear search for each cell.
+    assert Label.comparisons < 10 * width

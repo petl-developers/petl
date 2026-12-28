@@ -320,13 +320,47 @@ def test_aggregate_multifield_key_shapes(key, expected, presorted):
         rows.reverse()
     result = _aggregate_multifield([('foo', 'bar', 'baz')] + rows, key,
                                   'dict', presorted)
-    if callable(key) and not presorted:
-        # Sorting does not accept callable field selectors.
-        with pytest.raises(FieldSelectionError):
-            list(result)
-        return
     assert list(result) == expected
     assert list(result) == expected
+
+
+def test_aggregate_callable_key():
+    table = [("name", "value"), ("B", 2), ("a", 3), ("b", 5)]
+    result = aggregate(table, lambda row: row.name.lower(), sum, "value", buffersize=1)
+    assert list(result) == [("key", "value"), ("a", 3), ("b", 7)]
+
+
+@pytest.mark.parametrize("buffersize", [1, 10])
+@pytest.mark.parametrize(
+    "first, second",
+    [(["a"], ("a",)), ({"a": 1}, {"a": 2})],
+)
+def test_callable_group_keys_with_tied_sort_values(first, second, buffersize):
+    table = [("k", "n"), (first, 1), (second, 2), (first, 3)]
+
+    def key(row):
+        return row.k
+
+    expected = [("key", "value"), (first, 4), (second, 2)]
+    result = aggregate(table, key, sum, "n", buffersize=buffersize)
+    assert list(result) == expected
+    assert list(fold(table, key, operator.add, "n", buffersize=buffersize)) == expected
+
+
+def test_callable_group_keys_ignore_dict_insertion_order():
+    first = {"a": [1], "b": 0}
+    second = {"a": [2], "b": 0}
+    table = [("k", "n"), (first, 1), (second, 2), ({"b": 0, "a": [1]}, 3)]
+
+    def key(row):
+        return row.k
+
+    def total(k, rows):
+        return k, sum(row.n for row in rows)
+
+    expected = [("key", "total"), (first, 4), (second, 2)]
+    assert list(aggregate(table, key, {"total": ("n", sum)})) == expected
+    assert list(rowreduce(table, key, total, header=expected[0])) == expected
 
 
 @pytest.mark.parametrize('presorted', [False, True])
@@ -779,6 +813,26 @@ def test_mergeduplicates_header_change_between_iterations():
         ieq(expect, view)
 
 
+@pytest.mark.parametrize('kwargs', [
+    {}, {'missing': 0}, {'missing': 'NA'}
+])
+def test_merge_missing_fields(kwargs):
+    table1 = [('id', 'a'), (1, 10)]
+    table2 = [('id', 'b'), (1, 20)]
+    expect = [('id', 'a', 'b'), (1, 10, 20)]
+    ieq(expect, merge(table1, table2, key='id', **kwargs))
+
+
+def test_merge_missing_conflicts():
+    table1 = [('id', 'a'), (1, 10), (2, 20)]
+    table2 = [('id', 'a'), (1, 11), (2, 'NA')]
+    table3 = [('id', 'b'), (1, 40)]
+    expect = [('id', 'a', 'b'),
+              (1, Conflict([10, 11]), 40),
+              (2, 20, 'NA')]
+    ieq(expect, merge(table1, table2, table3, key='id', missing='NA'))
+
+
 def test_merge_field_index_reordered_fields():
     # an index refers to the combined header, whatever the order of the
     # fields in each table
@@ -850,6 +904,26 @@ def test_groupselectextreme_presorted(select, expected_rows, key):
         ieq(expected, select(table, key, 'value', buffersize=2))
 
 
+@pytest.mark.parametrize('select, value', [(groupselectmin, 1),
+                                           (groupselectmax, 4)])
+def test_groupselectextreme_sort_options(select, value, tmpdir):
+    table = [('group', 'value'), ('a', 2), ('a', 4), ('a', 1)]
+    result = select(table, 'group', 'value', buffersize=1, tempdir=str(tmpdir))
+    ieq([table[0], ('a', value)], result)
+    # one chunk for each row, sorting by value and then by group
+    assert len(tmpdir.listdir()) == 6
+
+
+@pytest.mark.parametrize('select, value', [(groupselectmin, 1),
+                                           (groupselectmax, 4)])
+def test_groupselectextreme_without_cache(select, value):
+    table = [('group', 'value'), ('a', 2)]
+    result = select(table, 'group', 'value', cache=False)
+    ieq([table[0], ('a', 2)], result)
+    table.append(('a', value))
+    ieq([table[0], ('a', value)], result)
+
+
 @pytest.mark.parametrize('select, expected_rows', [
     (groupselectmin, [('r', 'a', 1, 2, 'first'),
                       ('r', 'b', 2, 0, 'first')]),
@@ -884,6 +958,16 @@ def test_groupselectextreme_presorted_boundaries(select, rows):
     header = ('group', 'value', 'label')
     expected = [header] + rows[:1]
     ieq(expected, select([header] + rows, 'group', 'value', presorted=True))
+
+
+@pytest.mark.parametrize(
+    "select, expected", [(groupselectmin, 2), (groupselectmax, -4)]
+)
+@pytest.mark.parametrize("presorted", [False, True])
+def test_groupselectextreme_callable_value(select, expected, presorted):
+    table = [("group", "n"), ("a", -4), ("a", 2)]
+    result = select(table, "group", lambda row: abs(row.n), presorted=presorted)
+    assert list(result) == [table[0], ("a", expected)]
 
 
 class _OrderingTie:
@@ -960,3 +1044,20 @@ def test_groupselectextreme_presorted_spill_and_iterators(select, cache, tmpdir)
     assert list(result.cache()) == expected
     gc.collect()
     assert not tmpdir.listdir()
+
+
+def test_aggregate_multi_len_of_value_field():
+    # an aggregation function that needs a sized sequence, applied to a
+    # value field, must receive the values of that field as a sequence
+    table = (('foo', 'bar'), (1, 2), (1, 3), (2, 4))
+    aggregation = OrderedDict([('count', ('bar', len))])
+    expect = (('foo', 'count'), (1, 2), (2, 1))
+    ieq(expect, aggregate(table, 'foo', aggregation))
+    ieq(expect, aggregate(table, 'foo', aggregation).cache())
+
+
+def test_aggregate_multi_len_of_compound_value_field():
+    table = (('foo', 'bar', 'baz'), (1, 2, True), (1, 3, False), (2, 4, True))
+    aggregation = OrderedDict([('count', (('bar', 'baz'), len))])
+    expect = (('foo', 'count'), (1, 2), (2, 1))
+    ieq(expect, aggregate(table, 'foo', aggregation))

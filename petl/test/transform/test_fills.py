@@ -207,3 +207,17 @@ def test_filldown_preserves_extra_cells():
     table = [('foo', 'bar'), (1, 10, 'extra'), (2, None, 'other')]
     expect = [('foo', 'bar'), (1, 10, 'extra'), (2, 10, 'other')]
     ieq(expect, filldown(table))
+
+
+def test_fillright_short_rows():
+    table = [['foo', 'bar', 'baz'], [1], [2, None]]
+    actual = fillright(table)
+    expect = (('foo', 'bar', 'baz'), (1, 1, 1), (2, 2, 2))
+    assert tuple(actual) == expect
+
+
+def test_fillleft_short_rows():
+    table = [['foo', 'bar', 'baz'], [1], [None, 2]]
+    actual = fillleft(table)
+    expect = (('foo', 'bar', 'baz'), (1, None, None), (2, 2, None))
+    assert tuple(actual) == expect

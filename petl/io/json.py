@@ -355,6 +355,15 @@ class DictsGeneratorView(DictsView):
 
 
 def iterjlines(f, header, missing, args=(), kwargs=None):
+    """Yield header and rows from an iterable of JSON lines.
+
+    If `header` is None, it is taken from the keys of the first line's
+    JSON object, in order; that first object is then reused as the
+    first data row, so no line is consumed twice. An empty input
+    yields only an empty header tuple. Fields absent from a row are
+    filled with `missing`. `args` and `kwargs` are passed to
+    :func:`json.loads` for each line.
+    """
     if kwargs is None:
         kwargs = {}
     it = iter(f)
@@ -378,6 +387,13 @@ def iterjlines(f, header, missing, args=(), kwargs=None):
 
 
 def iterdicts(dicts, header, sample, missing):
+    """Yield header and rows from an iterable of dicts.
+
+    If `header` is None, fields are discovered from the keys of the
+    first `sample` dicts, in the order first seen; the sampled dicts
+    are chained back in, so they still appear as data rows. Fields
+    absent from a dict are filled with `missing`.
+    """
     it = iter(dicts)
 
     # determine header row
@@ -499,11 +515,19 @@ def _writejson(source, obj, prefix, suffix, *args, **kwargs):
 def _writeobj(encoder, obj, f, prefix, suffix, lines=False):
     if prefix is not None:
         f.write(prefix)
+    # encode() one record at a time: it uses the C encoder when available,
+    # iterencode() never does, and the output is not built in memory as a whole
     if lines:
         for rec in obj:
-            for chunk in encoder.iterencode(rec):
-                f.write(chunk)
+            f.write(encoder.encode(rec))
             f.write('\n')
+    elif encoder.indent is None:
+        f.write('[')
+        for i, rec in enumerate(obj):
+            if i:
+                f.write(encoder.item_separator)
+            f.write(encoder.encode(rec))
+        f.write(']')
     else:
         for chunk in encoder.iterencode(obj):
             f.write(chunk)

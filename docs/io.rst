@@ -290,6 +290,36 @@ DataFrames (pandas)
 .. autofunction:: petl.io.pandas.todataframe
 
 
+DataFrames (Polars)
+^^^^^^^^^^^^^^^^^^^
+
+A `Polars <https://docs.pola.rs/>`_ DataFrame can be used with petl without
+going through pandas. Pass its columns and their names to
+:func:`petl.io.base.fromcolumns` to make a table you can iterate more than
+once::
+
+    >>> import petl as etl
+    >>> import polars as pl
+    >>> frame = pl.DataFrame({"ticket": [12, 7], "owner": [None, "Lee"]})
+    >>> table = etl.fromcolumns(frame.get_columns(), header=frame.columns)
+    >>> list(table)
+    [('ticket', 'owner'), (12, None), (7, 'Lee')]
+
+To build a new DataFrame after filtering, pass an iterator over the data
+rows (not the header) and specify row orientation. Reusing the input schema preserves
+column names and types even if the filter selects no rows::
+
+    >>> unassigned = etl.selecteq(table, "owner", None)
+    >>> rows = iter(etl.data(unassigned))
+    >>> result = pl.DataFrame(rows, schema=frame.schema, orient="row")
+    >>> result.rows()
+    [(12, None)]
+
+Use a schema matching the output columns if a transformation changes their
+order, names or types. Values pass through Python objects, so this is not a
+zero-copy conversion; nanosecond timestamps, for example, can lose precision.
+
+
 .. module:: petl.io.pytables
 .. _io_pytables:
 

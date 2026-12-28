@@ -1,4 +1,3 @@
-import locale
 import unicodedata
 from collections import defaultdict
 from itertools import islice
@@ -587,7 +586,7 @@ def _display_html(table, limit=0, vrepr=None, index_header=None, caption=None,
     if index_header is None:
         index_header = config.display_index_header
     if encoding is None:
-        encoding = locale.getpreferredencoding()
+        encoding = 'utf-8'
 
     table, overflow = _vis_overflow(table, limit)
     buf = MemorySource()

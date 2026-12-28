@@ -466,7 +466,8 @@ def stack(*tables, **kwargs):
     Similar to :func:`petl.transform.basics.cat` except that no attempt is
     made to align fields from different tables. Data rows are simply emitted
     in order, trimmed or padded to the length of the header row from the
-    first table.
+    first table with a header. Empty inputs are skipped. An explicit
+    zero-column header still determines the output width.
 
     .. versionadded:: 1.1.0
 
@@ -492,13 +493,13 @@ class StackView(Table):
 
 def iterstack(sources, missing, trim, pad):
     its = [iter(t) for t in sources]
-    hdrs = []
+    hdr = None
     for it in its:
-        try:
-            hdrs.append(next(it))
-        except StopIteration:
-            hdrs.append([])
-    hdr = hdrs[0]
+        fields = next(it, None)
+        if hdr is None and fields is not None:
+            hdr = tuple(fields)
+    if hdr is None:
+        hdr = ()
     n = len(hdr)
     yield tuple(hdr)
     for it in its:
@@ -1241,6 +1242,9 @@ def addfieldusingcontext(table, field, query):
     parameter is a function operating on the current, previous and next rows
     and returning the value.
 
+    As with :func:`addfield`, short rows are padded with ``None`` and long
+    rows are trimmed to the header width before the calculation.
+
     """
 
     return AddFieldUsingContextView(table, field, query)
@@ -1261,11 +1265,9 @@ class AddFieldUsingContextView(Table):
 
 
 def iteraddfieldusingcontext(table, field, query):
-    it = iter(table)
-    try:
-        hdr = tuple(next(it))
-    except StopIteration:
-        hdr = ()
+    # Materialize iterator headers before stack measures their width.
+    it = iter(stack(map(tuple, table)))
+    hdr = next(it)
     flds = list(map(text_type, hdr))
     yield hdr + (field,)
     flds.append(field)

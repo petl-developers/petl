@@ -189,6 +189,18 @@ else:
         eq_(expect.dtype, actual.dtype)
         assert np.all(expect == actual)
 
+    @pytest.mark.parametrize('count', [1, 2])
+    def test_valuesarray_only_samples_values_within_count(count):
+        records = [(11,), (13,), ('unselected',)]
+        rows = iter([('score',)] + records)
+
+        actual = etl.wrap(rows).values('score').array(count=count)
+
+        expected = np.array([row[0] for row in records[:count]])
+        eq_(expected.dtype, actual.dtype)
+        np.testing.assert_array_equal(expected, actual)
+        eq_(records[count], next(rows))
+
     def test_valuesarray_explicit_dtype():
         t = [('foo', 'bar', 'baz'),
              ('apples', 1, 2.5),
