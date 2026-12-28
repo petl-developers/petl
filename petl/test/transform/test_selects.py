@@ -387,3 +387,10 @@ def test_select_untrusted():
     expect = (('foo', 'bar', 'baz'),
               ('a', 4, 9.3))
     ieq(expect, actual)
+
+
+def test_selectcontains_missing_value():
+    table = [['foo', 'bar'], ['x', 'abc'], ['y'], ['z', None]]
+    ieq([('foo', 'bar'), ('x', 'abc')], selectcontains(table, 'bar', 'a'))
+    actual = selectcontains(table, 'bar', 'a', complement=True)
+    assert list(actual) == [('foo', 'bar'), ('y',), ('z', None)]
