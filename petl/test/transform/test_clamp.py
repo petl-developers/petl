@@ -1,3 +1,5 @@
+from decimal import Decimal, InvalidOperation, localcontext
+
 import pytest
 
 import petl as etl
@@ -58,6 +60,20 @@ def test_clampvalues_float_values():
     assert result[1][0] == 0.0
     assert result[2][0] == 0.5
     assert result[3][0] == 1.0
+
+
+@pytest.mark.parametrize("missing", [Decimal("NaN"), Decimal("sNaN"), float("nan")])
+def test_clampvalues_nan_with_decimal_bounds(missing):
+    """Missing amounts should not interrupt clamping or signal invalid operations."""
+    table = [["amount"], [Decimal(-1)], [missing], [Decimal(12)]]
+    with localcontext() as ctx:
+        ctx.clear_flags()
+        ctx.traps[InvalidOperation] = True
+        result = list(etl.clampvalues(table, "amount", Decimal(0), Decimal(10)))
+        assert not ctx.flags[InvalidOperation]
+    assert result[1][0] == Decimal(0)
+    assert result[2][0] is missing
+    assert result[3][0] == Decimal(10)
 
 
 def test_clampvalues_low_equals_high():
