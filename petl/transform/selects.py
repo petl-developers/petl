@@ -240,10 +240,13 @@ Table.ge = selectge
 
 
 def selectcontains(table, field, value, complement=False):
-    """Select rows where the given field contains the given value."""
+    """Select rows where the given field contains the given value.
 
-    return selectop(table, field, value, operator.contains,
-                    complement=complement)
+    A row with a missing or `None` value does not contain anything.
+    """
+
+    return select(table, field, lambda v: v is not None and value in v,
+                  complement=complement)
 
 
 Table.selectcontains = selectcontains
