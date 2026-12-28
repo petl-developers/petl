@@ -517,7 +517,8 @@ Table.crossjoin = crossjoin
 class CrossJoinView(Table):
 
     def __init__(self, *sources, **kwargs):
-        self.prefix = kwargs.get('prefix', False); self.prefixes = kwargs.get('prefixes')
+        self.prefix = kwargs.get('prefix', False)
+        self.prefixes = kwargs.get('prefixes')
         self.missing = kwargs.get('missing', None)
         self.sources = [stack(source, missing=self.missing) for source in sources]
 
