@@ -651,6 +651,16 @@ def test_tail_headerless():
     ieq(expect, actual)
 
 
+@pytest.mark.parametrize('func', [head, tail])
+@pytest.mark.parametrize(
+    'n,error', [(-1, ValueError), (1.5, TypeError)]
+)
+def test_head_tail_invalid_row_count(func, n, error):
+    table = (('foo', 'bar'), ('A', 1), ('B', 2))
+    with pytest.raises(error):
+        list(func(table, n))
+
+
 def test_skipcomments():
 
     table1 = (('##aaa', 'bbb', 'ccc'),
