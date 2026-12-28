@@ -563,6 +563,21 @@ def test_rowslice():
     ieq(expectation, result)
 
 
+@pytest.mark.parametrize('sliceargs,error', [
+    ((1, 2, 3, 4), TypeError),
+    ((1.5,), TypeError),
+    ((-1,), ValueError),
+    ((-1, 2), ValueError),
+    ((0, -1), ValueError),
+    ((0, 2, 0), ValueError),
+    ((0, 2, -1), ValueError),
+])
+def test_rowslice_invalid(sliceargs, error):
+    table = (('foo',), ('A',))
+    with pytest.raises(error):
+        rowslice(table, *sliceargs)
+
+
 def test_rowslice_empty():
     table = (('foo', 'bar'),)
     expect = (('foo', 'bar'),)
