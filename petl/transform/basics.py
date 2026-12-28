@@ -1,5 +1,6 @@
 # standard library dependencies
 import logging
+import operator
 from collections import deque
 from collections.abc import Iterator
 from itertools import chain, count, islice, zip_longest
@@ -708,6 +709,20 @@ def iteraddfields(source, field_defs):
         yield tuple(outrow)
 
 
+def _validate_sliceargs(sliceargs):
+    if len(sliceargs) > 3:
+        raise TypeError('rowslice expected at most 3 arguments')
+    if len(sliceargs) == 1:
+        start, stop, step = None, sliceargs[0], None
+    else:
+        start, stop, step = (list(sliceargs) + [None, None, None])[:3]
+    for name, value in (('start', start), ('stop', stop)):
+        if value is not None and operator.index(value) < 0:
+            raise ValueError('rowslice %s must be non-negative' % name)
+    if step is not None and operator.index(step) <= 0:
+        raise ValueError('rowslice step must be positive')
+
+
 def rowslice(table, *sliceargs):
     """
     Choose a subsequence of data rows. E.g.::
@@ -775,6 +790,7 @@ class RowSliceView(Table):
             self.sliceargs = (None,)
         else:
             self.sliceargs = sliceargs
+        _validate_sliceargs(self.sliceargs)
 
     def __iter__(self):
         return iterrowslice(self.source, self.sliceargs)
