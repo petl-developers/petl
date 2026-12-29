@@ -673,6 +673,19 @@ def test_mergesort_field_order(kwargs):
     ieq(expect, iter(actual))
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("buffersize", [None, 1])
+def test_mergesort_missing_sort_key(reverse, buffersize):
+    tasks = (("job", "priority"), ("unrated",), ("rush", 1))
+    other = (("job", "priority"), ("normal", 5))
+    expected = sort(cat(tasks, other, missing=99), key="priority", reverse=reverse)
+    actual = mergesort(
+        tasks, other, key="priority", missing=99, reverse=reverse, buffersize=buffersize
+    )
+    ieq(expected, actual)
+    ieq(expected, actual)
+
+
 def test_issorted():
 
     table1 = (('foo', 'bar', 'baz'),
