@@ -474,7 +474,7 @@ def iterjoin(left, right, lkey, rkey, leftouter=False, rightouter=False,
                 yield tuple(row)
 
 
-def crossjoin(*tables, **kwargs):
+def crossjoin(*tables, lprefix=None, rprefix=None, **kwargs):
     """
     Form the cartesian product of the given tables. E.g.::
 
@@ -508,7 +508,7 @@ def crossjoin(*tables, **kwargs):
 
     """
 
-    return CrossJoinView(*tables, **kwargs)
+    return CrossJoinView(*tables, prefixes=[lprefix, rprefix], **kwargs)
 
 
 Table.crossjoin = crossjoin
@@ -518,21 +518,24 @@ class CrossJoinView(Table):
 
     def __init__(self, *sources, **kwargs):
         self.prefix = kwargs.get('prefix', False)
+        self.prefixes = kwargs.get('prefixes')
         self.missing = kwargs.get('missing', None)
         self.sources = [stack(source, missing=self.missing) for source in sources]
 
     def __iter__(self):
-        return itercrossjoin(self.sources, self.prefix)
+        return itercrossjoin(self.sources, self.prefix, self.prefixes)
 
 
-def itercrossjoin(sources, prefix):
+def itercrossjoin(sources, prefix, prefixes=None):
 
     # construct fields
     outhdr = []
     iterators = [iter(source) for source in sources]
     for i, it in enumerate(iterators):
         fields = next(it)
-        if prefix:
+        if prefixes and i < len(prefixes) and prefixes[i]:
+            outhdr.extend([text_type(prefixes[i]) + text_type(f) for f in fields])
+        elif prefix:
             # use one-based numbering
             outhdr.extend([text_type(i+1) + '_' + text_type(f) for f in fields])
         else:
