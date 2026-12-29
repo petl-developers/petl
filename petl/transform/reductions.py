@@ -241,7 +241,8 @@ def aggregate(table, key, aggregation=None, value=None, presorted=False,
     for both simple and multiple aggregations.
 
     The source fields of multiple aggregations may also be given by field
-    index.
+    index. Within a compound source selector, repeated names select
+    successive matching columns, as in a simple aggregation.
 
     In a multiple aggregation, a function applied to a value field receives
     that field's values as a list, as it does in the single aggregation form,
@@ -442,7 +443,7 @@ def itermultiaggregate(source, key, aggregation):
                 aggval = aggfun(rows)
                 outrow.append(aggval)
             elif isinstance(srcfld, (list, tuple)):
-                idxs = [_aggregatesrcindex(hdr, f) for f in srcfld]
+                idxs = _mergekeyindices(hdr, srcfld)
                 valgetter = operator.itemgetter(*idxs)
                 # rows are already materialised, so build the values as a list:
                 # an aggregation function such as len needs a sized sequence,

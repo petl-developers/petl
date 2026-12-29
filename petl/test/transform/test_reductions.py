@@ -440,6 +440,14 @@ def test_aggregate_source_field_index(presorted):
                               presorted=presorted))
 
 
+def test_aggregate_repeated_source_names():
+    table = [("site", "temp", "temp"), ("a", 1, 7), ("a", 2, 8)]
+    fields = ("temp", "temp")
+    aggregators = {"pairs": (fields, list), "first": ("temp", sum)}
+    expected = [("site", "pairs", "first"), ("a", [(1, 7), (2, 8)], 3)]
+    ieq(expected, aggregate(table, "site", aggregators))
+
+
 @pytest.mark.parametrize('presorted', [False, True])
 def test_aggregate_source_field_index_out_of_range(presorted):
     table = [['foo', 'bar'],
