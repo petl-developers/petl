@@ -620,6 +620,49 @@ def test_mergesort_4():
     ieq(expect, actual)
 
 
+@pytest.mark.parametrize('presorted', [True, False])
+def test_mergesort_repeated_fields(presorted):
+
+    left = (('id', 'value', 'value'),
+            (1, 'a', 'b'),
+            (3, 'd'))
+    right = (('value', 'id'),
+             ('c', 2))
+    actual = mergesort(left, right, key='id', presorted=presorted, missing='-')
+    expect = (('id', 'value', 'value'),
+              (1, 'a', 'b'),
+              (2, 'c', '-'),
+              (3, 'd', '-'))
+    ieq(expect, actual)
+    ieq(expect, actual)
+    ieq(expect, mergesort(right, left, key='id', presorted=presorted,
+                          missing='-', header=expect[0]))
+
+
+def test_mergesort_repeated_fields_explicit_header():
+
+    left = (('x', 'x', 'id'), (1, 2, 0))
+    right = (('id', 'x', 'x'), (1, 3, 4))
+    actual = mergesort(left, right, key='id', header=('x', 'id', 'x', 'x'))
+    ieq((('x', 'id', 'x', 'x'), (1, 0, 2, None), (3, 1, 4, None)), actual)
+
+
+def test_mergesort_repeated_fields_positional_key():
+
+    left = (('x', 'x', 'y'), (0, 2, 'a'))
+    right = (('y', 'x', 'x'), ('b', 1, 3), ('c', 2, 1))
+    actual = mergesort(left, right, key=1)
+    ieq((('x', 'x', 'y'), (2, 1, 'c'), (0, 2, 'a'), (1, 3, 'b')), actual)
+
+
+def test_mergesort_later_repeated_fields():
+
+    left = (('id', 'x'), (2, 3))
+    right = (('x', 'id', 'x'), (1, 1, 2))
+    ieq((('id', 'x', 'x'), (1, 1, 2), (2, 3, None)),
+        mergesort(left, right, key='id'))
+
+
 def test_mergesort_empty():
 
     table1 = (('foo', 'bar'),
