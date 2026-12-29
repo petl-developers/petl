@@ -414,3 +414,23 @@ def test_memorysource_read_during_append():
             writer.write(b' second')
         assert reader.read() == b'first'
     assert source.getvalue() == b'first second'
+
+
+@pytest.mark.parametrize('mode, initial, edit, expected', [
+    ('r+b', b'abc', b'X', b'aXc'),
+    ('r+', 'abc', 'X', 'aXc'),
+])
+def test_memorysource_update(mode, initial, edit, expected):
+    source = MemorySource(initial)
+    with source.open(mode) as stream:
+        stream.read(1)
+        stream.write(edit)
+    assert source.getvalue() == expected
+    with source.open(mode) as stream:
+        assert stream.read() == expected
+
+
+def test_memorysource_read_without_data():
+    with pytest.raises(etl.errors.ArgumentError):
+        with MemorySource().open('rb'):
+            pass

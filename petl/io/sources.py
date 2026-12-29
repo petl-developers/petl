@@ -305,8 +305,8 @@ class MemorySource:
         b'[{"foo": "a", "bar": "1"}, {"foo": "b", "bar": "2"}, {"foo": "c", "bar": "2"}]'
 
     Appending adds data after the existing contents, including any initial data
-    supplied to the constructor. Each read opens an independent snapshot of the
-    current contents, including previous writes and appends.
+    supplied to the constructor. Read-only opens use independent snapshots of
+    the current contents, including previous writes and appends.
 
     """
 
@@ -324,7 +324,11 @@ class MemorySource:
                 stream = BytesIO if 'b' in mode else StringIO
                 if self.buffer is None:
                     self.buffer = stream(contents)
-                yield Uncloseable(stream(contents))
+                if '+' in mode:
+                    self.buffer.seek(0)
+                    yield Uncloseable(self.buffer)
+                else:
+                    yield Uncloseable(stream(contents))
                 return
             elif 'w' in mode:
                 if self.buffer is not None:
