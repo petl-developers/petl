@@ -647,6 +647,50 @@ def test_recast_empty_cache(recast_cache):
     assert len(calls) == 1
 
 
+def test_recast_short_rows():
+    # cells a short row lacks are missing values, as for the same rows
+    # padded with None
+    table = (('id', 'variable', 'value'),
+             (1, 'gender', 'F'),
+             (1, 'age', 12),
+             (2, 'gender', 'M'),
+             (2, 'age'),
+             (3,))
+    padded = [row + (None,) * (3 - len(row)) for row in table]
+    expect = (('id', None, 'age', 'gender'),
+              (1, '-', 12, 'F'),
+              (2, '-', None, 'M'),
+              (3, None, '-', '-'))
+    for source in table, padded:
+        actual = recast(source, missing='-')
+        for _ in range(2):
+            ieq(expect, actual)
+
+
+def test_recast_short_rows_reducer():
+    table = (('id', 'variable', 'value'),
+             (1, 'age', 12),
+             (1, 'age'),
+             (2, 'age', 17))
+    padded = [row + (None,) * (3 - len(row)) for row in table]
+    reducers = {'age': tuple}
+    expect = (('id', 'age'),
+              (1, (12, None)),
+              (2, 17))
+    for source in table, padded:
+        actual = recast(source, reducers=reducers)
+        for _ in range(2):
+            ieq(expect, actual)
+
+
+def test_recast_short_rows_no_key_fields():
+    table = (('variable', 'value'), ('age', 12), ('gender',))
+    actual = recast(table)
+    expect = (('age', 'gender'), (12, None))
+    for _ in range(2):
+        ieq(expect, actual)
+
+
 def test_recast_date():
 
     dt = datetime.now().replace

@@ -26,6 +26,11 @@ debug = logger.debug
 
 
 class FileSource:
+    """Read from or write to a plain file on the local filesystem.
+
+    The `filename` is opened with :func:`io.open`; any extra keyword
+    arguments are passed through to it.
+    """
 
     def __init__(self, filename, **kwargs):
         self.filename = filename
@@ -36,6 +41,18 @@ class FileSource:
 
 
 class GzipSource:
+    """Read from or write to a gzip-compressed file.
+
+    The `filename` is opened with :func:`gzip.open`; any extra keyword
+    arguments are passed through to it. If `remote` is true, `filename`
+    is treated as a URL and fetched with :func:`urllib.request.urlopen`
+    instead; a remote source is read-only.
+
+    This class is also registered as the handler for the ``.gz`` and
+    ``.bgz`` filename extensions, so compressed files are handled
+    transparently when a filename string is passed as the ``source``
+    argument.
+    """
 
     def __init__(self, filename, remote=False, **kwargs):
         self.filename = filename
@@ -59,6 +76,19 @@ class GzipSource:
 
 
 class BZ2Source:
+    """Read from or write to a bzip2-compressed file.
+
+    The `filename` is opened with :class:`bz2.BZ2File`; any extra keyword
+    arguments are passed through to it. If `remote` is true, `filename`
+    is treated as a URL and fetched with :func:`urllib.request.urlopen`
+    instead; a remote source is read-only. Opening the source raises
+    :exc:`ImportError` if the :mod:`bz2` module is not available in this
+    Python installation.
+
+    This class is also registered as the handler for the ``.bz2``
+    filename extension, so compressed files are handled transparently
+    when a filename string is passed as the ``source`` argument.
+    """
 
     def __init__(self, filename, remote=False, **kwargs):
         self.filename = filename
@@ -86,6 +116,13 @@ class BZ2Source:
 
 
 class ZipSource:
+    """Read from or write to a single member file within a zip archive.
+
+    `filename` is the path of the archive and `membername` the name of
+    the member file within it; `pwd` is the password for encrypted
+    members. Any extra keyword arguments are passed through to
+    :class:`zipfile.ZipFile`.
+    """
 
     def __init__(self, filename, membername, pwd=None, **kwargs):
         self.filename = filename
@@ -179,6 +216,13 @@ stdin_binary = _get_stdin_binary()
 
 
 class StdoutSource:
+    """Write data to standard output.
+
+    Write-only: opening for reading raises
+    :class:`petl.errors.ArgumentError`. In binary mode the binary stdout
+    buffer is used, otherwise ``sys.stdout``. The underlying stream is
+    never closed.
+    """
 
     @contextmanager
     def open(self, mode):
@@ -191,6 +235,13 @@ class StdoutSource:
 
 
 class StdinSource:
+    """Read data from standard input.
+
+    Read-only: opening for writing raises
+    :class:`petl.errors.ArgumentError`. In binary mode the binary stdin
+    buffer is used, otherwise ``sys.stdin``. The underlying stream is
+    never closed.
+    """
 
     @contextmanager
     def open(self, mode='r'):
@@ -203,6 +254,17 @@ class StdinSource:
 
 
 class URLSource:
+    """Read data from a URL, e.g. ``http://``, ``https://`` or ``ftp://``.
+
+    Read-only: opening for writing raises
+    :class:`petl.errors.ArgumentError`. All arguments are passed through
+    to :func:`urllib.request.urlopen`.
+
+    This class is the default reader for the ``ftp``, ``http`` and
+    ``https`` protocols, so URLs with those schemes are handled
+    transparently when passed as the ``source`` argument, unless a
+    remote/fsspec handler takes precedence.
+    """
 
     def __init__(self, *args, **kwargs):
         self.args = args
@@ -295,6 +357,12 @@ StringSource = MemorySource
 
 
 class PopenSource:
+    """Read data from the standard output of a subprocess.
+
+    Read-only: opening for writing raises
+    :class:`petl.errors.ArgumentError`. All arguments are passed through
+    to :class:`subprocess.Popen`, with its standard output piped.
+    """
 
     def __init__(self, *args, **kwargs):
         self.args = args

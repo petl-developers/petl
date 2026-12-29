@@ -210,6 +210,42 @@ def test_records_headerless():
     ieq(expect, actual)
 
 
+def test_record_attribute_scans_fields_once():
+    comparisons = []
+
+    class Field(str):
+        def __eq__(self, other):
+            comparisons.append(self)
+            return super().__eq__(other)
+
+    fields = [Field('first'), Field('target'), Field('target')]
+    record = base.Record((1, 2, 3), fields)
+    assert record.target == 2
+    assert len(comparisons) == 2
+
+
+def test_record_attribute_respects_tuple_subclass():
+    class ScaledTuple(tuple):
+        __slots__ = ()
+
+        def __getitem__(self, key):
+            return super().__getitem__(key) * 2
+
+    class ScaledRecord(base.Record, ScaledTuple):
+        pass
+
+    assert ScaledRecord((3,), ['value']).value == 6
+
+
+def test_record_attribute_propagates_comparison_errors():
+    class Field:
+        def __eq__(self, other):
+            raise ValueError('invalid field comparison')
+
+    with pytest.raises(ValueError, match='invalid field comparison'):
+        getattr(base.Record((1,), [Field()]), 'value')
+
+
 def test_records_errors():
     table = (('foo', 'bar'), ('a', 1), ('b', 2))
     actual = records(table)

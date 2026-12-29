@@ -1,4 +1,5 @@
 import operator
+from collections.abc import Iterator
 
 from petl.comparison import Comparable
 from petl.compat import string_types, text_type
@@ -242,6 +243,8 @@ Table.selectcontains = selectcontains
 def selectin(table, field, value, complement=False):
     """Select rows where the given field is a member of the given value."""
 
+    if isinstance(value, Iterator):
+        value = tuple(value)
     return select(table, field, lambda v: v in value,
                   complement=complement)
 
@@ -252,6 +255,8 @@ Table.selectin = selectin
 def selectnotin(table, field, value, complement=False):
     """Select rows where the given field is not a member of the given value."""
 
+    if isinstance(value, Iterator):
+        value = tuple(value)
     return select(table, field, lambda v: v not in value,
                   complement=complement)
 

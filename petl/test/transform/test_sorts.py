@@ -9,7 +9,7 @@ import pytest
 from petl import config
 from petl.errors import FieldSelectionError
 from petl.test.helpers import eq_, ieq
-from petl.transform.basics import cat
+from petl.transform.basics import cat, cutout
 from petl.transform.sorts import issorted, mergesort, sort
 from petl.util import nrows
 
@@ -636,6 +636,43 @@ def test_mergesort_empty():
     ieq(expect, actual)
 
 
+@pytest.mark.parametrize('kwargs', [
+    {},
+    {'reverse': True},
+    {'buffersize': 2},
+    {'cache': False},
+    {'header': ['bar', 'foo']},
+    {'header': ['baz', 'bar']},
+    {'header': {'bar': int, 'foo': str}, 'key': 'foo'},
+    {'key': 0},
+    {'key': (1, 0)},
+    {'key': -3},
+])
+def test_mergesort_field_order(kwargs):
+
+    table1 = (('foo', 'bar'),
+              ('A', 9),
+              ('C', 2))
+
+    table2 = (('bar', 'foo'),
+              (1, 'Z'),
+              (5, 'B'),
+              (9, 'A'))
+
+    # should be same as concatenate then sort, whatever the order of the
+    # fields in each table
+    expect = sort(cat(table1, table2, header=kwargs.get('header')),
+                  key=kwargs.get('key'), reverse=kwargs.get('reverse', False))
+
+    actual = mergesort(table1, table2, **kwargs)
+    ieq(expect, actual)
+    ieq(expect, actual)
+
+    # should not need to read a table twice
+    actual = mergesort(iter(table1), iter(table2), **kwargs)
+    ieq(expect, iter(actual))
+
+
 def test_issorted():
 
     table1 = (('foo', 'bar', 'baz'),
@@ -712,6 +749,23 @@ def test_issorted_zero_columns(reverse):
     table = [(), (), ()]
     assert issorted(table, reverse=reverse)
     assert not issorted(table, reverse=reverse, strict=True)
+
+
+@pytest.mark.parametrize('buffersize', [1, 100])
+@pytest.mark.parametrize('reverse', [False, True])
+def test_sort_zero_columns(buffersize, reverse, tmp_path):
+    table = cutout([('value',), (2,), (1,)], 'value')
+    result = sort(table, reverse=reverse, buffersize=buffersize, tempdir=tmp_path)
+    ieq([(), (), ()], result)
+    assert issorted(result, reverse=reverse)
+    assert not issorted(result, reverse=reverse, strict=True)
+
+
+@pytest.mark.parametrize('reverse', [False, True])
+def test_mergesort_zero_columns(reverse):
+    left = cutout([('value',), (2,)], 'value')
+    right = cutout([('value',), (1,)], 'value')
+    ieq([(), (), ()], mergesort(left, right, reverse=reverse))
 
 
 def test_sort_missing_cell_numeric():
