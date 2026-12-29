@@ -12,6 +12,7 @@ from petl.transform.selects import (
     selectin,
     selectlt,
     selectnotin,
+    selectnotnone,
     selectusingcontext,
 )
 
@@ -134,6 +135,39 @@ def test_fieldselect_headerless():
     with pytest.raises(FieldSelectionError):
         for i in select(table, 'foo', lambda v: v == 'a'):
             pass
+
+
+@pytest.mark.parametrize('field', [-1, 2, 'price'])
+def test_selectnotnone_uses_header_position(field):
+    header = ('sku', 'quantity', 'price')
+    short = ('missing', 2)
+    present = ('priced', 3, 10, None)
+    extra = ('unpriced', 4, None, 11)
+    zero = ('free', 5, 0)
+    table = [header, short, present, extra, zero]
+
+    assert list(selectnotnone(table, field)) == [header, present, zero]
+    assert list(selectnotnone(table, field, complement=True)) == [
+        header, short, extra
+    ]
+
+
+def test_fieldselect_negative_index_uses_custom_missing_value():
+    header = ('sku', 'price')
+    short = ('missing',)
+    table = [header, short, ('priced', 10), ('unpriced', None)]
+
+    assert list(
+        select(table, -1, lambda value: value == 'unknown', missing='unknown')
+    ) == [header, short]
+
+
+def test_fieldselect_rejects_negative_index_outside_header():
+    table = [('sku', 'price'), ('priced', 10, 'extra')]
+
+    with pytest.raises(FieldSelectionError) as exc:
+        list(selectnotnone(table, -3))
+    assert exc.value.value == -3
 
 
 def test_select_falsey():
