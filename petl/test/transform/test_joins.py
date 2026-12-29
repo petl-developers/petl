@@ -1022,6 +1022,19 @@ def test_crossjoin_empty():
     ieq(expect3, table3)
 
 
+@pytest.mark.parametrize('others', [
+    [(('b',),)],
+    [(('b',), ('x',)), (('c',),)],
+])
+def test_crossjoin_empty_other_table_leaves_first_unread(others):
+    def rows():
+        yield ('a',)
+        raise AssertionError('first table was read')
+
+    actual = [row for row in crossjoin(rows(), *others)]
+    assert len(actual) == 1
+
+
 def test_crossjoin_novaluefield():
     table1 = (('id', 'colour'),
               (1, 'blue'),

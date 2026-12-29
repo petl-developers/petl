@@ -545,6 +545,8 @@ def itercrossjoin(sources, prefix):
     # only the first table can be streamed, the rows of the others are reused
     left = iterators[0] if iterators else [()]
     others = [tuple(it) for it in iterators[1:]]
+    if not all(others):
+        return
     for lrow in left:
         for prod in itertools.product(*others):
             yield sum(prod, lrow)
