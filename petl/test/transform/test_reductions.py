@@ -448,6 +448,19 @@ def test_aggregate_repeated_source_names():
     ieq(expected, aggregate(table, "site", aggregators))
 
 
+def test_aggregate_reuse_single_source_column():
+    table = [("site", "temp"), ("a", 1)]
+    pairs = {"pairs": (("temp", "temp"), list)}
+    ieq([("site", "pairs"), ("a", [(1, 1)])], aggregate(table, "site", pairs))
+
+
+def test_aggregate_repeated_names_and_explicit_indexes():
+    table = [("site", "temp", "temp"), ("a", 1, 7)]
+    fields = (2, "temp", 2, "temp", "temp")
+    result = aggregate(table, "site", {"readings": (fields, list)})
+    ieq([("site", "readings"), ("a", [(7, 1, 7, 7, 1)])], result)
+
+
 @pytest.mark.parametrize('presorted', [False, True])
 def test_aggregate_source_field_index_out_of_range(presorted):
     table = [['foo', 'bar'],
