@@ -15,11 +15,11 @@ This package is available from the `Python Package Index
 You can also download manually, extract and run ``python setup.py
 install``.
 
-To verify the installation, the test suite can be run with `pytest
-<https://docs.pytest.org/>`_, e.g.::
+To verify the installation and print the installed version, run::
 
-    $ pip install pytest
-    $ pytest -v petl
+    $ python -c "import petl; print(petl.__version__)"
+
+To run the test suite from a source checkout, see :doc:`contributing`.
 
 :mod:`petl` has been tested with Python versions 3.6-3.15
 under Linux, MacOS, and Windows operating systems.
