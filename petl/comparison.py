@@ -1,4 +1,5 @@
 import operator
+from enum import Enum, Flag
 from functools import partial
 
 from petl.compat import binary_type, numeric_types, text_type
@@ -49,6 +50,17 @@ class Comparable:
             return False
         if isinstance(obj, binary_type) and isinstance(other, text_type):
             return True
+
+        # Give merge joins a stable order for plain enums. Python can
+        # also implement x < y through y.__gt__(x).
+        if (
+            type(obj) is type(other)
+            and isinstance(obj, Enum)
+            and not isinstance(obj, Flag)
+            and type(obj).__lt__ is object.__lt__
+            and type(obj).__gt__ is object.__gt__
+        ):
+            return obj._name_ < other._name_
 
         try:
             # attempt native comparison
