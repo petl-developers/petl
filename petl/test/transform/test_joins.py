@@ -1724,6 +1724,20 @@ def test_unjoin_explicit_key_without_cache():
     ieq((('bar', 'baz'), (1, 'apple'), (2, 'orange')), right)
 
 
+def test_unjoin_short_rows():
+    table = [['foo', 'bar'], ['A', 'apple'], ['B'], ['C', None]]
+    left, right = unjoin(table, 'bar')
+    ieq((('foo', 'bar_id'), ('B', 1), ('C', 1), ('A', 2)), left)
+    ieq((('id', 'bar'), (1, None), (2, 'apple')), right)
+
+
+def test_unjoin_short_rows_with_later_fields():
+    table = [['foo', 'bar', 'baz'], ['A', 'apple', 1], ['B']]
+    left, _ = unjoin(table, 'bar')
+    # ieq() treats a missing cell as None, so compare the rows themselves
+    assert list(left) == [('foo', 'bar_id', 'baz'), ('B', 1, None), ('A', 2, 1)]
+
+
 def test_joins_negative_key_indices():
     left = [('value', 'id'), ('a', 1)]
     right = [('other', 'key'), ('x', 1)]

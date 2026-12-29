@@ -30,6 +30,45 @@ else:
         assert_almost_equal(4.4, a['baz'][1])
         assert_almost_equal(.1, a['baz'][2])
 
+    @pytest.mark.parametrize('convert', [toarray, torecarray])
+    def test_sample_one_data_row(convert):
+        a = convert(iter([('id',), (42,), (43,)]), sample=1)
+        eq_(('id',), a.dtype.names)
+        eq_('i', a['id'].dtype.kind)
+        eq_([42, 43], a['id'].tolist())
+
+    def test_sample_excludes_header():
+        a = toarray([('name',), ('a',), ('hello',)], sample=2)
+        eq_(['a', 'hello'], a['name'].tolist())
+
+    def test_zero_sample_partial_dtype():
+        a = toarray([('id', 'label'), (42, 'hello')], dtype={'id': 'i4'}, sample=0)
+        eq_(np.dtype('i4'), a['id'].dtype)
+        eq_(np.dtype(object), a['label'].dtype)
+        eq_(['hello'], a['label'].tolist())
+
+    def test_zero_sample_respects_count():
+        table = iter([('name',), ('Ada',), ('Grace',)])
+        a = toarray(table, sample=0, count=1)
+        eq_(['Ada'], a['name'].tolist())
+        eq_(('Grace',), next(table))
+        with pytest.raises(ValueError):
+            toarray([('name',), ('Bob',)], sample=0, count=2)
+
+    def test_object_fields_before_numpy_123(monkeypatch):
+        # Exercise the compatibility path even on jobs with a recent NumPy.
+        monkeypatch.setattr(np, '__version__', '1.22.4')
+        rows = [('value',), ('abc',), (42,)]
+        a = toarray(rows, sample=0)
+        eq_(['abc', 42], a['value'].tolist())
+        with pytest.raises(ValueError):
+            toarray(rows, sample=0, count=3)
+
+    def test_sample_header_only():
+        a = toarray([('id',)], sample=1)
+        eq_(('id',), a.dtype.names)
+        eq_(0, len(a))
+
     def test_toarray_lists():
         t = [['foo', 'bar', 'baz'],
              ['apples', 1, 2.5],

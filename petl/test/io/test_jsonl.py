@@ -271,6 +271,25 @@ def test_fromjson_custom_decoder_keyword_names(tmpdir, lines, header, option):
     assert actual.list() == expected
 
 
+def test_fromjson_lines_sample(tmpdir):
+    path = tmpdir.join('sample.jsonl')
+    path.write('{"a": 1}\n{"a": 2, "b": 3}\n{"c": 4}\n')
+    first = [('a',), (1,), (2,), (None,)]
+    expected = {
+        None: first,
+        1: first,
+        2: [('a', 'b'), (1, None), (2, 3), (None, None)],
+        10: [('a', 'b', 'c'), (1, None, None), (2, 3, None), (None, None, 4)],
+    }
+    for sample, expect in expected.items():
+        options = {} if sample is None else {'sample': sample}
+        actual = fromjson(str(path), lines=True, **options)
+        for _ in range(2):
+            ieq(expect, actual)
+    actual = fromjson(str(path), lines=True, header=['b'], sample=10)
+    ieq([('b',), (None,), (3,), (None,)], actual)
+
+
 def test_iterjlines_three_argument_call():
     actual = iterjlines(['{"value": 1}\n', '{"value": 2}\n'], None, None)
     assert list(actual) == [('value',), (1,), (2,)]

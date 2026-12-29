@@ -29,3 +29,36 @@ def test_regular_and_empty_arrays_keep_their_values(tmp_path):
     table = [('values',), ([],), ([12, 24],)]
     etl.toavro(table, path)
     assert list(etl.fromavro(path)) == table
+
+
+@pytest.mark.parametrize(
+    'values',
+    [
+        [[12, 24], []],
+        [[12, 24], [None]],
+        [[12, 24], [], None],
+        [None, [12, 24], []],
+        [[Decimal('1.25')], [], [Decimal('250.5')], []],
+        [[[12], []]],
+        [[[12]], [[]], [[None]]],
+        [[[]], [[12], []], []],
+        [[], [[12]], []],
+        [{'items': [12]}, {'items': []}],
+        [{'items': [[12]]}, {'items': [[], None]}],
+    ],
+)
+def test_arrays_without_values_keep_the_known_item_type(tmp_path, values):
+    path = str(tmp_path / 'arrays.avro')
+    table = [('values',)] + [(value,) for value in values]
+    etl.toavro(table, path)
+    assert list(etl.fromavro(path)) == table
+
+
+@pytest.mark.parametrize(
+    'values', [[[], [None], ['alpha']], [[[]], [[None], []], [['alpha']]]]
+)
+def test_array_items_default_to_string_when_never_sampled(tmp_path, values):
+    path = str(tmp_path / 'arrays.avro')
+    table = [('values',)] + [(value,) for value in values]
+    etl.toavro(table, path, sample=2)
+    assert list(etl.fromavro(path)) == table

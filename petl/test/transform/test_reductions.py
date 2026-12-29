@@ -9,6 +9,7 @@ from petl.transform.reductions import (
     Conflict,
     aggregate,
     fold,
+    groupcountdistinctvalues,
     groupselectmax,
     groupselectmin,
     merge,
@@ -663,6 +664,32 @@ def test_aggregate_empty_key_is_None():
     actual = aggregate(table, None, aggregators)
     expect = (('minbar', 'maxbar', 'sumbar'),)
     ieq(expect, actual)
+
+
+@pytest.mark.parametrize('key, value, expected', [
+    ('foo', 'baz', [('foo', 'value'), ('a', 2), ('b', 1)]),
+    (['foo'], 'baz', [('foo', 'value'), ('a', 2), ('b', 1)]),
+    (0, 2, [('foo', 'value'), ('a', 2), ('b', 1)]),
+    # an index refers to the source table, wherever the field is
+    (1, 2, [('bar', 'value'), ('x', 2), ('y', 1)]),
+    (1, 0, [('bar', 'value'), ('x', 2), ('y', 1)]),
+    (-1, 'bar', [('baz', 'value'), (1, 2), (2, 1)]),
+    (('foo', 'bar'), 'baz',
+     [('foo', 'bar', 'value'), ('a', 'x', 2), ('a', 'y', 1), ('b', 'x', 1)]),
+    ((1, 'foo'), 2,
+     [('bar', 'foo', 'value'), ('x', 'a', 2), ('x', 'b', 1), ('y', 'a', 1)]),
+])
+def test_groupcountdistinctvalues(key, value, expected):
+    table = (('foo', 'bar', 'baz'),
+             ('a', 'x', 1),
+             ('b', 'x', 1),
+             ('a', 'x', 2),
+             ('a', 'y', 1),
+             ('a', 'x', 1))
+    actual = groupcountdistinctvalues(table, key, value)
+    ieq(expected, actual)
+    ieq(expected, actual)
+
 
 def test_mergeduplicates():
 

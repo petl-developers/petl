@@ -184,23 +184,18 @@ Table.intervallookup = intervallookup
 
 
 def _search_tree(tree, start, stop, include_stop):
-    if stop is None:
-        if include_stop:
-            stop = start + 1
-            start -= 1
-            args = (start, stop)
-        else:
-            args = (start,)
+    if include_stop:
+        if stop is None:
+            stop = start
+        # the tree excludes the upper bound, so look a bit further on both sides
+        # and keep only the intervals that do reach the ones searched for
+        results = [r for r in tree.overlap(start - 1, stop + 1)
+                   if r.begin <= stop and start <= r.end]
+    elif stop is None:
+        results = tree.at(start)
     else:
-        if include_stop:
-            stop += 1
-            start -= 1
-        args = (start, stop)
-    if len(args) == 2:
-        results = sorted(tree.overlap(*args))
-    else:
-        results = sorted(tree.at(*args))
-    return results
+        results = tree.overlap(start, stop)
+    return sorted(results)
 
 
 class IntervalTreeLookup:
@@ -729,6 +724,13 @@ class IntervalAntiJoinView(Table):
         )
 
 
+def _fit(row, width, missing):
+    # trim or pad the row to the header, as join() does, so that the values of
+    # the other table stay under their own fields
+    row = tuple(row)[:width]
+    return row + (missing,) * (width - len(row))
+
+
 def iterintervaljoin(left, right, lstart, lstop, rstart, rstop, lkey,
                      rkey, include_stop, missing, lprefix, rprefix, leftouter,
                      anti=False):
@@ -780,14 +782,13 @@ def iterintervaljoin(left, right, lstart, lstop, rstart, rstop, lkey,
             if rrows:
                 if not anti:
                     for rrow in rrows:
-                        outrow = list(lrow)
-                        outrow.extend(rrow)
-                        yield tuple(outrow)
+                        yield (_fit(lrow, len(lflds), missing)
+                               + _fit(rrow, len(rflds), missing))
+            elif anti:
+                yield tuple(lrow)
             elif leftouter:
-                outrow = list(lrow)
-                if not anti:
-                    outrow.extend([missing] * len(rflds))
-                yield tuple(outrow)
+                yield (_fit(lrow, len(lflds), missing)
+                       + (missing,) * len(rflds))
 
     else:
         # build interval lookup for right table
@@ -814,14 +815,13 @@ def iterintervaljoin(left, right, lstart, lstop, rstart, rstop, lkey,
             if rrows:
                 if not anti:
                     for rrow in rrows:
-                        outrow = list(lrow)
-                        outrow.extend(rrow)
-                        yield tuple(outrow)
+                        yield (_fit(lrow, len(lflds), missing)
+                               + _fit(rrow, len(rflds), missing))
+            elif anti:
+                yield tuple(lrow)
             elif leftouter:
-                outrow = list(lrow)
-                if not anti:
-                    outrow.extend([missing] * len(rflds))
-                yield tuple(outrow)
+                yield (_fit(lrow, len(lflds), missing)
+                       + (missing,) * len(rflds))
 
 
 def intervaljoinvalues(left, right, value, lstart='start', lstop='stop',

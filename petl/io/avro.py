@@ -422,7 +422,8 @@ def _update_field_defs_from(props, row, fields, previous, fill_missing):
             tdef, dcurr, fcurr = _get_definition_from_record(prop, val, fprev, dprev, fill_missing)
         else:
             # get the field definition for building the schema
-            tdef, dcurr = _get_definition_from_type_of(prop, val, dprev)
+            known = fields[prop]['type'][1] if prop in fields else None
+            tdef, dcurr = _get_definition_from_type_of(prop, val, dprev, known)
 
         if tdef is not None:
             fields[prop] = {'name': prop, 'type': ['null', tdef]}
@@ -434,7 +435,7 @@ def _update_field_defs_from(props, row, fields, previous, fill_missing):
             previous[prop + '_prop'] = fcurr
 
 
-def _get_definition_from_type_of(prop, val, prev):
+def _get_definition_from_type_of(prop, val, prev, known=None):
     # TODO: get type for enum, map and other python types
     tdef = None
     curr = None
@@ -451,7 +452,7 @@ def _get_definition_from_type_of(prop, val, prev):
     elif isinstance(val, bytes):
         tdef = 'bytes'
     elif isinstance(val, list):
-        tdef, curr = _get_definition_from_array(prop, val, prev)
+        tdef, curr = _get_definition_from_array(prop, val, prev, known)
     elif isinstance(val, bool):
         tdef = 'boolean'
     elif isinstance(val, float):
@@ -465,12 +466,15 @@ def _get_definition_from_type_of(prop, val, prev):
     return tdef, curr
 
 
-def _get_definition_from_array(prop, val, prev):
-    afield = None
+def _get_definition_from_array(prop, val, prev, known):
+    # an array that is empty or holds only None doesn't tell the type of its
+    # items, so start from the type already found for them in the sample
+    has_items = isinstance(known, dict) and 'items' in known
+    afield = known['items'][1] if has_items else None
     for item in iter(val):
         if item is None:
             continue
-        field2, curr2 = _get_definition_from_type_of(prop, item, prev)
+        field2, curr2 = _get_definition_from_type_of(prop, item, prev, afield)
         if field2 is not None:
             afield = field2
         if curr2 is not None:

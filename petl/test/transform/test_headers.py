@@ -246,6 +246,15 @@ def test_skip_empty():
     ieq(expect2, table2)
 
 
+@pytest.mark.parametrize(
+    'n,error', [(-1, ValueError), (1.5, TypeError)]
+)
+def test_skip_invalid_row_count(n, error):
+    table = (('foo', 'bar'), ('A', 1), ('B', 2))
+    with pytest.raises(error):
+        list(skip(table, n))
+
+
 def test_skip_headerless():
     table = []
     actual = skip(table, 2)

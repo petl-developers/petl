@@ -180,6 +180,7 @@ def teecsv(table, source=None, encoding=None, errors=None, write_header=True,
            **csvargs):
     """
     Returns a table that writes rows to a CSV file as they are iterated over.
+    Headers and rows supplied as iterators are preserved in the returned table.
     Encoding and error defaults are taken from :mod:`petl.config` when the
     view is created, as for :func:`petl.io.csv.fromcsv`.
 

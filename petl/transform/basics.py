@@ -1,5 +1,6 @@
 # standard library dependencies
 import logging
+import operator
 from collections import deque
 from collections.abc import Iterator
 from itertools import chain, count, islice, zip_longest
@@ -709,6 +710,20 @@ def iteraddfields(source, field_defs):
         yield tuple(outrow)
 
 
+def _validate_sliceargs(sliceargs):
+    if len(sliceargs) > 3:
+        raise TypeError('rowslice expected at most 3 arguments')
+    if len(sliceargs) == 1:
+        start, stop, step = None, sliceargs[0], None
+    else:
+        start, stop, step = (list(sliceargs) + [None, None, None])[:3]
+    for name, value in (('start', start), ('stop', stop)):
+        if value is not None and operator.index(value) < 0:
+            raise ValueError('rowslice %s must be non-negative' % name)
+    if step is not None and operator.index(step) <= 0:
+        raise ValueError('rowslice step must be positive')
+
+
 def rowslice(table, *sliceargs):
     """
     Choose a subsequence of data rows. E.g.::
@@ -776,6 +791,7 @@ class RowSliceView(Table):
             self.sliceargs = (None,)
         else:
             self.sliceargs = sliceargs
+        _validate_sliceargs(self.sliceargs)
 
     def __iter__(self):
         return iterrowslice(self.source, self.sliceargs)
@@ -789,6 +805,20 @@ def iterrowslice(source, sliceargs):
         return
     for row in islice(it, *sliceargs):
         yield tuple(row)
+
+
+def _validate_row_count(n):
+    try:
+        n = operator.index(n)
+    except TypeError:
+        raise TypeError(
+            f'row count must be an integer, got {n!r}'
+        ) from None
+    if n < 0:
+        raise ValueError(
+            f'row count must be non-negative, got {n}'
+        )
+    return n
 
 
 def head(table, n=5):
@@ -823,7 +853,7 @@ def head(table, n=5):
 
     """
 
-    return rowslice(table, n)
+    return rowslice(table, _validate_row_count(n))
 
 
 Table.head = head
@@ -874,7 +904,7 @@ class TailView(Table):
 
     def __init__(self, source, n):
         self.source = source
-        self.n = n
+        self.n = _validate_row_count(n)
 
     def __iter__(self):
         return itertail(self.source, self.n)
