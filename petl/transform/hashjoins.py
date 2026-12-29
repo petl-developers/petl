@@ -8,6 +8,16 @@ from petl.util.base import Table, asindices, iterpeek, rowgetter
 from petl.util.lookups import lookup, lookupone
 
 
+def _lookup_with_header(table, key):
+    """Read the header and its lookup from the same iterator.
+
+    >>> _lookup_with_header([("id", "cost"), (1, 99)], "id")
+    (('id', 'cost'), {1: [(1, 99)]})
+    """
+    hdr, rows = iterpeek(table)
+    return hdr, lookup(rows, key)
+
+
 def hashjoin(left, right, key=None, lkey=None, rkey=None, cache=True,
              lprefix=None, rprefix=None, missing=None):
     """Alternative implementation of :func:`petl.transform.joins.join`, where
@@ -17,8 +27,8 @@ def hashjoin(left, right, key=None, lkey=None, rkey=None, cache=True,
     May be faster and/or more resource efficient where the right table is small
     and the left table is large.
     
-    By default data from right hand table is cached to improve performance
-    (only available when `key` is given).
+    By default the right table's header and lookup rows are cached together.
+    Set ``cache=False`` to read both again on each iteration.
 
     Left and right tables with different key fields can be handled via the
     `lkey` and `rkey` arguments.
@@ -53,18 +63,15 @@ class HashJoinView(Table):
         
     def __iter__(self):
         if not self._cache or self.rlookup is None:
-            self.rlookup = lookup(self.right, self.rkey)
-        return iterhashjoin(self.left, self.right, self.lkey, self.rkey,
+            self._rhdr, self.rlookup = _lookup_with_header(self.right, self.rkey)
+        return iterhashjoin(self.left, self._rhdr, self.lkey, self.rkey,
                             self.rlookup, self.lprefix, self.rprefix)
     
 
-def iterhashjoin(left, right, lkey, rkey, rlookup, lprefix, rprefix):
+def iterhashjoin(left, rhdr, lkey, rkey, rlookup, lprefix, rprefix):
     lit = iter(left)
-    rit = iter(right)
-
     lhdr = next(lit)
-    rhdr = next(rit)
-    
+
     # determine indices of the key fields in left and right tables
     lkind = asindices(lhdr, lkey)
     rkind = asindices(rhdr, rkey)
@@ -116,8 +123,8 @@ def hashleftjoin(left, right, key=None, lkey=None, rkey=None, missing=None,
     May be faster and/or more resource efficient where the right table is small
     and the left table is large.
     
-    By default data from right hand table is cached to improve performance
-    (only available when `key` is given).
+    By default the right table's header and lookup rows are cached together.
+    Set ``cache=False`` to read both again on each iteration.
 
     Left and right tables with different key fields can be handled via the
     `lkey` and `rkey` arguments.
@@ -152,20 +159,17 @@ class HashLeftJoinView(Table):
 
     def __iter__(self):
         if not self._cache or self.rlookup is None:
-            self.rlookup = lookup(self.right, self.rkey)
-        return iterhashleftjoin(self.left, self.right, self.lkey, self.rkey,
+            self._rhdr, self.rlookup = _lookup_with_header(self.right, self.rkey)
+        return iterhashleftjoin(self.left, self._rhdr, self.lkey, self.rkey,
                                 self.missing, self.rlookup, self.lprefix,
                                 self.rprefix)
     
 
-def iterhashleftjoin(left, right, lkey, rkey, missing, rlookup, lprefix,
+def iterhashleftjoin(left, rhdr, lkey, rkey, missing, rlookup, lprefix,
                      rprefix):
     lit = iter(left)
-    rit = iter(right)
-
     lhdr = next(lit)
-    rhdr = next(rit)
-    
+
     # determine indices of the key fields in left and right tables
     lkind = asindices(lhdr, lkey)
     rkind = asindices(rhdr, rkey)
@@ -222,8 +226,8 @@ def hashrightjoin(left, right, key=None, lkey=None, rkey=None, missing=None,
     May be faster and/or more resource efficient where the left table is small
     and the right table is large.
     
-    By default data from right hand table is cached to improve performance
-    (only available when `key` is given).
+    By default the left table's header and lookup rows are cached together.
+    Set ``cache=False`` to read both again on each iteration.
 
     Left and right tables with different key fields can be handled via the
     `lkey` and `rkey` arguments.
@@ -258,20 +262,17 @@ class HashRightJoinView(Table):
 
     def __iter__(self):
         if not self._cache or self.llookup is None:
-            self.llookup = lookup(self.left, self.lkey)
-        return iterhashrightjoin(self.left, self.right, self.lkey, self.rkey,
+            self._lhdr, self.llookup = _lookup_with_header(self.left, self.lkey)
+        return iterhashrightjoin(self._lhdr, self.right, self.lkey, self.rkey,
                                  self.missing, self.llookup, self.lprefix,
                                  self.rprefix)
     
 
-def iterhashrightjoin(left, right, lkey, rkey, missing, llookup, lprefix,
+def iterhashrightjoin(lhdr, right, lkey, rkey, missing, llookup, lprefix,
                       rprefix):
-    lit = iter(left)
     rit = iter(right)
-
-    lhdr = next(lit)
     rhdr = next(rit)
-    
+
     # determine indices of the key fields in left and right tables
     lkind = asindices(lhdr, lkey)
     rkind = asindices(rhdr, rkey)

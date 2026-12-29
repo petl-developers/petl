@@ -1510,6 +1510,26 @@ def test_hashrightjoin():
     _test_rightjoin(hashrightjoin)
 
 
+@pytest.mark.parametrize("join_impl", [hashjoin, hashleftjoin, hashrightjoin])
+@pytest.mark.parametrize("cache", [True, False])
+def test_hashjoin_keeps_lookup_header_with_rows(join_impl, cache):
+    orders = [("sku", "qty"), ("A", 3)]
+    prices = [("sku", "cost"), ("A", 99)]
+    if join_impl is hashrightjoin:
+        view = join_impl(prices, orders, key="sku", cache=cache)
+        original = [("sku", "cost", "qty"), ("A", 99, 3)]
+        refreshed = [("cost", "sku", "qty"), (120, "A", 3)]
+    else:
+        view = join_impl(orders, prices, key="sku", cache=cache)
+        original = [("sku", "qty", "cost"), ("A", 3, 99)]
+        refreshed = [("sku", "qty", "cost"), ("A", 3, 120)]
+
+    assert view.list() == original
+    # A new price list arrives with the columns in a different order.
+    prices[:] = [("cost", "sku"), (120, "A")]
+    assert view.list() == (original if cache else refreshed)
+
+
 def test_hashantijoin():
     _test_antijoin(hashantijoin)
 
