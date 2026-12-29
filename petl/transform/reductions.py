@@ -462,11 +462,18 @@ def itermultiaggregate(source, key, aggregation):
 
 def groupcountdistinctvalues(table, key, value):
     """Group by the `key` field then count the number of distinct values in the
-    `value` field."""
-    
-    s1 = cut(table, key, value)
+    `value` field.
+
+    The `key` can also be a field index, or a list or tuple of fields, as in
+    :func:`petl.transform.reductions.aggregate`.
+
+    """
+
+    keys = _keyspec(key)
+    s1 = cut(table, *keys, value)
     s2 = distinct(s1)
-    s3 = aggregate(s2, key, len)
+    # cut() moved the key fields to the front, so group by their new positions
+    s3 = aggregate(s2, list(range(len(keys))), len)
     return s3
 
 
