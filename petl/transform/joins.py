@@ -506,6 +506,9 @@ def crossjoin(*tables, **kwargs):
         To ensure correct results for tables with uneven rows, tables will be
         squared up before joining to ensure correct results.
 
+    The first table is streamed, while the other tables are loaded into memory,
+    so pass the largest table first.
+
     """
 
     return CrossJoinView(*tables, **kwargs)
@@ -539,11 +542,12 @@ def itercrossjoin(sources, prefix):
             outhdr.extend(fields)
     yield tuple(outhdr)
 
-    for prod in itertools.product(*iterators):
-        outrow = []
-        for row in prod:
-            outrow.extend(row)
-        yield tuple(outrow)
+    # only the first table can be streamed, the rows of the others are reused
+    left = iterators[0] if iterators else [()]
+    others = [tuple(it) for it in iterators[1:]]
+    for lrow in left:
+        for prod in itertools.product(*others):
+            yield sum(prod, lrow)
 
 
 def antijoin(left, right, key=None, lkey=None, rkey=None, presorted=False,

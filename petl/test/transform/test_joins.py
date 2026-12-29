@@ -978,6 +978,39 @@ def test_crossjoin_single_pass_inputs():
     assert rows == [('a', 'b'), (1, 'x'), (1, 'y'), (2, 'x'), (2, 'y')]
 
 
+def test_crossjoin_streams_first_table():
+    consumed = []
+
+    def rows():
+        yield ('a',)
+        for i in range(1, 4):
+            consumed.append(i)
+            yield (i,)
+
+    it = iter(crossjoin(rows(), (('b',), ('x',), ('y',))))
+    assert next(it) == ('a', 'b')
+    assert [next(it), next(it)] == [(1, 'x'), (1, 'y')]
+    assert consumed == [1]
+    assert list(it) == [(2, 'x'), (2, 'y'), (3, 'x'), (3, 'y')]
+
+
+def test_crossjoin_table_count():
+    table1 = (('a',), (1,), (2,))
+    table2 = (('b',), ('x',), ('y',))
+    table3 = (('c',), (True,), (False,))
+    ieq((('a', 'b', 'c'),
+         (1, 'x', True),
+         (1, 'x', False),
+         (1, 'y', True),
+         (1, 'y', False),
+         (2, 'x', True),
+         (2, 'x', False),
+         (2, 'y', True),
+         (2, 'y', False)), crossjoin(table1, table2, table3))
+    ieq(table1, crossjoin(table1))
+    ieq(((), ()), crossjoin())
+
+
 def test_crossjoin_empty():
 
     table1 = (('id', 'colour'),
