@@ -172,6 +172,27 @@ def _get_hdf5_file(source, mode='r', allow_pickle=False):
 
 
 def iterhdf5(source, where, name, condition, condvars, start, stop, step, allow_pickle):
+    """Yield the header and rows of an HDF5 table.
+
+    The header is a tuple of the table's column names and is yielded
+    before any filtering is set up, so an invalid ``condition`` only
+    raises after the header has been received. When ``condition`` is
+    not ``None``, rows are selected with the table's ``where`` method
+    (``condvars``, ``start``, ``stop`` and ``step`` are forwarded);
+    otherwise ``iterrows`` is used with ``start``/``stop``/``step``
+    and ``condvars`` is ignored. Each data row is yielded as a tuple
+    of all column values, in column order.
+
+    ``source`` may be a file name, an open ``tables.File`` or a
+    ``tables.Table``; ``where`` and ``name`` locate the table within
+    a file and are ignored for a table object. A file opened from a
+    name is opened read-only (honouring ``allow_pickle``) and closed
+    when iteration finishes, fails or the generator is closed, while
+    a file or table passed in is left open. Any other source type
+    raises ``ArgumentError``. As a generator, none of this happens
+    until the first row is requested.
+
+    """
 
     with _get_hdf5_table(source, where, name, allow_pickle=allow_pickle) as h5tbl:
 
@@ -268,6 +289,27 @@ class HDF5SortedView(Table):
 
 
 def iterhdf5sorted(source, where, name, sortby, checkCSI, start, stop, step, allow_pickle):
+    """Yield the header and rows of an HDF5 table in sorted order.
+
+    The header is a tuple of the table's column names and is yielded
+    before sorted iteration is set up, so an invalid or unindexed
+    ``sortby`` column only raises after the header has been received;
+    unlike :func:`fromhdf5sorted`, no check is made here that
+    ``sortby`` was given. Rows come from the table's ``itersorted``
+    method with ``checkCSI``, ``start``, ``stop`` and ``step``
+    forwarded unchanged, and there is no condition filtering. Each
+    data row is yielded as a tuple of all column values, in column
+    order.
+
+    ``source`` handling matches :func:`iterhdf5`: a file name is
+    opened read-only and closed when iteration finishes, fails or
+    the generator is closed, an open ``tables.File`` or
+    ``tables.Table`` is left open (with ``where``/``name`` ignored
+    for a table), and any other source type raises
+    ``ArgumentError``. As a generator, none of this happens until
+    the first row is requested.
+
+    """
 
     with _get_hdf5_table(source, where, name, allow_pickle=allow_pickle) as h5tbl:
 

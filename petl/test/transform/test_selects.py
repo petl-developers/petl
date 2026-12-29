@@ -12,6 +12,8 @@ from petl.transform.selects import (
     selectgt,
     selectin,
     selectlt,
+    selectnotin,
+    selectnotnone,
     selectusingcontext,
 )
 
@@ -136,6 +138,39 @@ def test_fieldselect_headerless():
             pass
 
 
+@pytest.mark.parametrize('field', [-1, 2, 'price'])
+def test_selectnotnone_uses_header_position(field):
+    header = ('sku', 'quantity', 'price')
+    short = ('missing', 2)
+    present = ('priced', 3, 10, None)
+    extra = ('unpriced', 4, None, 11)
+    zero = ('free', 5, 0)
+    table = [header, short, present, extra, zero]
+
+    assert list(selectnotnone(table, field)) == [header, present, zero]
+    assert list(selectnotnone(table, field, complement=True)) == [
+        header, short, extra
+    ]
+
+
+def test_fieldselect_negative_index_uses_custom_missing_value():
+    header = ('sku', 'price')
+    short = ('missing',)
+    table = [header, short, ('priced', 10), ('unpriced', None)]
+
+    assert list(
+        select(table, -1, lambda value: value == 'unknown', missing='unknown')
+    ) == [header, short]
+
+
+def test_fieldselect_rejects_negative_index_outside_header():
+    table = [('sku', 'price'), ('priced', 10, 'extra')]
+
+    with pytest.raises(FieldSelectionError) as exc:
+        list(selectnotnone(table, -3))
+    assert exc.value.value == -3
+
+
 def test_select_falsey():
     table = (('foo',), 
              ([],),
@@ -197,6 +232,20 @@ def test_selectin():
               ('a', 2, 88.2))
     ieq(expect, actual)
     ieq(expect, actual)  # check can iterate twice
+
+
+def test_selectin_iterator():
+    table = (('foo', 'bar'), ('a', 4), ('b', 1), ('c', 8), ('a', 2))
+
+    actual = selectin(table, 'foo', map(str.lower, ['B', 'A']))
+    expect = (('foo', 'bar'), ('a', 4), ('b', 1), ('a', 2))
+    ieq(expect, actual)
+    ieq(expect, actual)
+
+    actual = selectnotin(table, 'foo', map(str.lower, ['B', 'A']))
+    expect = (('foo', 'bar'), ('c', 8))
+    ieq(expect, actual)
+    ieq(expect, actual)
 
 
 def test_selectcontains():
@@ -415,3 +464,10 @@ def test_select_untrusted():
     expect = (('foo', 'bar', 'baz'),
               ('a', 4, 9.3))
     ieq(expect, actual)
+
+
+def test_selectcontains_missing_value():
+    table = [['foo', 'bar'], ['x', 'abc'], ['y'], ['z', None]]
+    ieq([('foo', 'bar'), ('x', 'abc')], selectcontains(table, 'bar', 'a'))
+    actual = selectcontains(table, 'bar', 'a', complement=True)
+    assert list(actual) == [('foo', 'bar'), ('y',), ('z', None)]

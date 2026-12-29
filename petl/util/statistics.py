@@ -2,6 +2,7 @@ from collections import namedtuple
 from fractions import Fraction
 from math import isfinite
 
+from petl.comparison import Comparable
 from petl.util.base import Table, values
 
 
@@ -19,6 +20,9 @@ def limits(table, field):
 
     The `field` argument can be a field name or index (starting from zero).
 
+    Values are ordered as in :func:`petl.transform.sorts.sort`, so `None`
+    is less than all other values.
+
     """
 
     vals = iter(values(table, field))
@@ -28,9 +32,14 @@ def limits(table, field):
         return None, None
     else:
         for v in vals:
-            if v < minv:
+            try:
+                lower, higher = v < minv, v > maxv
+            except TypeError:
+                cv = Comparable(v)
+                lower, higher = cv < Comparable(minv), cv > Comparable(maxv)
+            if lower:
                 minv = v
-            if v > maxv:
+            if higher:
                 maxv = v
         return minv, maxv
 
@@ -97,7 +106,8 @@ def onlinestats(xi, n, mean=0, variance=0):
     `n - 1` values. Return the updated mean and variance as a pair, where
     the variance is the population variance (the mean squared deviation
     from the mean). The calculation keeps intermediate values finite when
-    the running mean or variance would otherwise overflow.
+    the running mean or variance would otherwise overflow. A constant
+    sequence of finite floats retains zero variance.
 
     Used by :func:`petl.util.statistics.stats` and by the progress
     reporting in :mod:`petl.util.timing`.
@@ -106,7 +116,11 @@ def onlinestats(xi, n, mean=0, variance=0):
     # function to calculate online mean and variance
     meanprv = mean
     varianceprv = variance
-    mean = (((n - 1)*meanprv) + xi)/n
+    # Reweighting an unchanged mean can introduce a spurious deviation.
+    if isinstance(xi, float) and isinstance(meanprv, float) and xi == meanprv:
+        mean = meanprv
+    else:
+        mean = (((n - 1)*meanprv) + xi)/n
     if (not isfinite(mean) and isfinite(meanprv) and isfinite(xi)):
         if isinstance(meanprv, float) and isinstance(xi, float):
             # Keep cancellation exact on this exceptional binary-float path.

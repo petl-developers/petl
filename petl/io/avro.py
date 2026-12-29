@@ -117,6 +117,9 @@ def toavro(table, target, schema=None, sample=9,
 
     The `schema` argument (dict) defines the rows field structure of the file.
     Check fastavro `documentation`_ and Avro schema `reference`_ for details.
+    When the table header has fewer fields than the schema, values are written
+    to the schema fields of the same name if the header names are unique and
+    all appear in the schema. Otherwise they are written by position.
 
     The `sample` argument (int, optional) defines how many rows are inspected
     for discovering the field types and building a schema for the avro file 
@@ -419,7 +422,8 @@ def _update_field_defs_from(props, row, fields, previous, fill_missing):
             tdef, dcurr, fcurr = _get_definition_from_record(prop, val, fprev, dprev, fill_missing)
         else:
             # get the field definition for building the schema
-            tdef, dcurr = _get_definition_from_type_of(prop, val, dprev)
+            known = fields[prop]['type'][1] if prop in fields else None
+            tdef, dcurr = _get_definition_from_type_of(prop, val, dprev, known)
 
         if tdef is not None:
             fields[prop] = {'name': prop, 'type': ['null', tdef]}
@@ -431,7 +435,7 @@ def _update_field_defs_from(props, row, fields, previous, fill_missing):
             previous[prop + '_prop'] = fcurr
 
 
-def _get_definition_from_type_of(prop, val, prev):
+def _get_definition_from_type_of(prop, val, prev, known=None):
     # TODO: get type for enum, map and other python types
     tdef = None
     curr = None
@@ -448,7 +452,7 @@ def _get_definition_from_type_of(prop, val, prev):
     elif isinstance(val, bytes):
         tdef = 'bytes'
     elif isinstance(val, list):
-        tdef, curr = _get_definition_from_array(prop, val, prev)
+        tdef, curr = _get_definition_from_array(prop, val, prev, known)
     elif isinstance(val, bool):
         tdef = 'boolean'
     elif isinstance(val, float):
@@ -462,12 +466,15 @@ def _get_definition_from_type_of(prop, val, prev):
     return tdef, curr
 
 
-def _get_definition_from_array(prop, val, prev):
-    afield = None
+def _get_definition_from_array(prop, val, prev, known):
+    # an array that is empty or holds only None doesn't tell the type of its
+    # items, so start from the type already found for them in the sample
+    has_items = isinstance(known, dict) and 'items' in known
+    afield = known['items'][1] if has_items else None
     for item in iter(val):
         if item is None:
             continue
-        field2, curr2 = _get_definition_from_type_of(prop, item, prev)
+        field2, curr2 = _get_definition_from_type_of(prop, item, prev, afield)
         if field2 is not None:
             afield = field2
         if curr2 is not None:
@@ -559,15 +566,19 @@ def _fix_missing_headers(table, schema):
     headers = _get_schema_header_names(schema)
     if len(cols) >= len(headers):
         return table2
-    table3 = setheader(table2, headers)
-    return table3
+    present = set(cols)
+    if len(present) == len(cols) and present.issubset(headers):
+        # Name the remaining fields in schema order for values in wider rows.
+        headers = list(cols) + [name for name in headers if name not in present]
+    return setheader(table2, headers)
 
 
 def _get_error_details(target, num, err, record, schema):
     '''show last row when failed writing for throubleshooting'''
     headers = _get_schema_header_names(schema)
     if isinstance(record, dict):
-        table = [headers, list(record.values())]
+        headers = headers + [name for name in record if name not in headers]
+        table = [headers, [record.get(name) for name in headers]]
     else:
         table = [headers, record]
     example = wrap(table).look()

@@ -1,5 +1,6 @@
 # standard library dependencies
 import logging
+import operator
 from collections import deque
 from collections.abc import Iterator
 from itertools import chain, count, islice, zip_longest
@@ -466,7 +467,8 @@ def stack(*tables, **kwargs):
     Similar to :func:`petl.transform.basics.cat` except that no attempt is
     made to align fields from different tables. Data rows are simply emitted
     in order, trimmed or padded to the length of the header row from the
-    first table.
+    first table with a header. Empty inputs are skipped. An explicit
+    zero-column header still determines the output width.
 
     .. versionadded:: 1.1.0
 
@@ -492,13 +494,13 @@ class StackView(Table):
 
 def iterstack(sources, missing, trim, pad):
     its = [iter(t) for t in sources]
-    hdrs = []
+    hdr = None
     for it in its:
-        try:
-            hdrs.append(next(it))
-        except StopIteration:
-            hdrs.append([])
-    hdr = hdrs[0]
+        fields = next(it, None)
+        if hdr is None and fields is not None:
+            hdr = tuple(fields)
+    if hdr is None:
+        hdr = ()
     n = len(hdr)
     yield tuple(hdr)
     for it in its:
@@ -708,6 +710,20 @@ def iteraddfields(source, field_defs):
         yield tuple(outrow)
 
 
+def _validate_sliceargs(sliceargs):
+    if len(sliceargs) > 3:
+        raise TypeError('rowslice expected at most 3 arguments')
+    if len(sliceargs) == 1:
+        start, stop, step = None, sliceargs[0], None
+    else:
+        start, stop, step = (list(sliceargs) + [None, None, None])[:3]
+    for name, value in (('start', start), ('stop', stop)):
+        if value is not None and operator.index(value) < 0:
+            raise ValueError('rowslice %s must be non-negative' % name)
+    if step is not None and operator.index(step) <= 0:
+        raise ValueError('rowslice step must be positive')
+
+
 def rowslice(table, *sliceargs):
     """
     Choose a subsequence of data rows. E.g.::
@@ -775,6 +791,7 @@ class RowSliceView(Table):
             self.sliceargs = (None,)
         else:
             self.sliceargs = sliceargs
+        _validate_sliceargs(self.sliceargs)
 
     def __iter__(self):
         return iterrowslice(self.source, self.sliceargs)
@@ -788,6 +805,20 @@ def iterrowslice(source, sliceargs):
         return
     for row in islice(it, *sliceargs):
         yield tuple(row)
+
+
+def _validate_row_count(n):
+    try:
+        n = operator.index(n)
+    except TypeError:
+        raise TypeError(
+            f'row count must be an integer, got {n!r}'
+        ) from None
+    if n < 0:
+        raise ValueError(
+            f'row count must be non-negative, got {n}'
+        )
+    return n
 
 
 def head(table, n=5):
@@ -822,7 +853,7 @@ def head(table, n=5):
 
     """
 
-    return rowslice(table, n)
+    return rowslice(table, _validate_row_count(n))
 
 
 Table.head = head
@@ -873,7 +904,7 @@ class TailView(Table):
 
     def __init__(self, source, n):
         self.source = source
-        self.n = n
+        self.n = _validate_row_count(n)
 
     def __iter__(self):
         return itertail(self.source, self.n)
@@ -1241,6 +1272,9 @@ def addfieldusingcontext(table, field, query):
     parameter is a function operating on the current, previous and next rows
     and returning the value.
 
+    As with :func:`addfield`, short rows are padded with ``None`` and long
+    rows are trimmed to the header width before the calculation.
+
     """
 
     return AddFieldUsingContextView(table, field, query)
@@ -1261,11 +1295,9 @@ class AddFieldUsingContextView(Table):
 
 
 def iteraddfieldusingcontext(table, field, query):
-    it = iter(table)
-    try:
-        hdr = tuple(next(it))
-    except StopIteration:
-        hdr = ()
+    # Materialize iterator headers before stack measures their width.
+    it = iter(stack(map(tuple, table)))
+    hdr = next(it)
     flds = list(map(text_type, hdr))
     yield hdr + (field,)
     flds.append(field)

@@ -9,7 +9,7 @@ import pytest
 from petl import config
 from petl.errors import FieldSelectionError
 from petl.test.helpers import eq_, ieq
-from petl.transform.basics import cat
+from petl.transform.basics import cat, cutout
 from petl.transform.sorts import issorted, mergesort, sort
 from petl.util import nrows
 
@@ -188,6 +188,86 @@ def test_sort_chained_mixed_directions():
     result = sort(sort(table, 'bar', reverse=True, buffersize=2), 'foo',
                   buffersize=2)
     ieq(expectation, result)
+
+
+@pytest.mark.parametrize("buffersize", [2, 10])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_sort_callable_key(buffersize, reverse):
+    table = [["name", "value"], ["B", 2], ["a", 1], ["b", 1], ["A", 2]]
+
+    def key(row):
+        return row["name"].lower()
+
+    # Equal keys span chunks and must keep their input order in either direction.
+    a = [("a", 1), ("A", 2)]
+    b = [("B", 2), ("b", 1)]
+    expected = [("name", "value")] + (b + a if reverse else a + b)
+    result = sort(table, key=key, buffersize=buffersize, reverse=reverse)
+    assert list(result) == expected
+    assert list(result) == expected
+    assert result.issorted(key=key, reverse=reverse)
+    assert not result.issorted(key=key, reverse=reverse, strict=True)
+    assert not issorted(table, key=key, reverse=reverse)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_sort_callable_key_early_exit(tmp_path, reverse):
+    data = [("name",), ("a",), ("B",), ("A",), ("b",)]
+
+    def key(row):
+        return row.name.lower()
+
+    result = sort(
+        data, key=key, reverse=reverse, buffersize=2, cache=False, tempdir=str(tmp_path)
+    )
+    # A strict check stops at the first tie while both chunks are open.
+    assert not result.issorted(key=key, reverse=reverse, strict=True)
+    gc.collect()
+    assert not list(tmp_path.iterdir())
+
+
+def test_reverse_sort_callable_key_equal_rows():
+    table = [("value",), (1,), (True,)]
+    result = sort(
+        table, key=lambda row: isinstance(row.value, bool), reverse=True, buffersize=1
+    )
+    # Tuple equality cannot tell the two rows apart.
+    for _ in range(2):
+        assert [type(row[0]) for row in result.data()] == [bool, int]
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_sort_callable_key_ordering_ties(reverse):
+    table = [("value",), ("a",), ("b",), ("c",)]
+
+    def key(row):
+        # Distinct dictionaries tie under petl's fallback ordering.
+        return {"name": row.value}
+
+    result = sort(table, key=key, buffersize=1, reverse=reverse)
+    assert list(result) == table
+    assert issorted(table, key=key, reverse=reverse)
+    assert not issorted(table, key=key, reverse=reverse, strict=True)
+
+
+def test_sort_callable_key_mixed_types():
+    table = [("label", "n"), ("text", "2"), ("short",), ("number", 2)]
+
+    def key(row):
+        return row[1], row[0]
+
+    result = sort(table, key=key, cache=False, buffersize=1)
+    assert list(result) == [table[0], table[2], table[3], table[1]]
+    assert issorted(result, key=key, strict=True)
+
+
+@pytest.mark.parametrize("table", [[], [("name",)]])
+def test_sort_callable_key_without_data(table):
+    def key(row):
+        pytest.fail("the key should only be called for data rows")
+
+    assert list(sort(table, key=key)) == table
+    assert issorted(table, key=key)
 
 
 def test_sort_buffered():
@@ -556,6 +636,43 @@ def test_mergesort_empty():
     ieq(expect, actual)
 
 
+@pytest.mark.parametrize('kwargs', [
+    {},
+    {'reverse': True},
+    {'buffersize': 2},
+    {'cache': False},
+    {'header': ['bar', 'foo']},
+    {'header': ['baz', 'bar']},
+    {'header': {'bar': int, 'foo': str}, 'key': 'foo'},
+    {'key': 0},
+    {'key': (1, 0)},
+    {'key': -3},
+])
+def test_mergesort_field_order(kwargs):
+
+    table1 = (('foo', 'bar'),
+              ('A', 9),
+              ('C', 2))
+
+    table2 = (('bar', 'foo'),
+              (1, 'Z'),
+              (5, 'B'),
+              (9, 'A'))
+
+    # should be same as concatenate then sort, whatever the order of the
+    # fields in each table
+    expect = sort(cat(table1, table2, header=kwargs.get('header')),
+                  key=kwargs.get('key'), reverse=kwargs.get('reverse', False))
+
+    actual = mergesort(table1, table2, **kwargs)
+    ieq(expect, actual)
+    ieq(expect, actual)
+
+    # should not need to read a table twice
+    actual = mergesort(iter(table1), iter(table2), **kwargs)
+    ieq(expect, iter(actual))
+
+
 def test_issorted():
 
     table1 = (('foo', 'bar', 'baz'),
@@ -632,6 +749,23 @@ def test_issorted_zero_columns(reverse):
     table = [(), (), ()]
     assert issorted(table, reverse=reverse)
     assert not issorted(table, reverse=reverse, strict=True)
+
+
+@pytest.mark.parametrize('buffersize', [1, 100])
+@pytest.mark.parametrize('reverse', [False, True])
+def test_sort_zero_columns(buffersize, reverse, tmp_path):
+    table = cutout([('value',), (2,), (1,)], 'value')
+    result = sort(table, reverse=reverse, buffersize=buffersize, tempdir=tmp_path)
+    ieq([(), (), ()], result)
+    assert issorted(result, reverse=reverse)
+    assert not issorted(result, reverse=reverse, strict=True)
+
+
+@pytest.mark.parametrize('reverse', [False, True])
+def test_mergesort_zero_columns(reverse):
+    left = cutout([('value',), (2,)], 'value')
+    right = cutout([('value',), (1,)], 'value')
+    ieq([(), (), ()], mergesort(left, right, reverse=reverse))
 
 
 def test_sort_missing_cell_numeric():

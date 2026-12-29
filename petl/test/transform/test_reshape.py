@@ -89,6 +89,42 @@ def test_melt_negative_variable():
     ieq(expect, melt(table, variables=-2))
 
 
+@pytest.mark.parametrize('key', ['sku', None])
+def test_melt_negative_variable_on_ragged_rows(key):
+    table = [('sku', 'qty', 'price'), ('A', 2), ('B', 3, 10), ('C', 4, 20, 99)]
+    if key is None:
+        expect = [('sku', 'qty', 'variable', 'value'),
+                  ('B', 3, -1, 10), ('C', 4, -1, 20)]
+    else:
+        expect = [('sku', 'variable', 'value'), ('B', -1, 10), ('C', -1, 20)]
+    ieq(expect, melt(table, key=key, variables=-1))
+
+
+def test_melt_negative_key_on_long_row():
+    table = [('sku', 'qty', 'price'), ('A', 2, 10, 99)]
+    expect = [('price', 'variable', 'value'), (10, 'sku', 'A'), (10, 'qty', 2)]
+    ieq(expect, melt(table, key=-1))
+
+
+@pytest.mark.parametrize('key', [('sku', -1), ('sku', 'price')])
+def test_melt_short_row_keeps_the_available_key_fields(key):
+    table = [('sku', 'qty', 'price'), ('A', 2), ('B', 3, 10)]
+    expect = [('sku', 'price', 'variable', 'value'),
+              ('A', None, 'qty', 2), ('B', 10, 'qty', 3)]
+    ieq(expect, melt(table, key=key))
+
+
+def test_melt_missing_key_and_no_selected_variables():
+    table = [('sku', 'qty', 'price'), ('A', 2), ('B', 3, 10)]
+    ieq([('price', 'variable', 'value')], melt(table, key=-1, variables=-4))
+
+
+def test_melt_out_of_range_negative_variable_on_long_row():
+    table = [('sku', 'price'), ('A', 10, 99)]
+    ieq([('sku', 'variable', 'value'), ('A', -1, 10)],
+        melt(table, key='sku', variables=(-3, -1)))
+
+
 @pytest.mark.parametrize('hdr', [(), ('id', 'value', 'group')])
 def test_melt_missing_negative_variable(hdr):
     expect = [hdr + ('variable', 'value')]
@@ -609,6 +645,50 @@ def test_recast_empty_cache(recast_cache):
     assert [row for row in view] == [('id',)]
     assert [row for row in view] == [('id',)]
     assert len(calls) == 1
+
+
+def test_recast_short_rows():
+    # cells a short row lacks are missing values, as for the same rows
+    # padded with None
+    table = (('id', 'variable', 'value'),
+             (1, 'gender', 'F'),
+             (1, 'age', 12),
+             (2, 'gender', 'M'),
+             (2, 'age'),
+             (3,))
+    padded = [row + (None,) * (3 - len(row)) for row in table]
+    expect = (('id', None, 'age', 'gender'),
+              (1, '-', 12, 'F'),
+              (2, '-', None, 'M'),
+              (3, None, '-', '-'))
+    for source in table, padded:
+        actual = recast(source, missing='-')
+        for _ in range(2):
+            ieq(expect, actual)
+
+
+def test_recast_short_rows_reducer():
+    table = (('id', 'variable', 'value'),
+             (1, 'age', 12),
+             (1, 'age'),
+             (2, 'age', 17))
+    padded = [row + (None,) * (3 - len(row)) for row in table]
+    reducers = {'age': tuple}
+    expect = (('id', 'age'),
+              (1, (12, None)),
+              (2, 17))
+    for source in table, padded:
+        actual = recast(source, reducers=reducers)
+        for _ in range(2):
+            ieq(expect, actual)
+
+
+def test_recast_short_rows_no_key_fields():
+    table = (('variable', 'value'), ('age', 12), ('gender',))
+    actual = recast(table)
+    expect = (('age', 'gender'), (12, None))
+    for _ in range(2):
+        ieq(expect, actual)
 
 
 def test_recast_date():

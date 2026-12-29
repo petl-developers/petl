@@ -1,6 +1,9 @@
 from collections import OrderedDict
 from functools import partial
 
+import pytest
+
+from petl.errors import FieldSelectionError
 from petl.test.failonerror import assert_failonerror
 from petl.test.helpers import ieq
 from petl.transform.maps import fieldmap, rowmap, rowmapmany
@@ -76,6 +79,32 @@ def test_fieldmap_record_access():
               (5, '-', 25 * 12, 51.9 / 1.65 ** 2))
     ieq(expect, actual)
     ieq(expect, actual)  # can iteratate twice?
+
+
+def test_fieldmap_negative_indexes_use_header_width():
+    table = [("sku", "quantity"), ("A",), ("B", 5, "note"), ("C", 2)]
+    mappings = OrderedDict()
+    mappings["sku"] = -2
+    mappings["quantity"] = -1
+    mappings["label"] = (-1, str)
+    mappings["status"] = [-1, {None: "missing", 5: "five"}]
+    actual = fieldmap(table, mappings)
+    expected = [
+        ("sku", "quantity", "label", "status"),
+        ("A", None, "None", "missing"),
+        ("B", 5, "5", "five"),
+        ("C", 2, "2", 2),
+    ]
+    assert list(actual) == expected
+    assert list(actual) == expected
+
+
+@pytest.mark.parametrize("mapping", [-3, (-3, str), (-3, {})])
+def test_fieldmap_negative_index_outside_header(mapping):
+    table = [("sku", "quantity"), ("A", 5, "note")]
+    with pytest.raises(FieldSelectionError) as exc:
+        list(fieldmap(table, {"result": mapping}))
+    assert exc.value.value == -3
 
 
 def test_fieldmap_empty():
@@ -187,6 +216,65 @@ def test_rowmap_failonerror():
     assert_failonerror(
             input_fn=partial(rowmap, input_, mapper, header=('foo',)),
             expected_output=expect_)
+
+
+@pytest.mark.parametrize('transform', [rowmap, rowmapmany])
+def test_row_mapping_error_identifies_input_row(transform):
+    error = ValueError('invalid value')
+
+    def mapper(row):
+        if row.value == 'bad':
+            raise error
+        return [(1,), (2,)] if transform is rowmapmany else (1,)
+
+    table = [('value',), ('ok',), ('bad',)]
+    with pytest.raises(ValueError) as caught:
+        list(transform(table, mapper, header=('result',), failonerror=True))
+    assert caught.value is error
+    if hasattr(BaseException, 'add_note'):
+        assert error.__notes__ == [f'petl.{transform.__name__}: data row 2']
+
+
+@pytest.mark.parametrize('transform', [rowmap, rowmapmany])
+@pytest.mark.parametrize('failonerror', [True, False, 'inline'])
+def test_row_mapping_error_identifies_malformed_input(transform, failonerror):
+    table = [('value',), (1,), None]
+    with pytest.raises(TypeError) as caught:
+        list(transform(table, lambda row: [row], header=('value',), failonerror=failonerror))
+    if failonerror is True and hasattr(BaseException, 'add_note'):
+        assert caught.value.__notes__ == [f'petl.{transform.__name__}: data row 2']
+    else:
+        assert not getattr(caught.value, '__notes__', None)
+
+
+@pytest.mark.skipif(not hasattr(BaseException, 'add_note'), reason='Python 3.11+')
+def test_reused_mapping_error_keeps_only_current_location():
+    error = ValueError('invalid value')
+    error.add_note('check the input format')
+
+    def mapper(row):
+        if row.value == 'bad':
+            raise error
+        return row
+
+    with pytest.raises(ValueError):
+        list(rowmap([('value',), ('ok',), ('bad',)], mapper, ('value',), True))
+    with pytest.raises(ValueError) as caught:
+        list(rowmapmany([('value',), ('bad',)], mapper, ('value',), True))
+    assert caught.value is error
+    assert error.__notes__ == ['check the input format', 'petl.rowmapmany: data row 1']
+
+
+def test_rowmap_preserves_error_with_nonstandard_notes():
+    error = ValueError('invalid value')
+    error.__notes__ = 'custom metadata'
+
+    def mapper(row):
+        raise error
+
+    with pytest.raises(ValueError) as caught:
+        list(rowmap([('a',), (1,)], mapper, header=('b',), failonerror=True))
+    assert caught.value is error
 
 
 def test_recordmap():

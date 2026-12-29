@@ -361,3 +361,25 @@ def test_remote_compressed_source_closes_response_on_open_error(monkeypatch, sou
         assert response.closed
     finally:
         response.close()
+
+
+@pytest.mark.parametrize('extension, compress', [
+    ('', bytes), ('.gz', gzip.compress), ('.bgz', gzip.compress),
+    ('.bz2', bz2.compress),
+])
+@pytest.mark.parametrize('protocol', ['http', 'https'])
+def test_fromcsv_url_with_compressed_file(monkeypatch, protocol, extension, compress):
+    url = protocol + '://example.test/data.csv' + extension
+    responses = []
+
+    def urlopen(requested):
+        assert requested == url
+        responses.append(io.BytesIO(compress(b'foo,bar\na,1\nb,2\n')))
+        return responses[-1]
+
+    monkeypatch.setattr('petl.io.sources.urlopen', urlopen)
+    actual = etl.fromcsv(url)
+    expect = (('foo', 'bar'), ('a', '1'), ('b', '2'))
+    ieq(expect, actual)
+    ieq(expect, actual)
+    assert responses and all(response.closed for response in responses)
