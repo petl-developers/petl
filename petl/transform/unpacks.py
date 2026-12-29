@@ -1,5 +1,6 @@
 import itertools
 
+from petl.comparison import Comparable
 from petl.compat import text_type
 from petl.errors import ArgumentError
 from petl.util.base import Table
@@ -164,6 +165,9 @@ def unpackdict(table, field, keys=None, includeoriginal=False,
     When adding new fields, values beyond the input header are ignored
     so the unpacked values align with their fields.
 
+    Discovered keys are sorted using PETL's mixed-type ordering; explicitly
+    supplied keys retain their order.
+
     See also :func:`petl.transform.unpacks.unpack`.
 
     """
@@ -223,7 +227,7 @@ def iterunpackdict(table, field, keys, includeoriginal, samplesize, missing):
             except (AttributeError, IndexError):
                 pass
         it = itertools.chain(sample, it)
-        keys = sorted(keys)
+        keys = sorted(keys, key=Comparable)
     outhdr.extend(keys)
     yield tuple(outhdr)
 
