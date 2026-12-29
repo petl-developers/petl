@@ -3,7 +3,7 @@ from collections import OrderedDict
 from itertools import chain, islice, repeat
 
 from petl.compat import text_type
-from petl.util.base import Table, asindices
+from petl.util.base import Table, TableWrapper, asindices
 
 
 def listoflists(tbl):
@@ -183,11 +183,12 @@ Table.facetcolumns = facetcolumns
 
 def cache(table, n=None):
     """
-    Wrap the table with a cache that caches up to `n` rows as they are initially
-    requested via iteration (cache all rows be default).
+    Cache up to `n` rows as they are requested (all rows by default).
 
     Multiple iterators can be advanced in an interleaved order without
-    duplicating rows in the cache.
+    duplicating rows in the cache. With the default unlimited cache, a
+    one-shot iterator can be read in several passes, even after a partial
+    read. A limited cache requires a repeatable source to replay uncached rows.
 
     """
 
@@ -217,8 +218,15 @@ class CacheView(Table):
 
         if not self.cachecomplete:
 
-            # serve the remainder from the inner iterator
             it = iter(self.inner)
+            source = self.inner
+            while isinstance(source, TableWrapper):
+                source = source.inner
+            if not self.n and it is source:
+                yield from self._resume_iterator(it)
+                return
+
+            # A fresh iterator starts at the beginning of the table.
             offset = len(self._cache)
             for index, row in enumerate(islice(it, offset, None), offset):
                 # Another iterator may already have cached this row.
@@ -229,3 +237,20 @@ class CacheView(Table):
             # does the cache contain a complete copy of the inner table?
             if not self.n or len(self._cache) < self.n:
                 self.cachecomplete = True
+
+    def _resume_iterator(self, it):
+        # A one-shot source is already past the cached rows. Only the
+        # reader at the end of the shared cache should advance it.
+        rows = self._cache
+        index = len(rows)
+        while rows is self._cache:
+            if index == len(rows):
+                if self.cachecomplete:
+                    return
+                try:
+                    rows.append(next(it))
+                except StopIteration:
+                    self.cachecomplete = True
+                    return
+            yield rows[index]
+            index += 1
