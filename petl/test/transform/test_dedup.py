@@ -273,6 +273,15 @@ def test_distinct_count():
     ieq(expect, result)
 
 
+@pytest.mark.parametrize("presorted", [True, False])
+def test_distinct_count_extra_cells(presorted):
+    table = (("id", "name"), ("A", "Ann", 99), ("A", "Ann"), ("B", "Ben", 42))
+    result = distinct(table, key="id", count="n", presorted=presorted)
+    ieq((("id", "name", "n"), ("A", "Ann", 2), ("B", "Ben", 1)), result)
+    # Without a count, keep each representative row intact.
+    ieq((table[0], table[1], table[3]), distinct(table, key="id", presorted=presorted))
+
+
 def test_distinct_count_empty():
     table = (('foo', 'bar'),)
     expect = (('foo', 'bar', 'count'),)
