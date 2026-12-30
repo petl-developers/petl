@@ -73,6 +73,19 @@ class TextIndexView(Table):
 
 
 def itertextindex(index_or_dirname, indexname, docnum_field):
+    """Yield the header and rows behind :func:`fromtextindex`.
+
+    Only fields stored in the schema appear, in schema order; a
+    document missing a stored field raises ``KeyError`` rather than
+    yielding ``None`` for it. If `docnum_field` is not ``None`` it is
+    prepended to the header and each row carries the internal
+    document number first. A directory path is opened read-only and
+    the index is closed when iteration finishes or fails, whereas an
+    already-open index is left open for the caller. Anything else
+    raises ``ArgumentError``. As a generator, none of this happens
+    until the first row is requested.
+
+    """
     import whoosh.index
 
     if isinstance(index_or_dirname, string_types):
@@ -403,6 +416,24 @@ class SearchTextIndexView(Table):
 
 def itersearchindex(index_or_dirname, query, limit, pagenum, pagelen, indexname,
                     docnum_field, score_field, fieldboosts, search_kwargs):
+    """Yield the header and result rows behind the search views.
+
+    The header is `docnum_field` (if given), then `score_field` (if
+    given), then the stored schema fields in schema order, and each
+    row follows the same layout; a result missing a stored field
+    raises ``KeyError``. A string `query` is parsed as a multi-field
+    query over every schema field, honouring `fieldboosts`, while a
+    ``whoosh.query.Query`` is used as-is and `fieldboosts` is ignored;
+    any other type raises ``ArgumentError``, but only after the
+    header has been yielded. If `limit` is not ``None`` it caps the
+    results and `pagenum`/`pagelen` are ignored, otherwise the
+    requested page is returned. Extra `search_kwargs` are forwarded
+    to Whoosh. A directory path is opened read-only and closed when
+    iteration finishes or fails; an already-open index is left open,
+    and anything else raises ``ArgumentError``. As a generator, none
+    of this happens until the first row is requested.
+
+    """
     import whoosh.index
     import whoosh.qparser
     import whoosh.query

@@ -134,6 +134,61 @@ def test_dicts_shortrows():
     ieq(expect, actual)
 
 
+@pytest.mark.parametrize("row_type", [tuple, list])
+def test_dicts_plain_header_rows_preserve_existing_semantics(row_type):
+    table = (
+        ('foo', 'bar', 'foo'),
+        row_type((1, 2, 3)),
+        row_type((4, 5, 6, 7)),
+        row_type((8,)),
+        row_type(()),
+    )
+    assert dicts(table, missing='MISSING').list() == [
+        {'foo': 3, 'bar': 2},
+        {'foo': 6, 'bar': 5},
+        {'foo': 'MISSING', 'bar': 'MISSING'},
+        {'foo': 'MISSING', 'bar': 'MISSING'},
+    ]
+    assert dicts(table, 1, 2).list() == [{'foo': 6, 'bar': 5}]
+    assert dicts(((), row_type((1, 2)))).list() == [{}]
+
+
+def test_dicts_preserves_custom_row_indexing():
+    class Row(tuple):
+        def __getitem__(self, index):
+            return super().__getitem__(index) * 10
+
+    assert dicts((('a', 'b'), Row((1, 2)))).list() == [{'a': 10, 'b': 20}]
+
+
+def test_dicts_preserves_mutable_and_non_string_headers():
+    fields = ['a', 'b']
+
+    def rows():
+        yield fields
+        yield (1, 2)
+        fields[0] = 3
+        yield (4, 5)
+
+    assert dicts(rows()).list() == [{'a': 1, 'b': 2}, {'3': 4, 'b': 5}]
+
+    class Field:
+        name = 'before'
+
+        def __str__(self):
+            return self.name
+
+    field = Field()
+
+    def named_rows():
+        yield (field,)
+        yield (1,)
+        field.name = 'after'
+        yield (2,)
+
+    assert dicts(named_rows()).list() == [{'before': 1}, {'after': 2}]
+
+
 def test_records():
     table = (('foo', 'bar'), ('a', 1), ('b', 2), ('c', 3))
     actual = records(table)
@@ -208,6 +263,42 @@ def test_records_headerless():
     actual = records(table)
     expect = []
     ieq(expect, actual)
+
+
+def test_record_attribute_scans_fields_once():
+    comparisons = []
+
+    class Field(str):
+        def __eq__(self, other):
+            comparisons.append(self)
+            return super().__eq__(other)
+
+    fields = [Field('first'), Field('target'), Field('target')]
+    record = base.Record((1, 2, 3), fields)
+    assert record.target == 2
+    assert len(comparisons) == 2
+
+
+def test_record_attribute_respects_tuple_subclass():
+    class ScaledTuple(tuple):
+        __slots__ = ()
+
+        def __getitem__(self, key):
+            return super().__getitem__(key) * 2
+
+    class ScaledRecord(base.Record, ScaledTuple):
+        pass
+
+    assert ScaledRecord((3,), ['value']).value == 6
+
+
+def test_record_attribute_propagates_comparison_errors():
+    class Field:
+        def __eq__(self, other):
+            raise ValueError('invalid field comparison')
+
+    with pytest.raises(ValueError, match='invalid field comparison'):
+        getattr(base.Record((1,), [Field()]), 'value')
 
 
 def test_records_errors():
@@ -308,6 +399,17 @@ def test_itervalues():
     actual = itervalues(table, ('foo', 'baz'))
     expect = (('a', True), ('b', None), ('b', False))
     ieq(expect, actual)
+
+
+def test_values_missing_negative_index():
+    table = (("name", "qty", "unit"), ("a", 1, "kg"), ("b",), (), ("c", 2))
+
+    assert list(values(table, "name", -2, missing="?")) == [
+        ("a", 1),
+        ("b", "?"),
+        ("?", "?"),
+        ("c", "c"),
+    ]
 
 
 def test_itervalues_headerless():

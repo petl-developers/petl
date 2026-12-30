@@ -563,6 +563,21 @@ def test_rowslice():
     ieq(expectation, result)
 
 
+@pytest.mark.parametrize('sliceargs,error', [
+    ((1, 2, 3, 4), TypeError),
+    ((1.5,), TypeError),
+    ((-1,), ValueError),
+    ((-1, 2), ValueError),
+    ((0, -1), ValueError),
+    ((0, 2, 0), ValueError),
+    ((0, 2, -1), ValueError),
+])
+def test_rowslice_invalid(sliceargs, error):
+    table = (('foo',), ('A',))
+    with pytest.raises(error):
+        rowslice(table, *sliceargs)
+
+
 def test_rowslice_empty():
     table = (('foo', 'bar'),)
     expect = (('foo', 'bar'),)
@@ -649,6 +664,16 @@ def test_tail_headerless():
     expect = ()
     actual = tail(table)
     ieq(expect, actual)
+
+
+@pytest.mark.parametrize('func', [head, tail])
+@pytest.mark.parametrize(
+    'n,error', [(-1, ValueError), (1.5, TypeError)]
+)
+def test_head_tail_invalid_row_count(func, n, error):
+    table = (('foo', 'bar'), ('A', 1), ('B', 2))
+    with pytest.raises(error):
+        list(func(table, n))
 
 
 def test_skipcomments():

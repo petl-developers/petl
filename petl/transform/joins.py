@@ -914,6 +914,9 @@ def unjoin(table, value, key=None, autoincrement=(1, 1), presorted=False,
     The `autoincrement` parameter controls how an integer join key is
     reconstructed, and should be a tuple of (`start`, `step`).
 
+    Without a `key`, a short row is padded with `None` to the length of the
+    header in the left table.
+
     """
 
     if key is None:
@@ -962,6 +965,8 @@ class ConvertToIncrementingCounterView(Table):
         for n, (_, group) in enumerate(rowgroupby(table, value)):
             for row in group:
                 outrow = list(row)
+                # a short row has missing values
+                outrow.extend([None] * (len(hdr) - len(outrow)))
                 outrow[vidx] = (n * multiplier) + offset
                 yield tuple(outrow)
 

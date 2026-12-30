@@ -5,6 +5,7 @@ from collections.abc import Iterator
 
 from petl.compat import text_type
 from petl.errors import FieldSelectionError
+from petl.transform.basics import _validate_row_count
 from petl.util.base import Table, rowgetter
 
 
@@ -321,7 +322,7 @@ class SkipView(Table):
 
     def __init__(self, source, n):
         self.source = source
-        self.n = n
+        self.n = _validate_row_count(n)
 
     def __iter__(self):
         return iterskip(self.source, self.n)

@@ -1,6 +1,6 @@
+import io
 import sys
 from tempfile import NamedTemporaryFile
-from urllib.request import urlopen
 
 import pytest
 
@@ -196,19 +196,24 @@ def test_fromxml_6():
     ieq(expect, actual)  # verify can iterate twice
 
 
-def test_fromxml_url():
-    # check internet connection
-    try:
-        url = 'http://raw.githubusercontent.com/petl-developers/petl/master/petl/test/resources/test.xml'
-        urlopen(url)
-        filename = str(files('petl') / 'test/resources/test.xml')
-    except Exception as e:
-        pytest.skip('SKIP test_fromxml_url: %s' % e)
-    else:
-        actual = fromxml(url, 'pydev_property', {'name': ( '.', 'name'), 'prop': '.'})
-        assert nrows(actual) > 0
-        expect = fromxml(filename, 'pydev_property', {'name': ( '.', 'name'), 'prop': '.'})
-        ieq(expect, actual)
+@pytest.mark.parametrize('protocol', ['http', 'https'])
+def test_fromxml_url(monkeypatch, protocol):
+    url = protocol + '://example.test/test.xml'
+    resource = files('petl') / 'test/resources/test.xml'
+    responses = []
+
+    def urlopen(requested):
+        assert requested == url
+        responses.append(io.BytesIO(resource.read_bytes()))
+        return responses[-1]
+
+    monkeypatch.setattr('petl.io.sources.urlopen', urlopen)
+    fields = {'name': ('.', 'name'), 'prop': '.'}
+    actual = fromxml(url, 'pydev_property', fields)
+    assert nrows(actual) > 0
+    expect = fromxml(str(resource), 'pydev_property', fields)
+    ieq(expect, actual)
+    assert responses and all(response.closed for response in responses)
 
 
 def _write_temp_file(content, out=None):
@@ -249,7 +254,7 @@ def _write_test_file(data, pre='', pos=''):
     return _write_temp_file(content)
 
 
-def test_fromxml_entity():
+def test_fromxml_entity(tmp_path):
     _DATA1 = """
         <tr><td>foo</td><td>bar</td></tr>
         <tr><td>a</td><td>1</td></tr>
@@ -262,7 +267,7 @@ def test_fromxml_entity():
     _DOCTYPE = """<?xml version="1.0" encoding="ISO-8859-1"?>
     <!DOCTYPE foo [  
         <!ELEMENT table ANY >
-        <!ENTITY inserted SYSTEM "file://%s" >]>
+        <!ENTITY inserted SYSTEM "%s" >]>
         """
 
     _INSERTED = '<tr>&inserted;</tr>'
@@ -282,9 +287,10 @@ def test_fromxml_entity():
     except:
         return
 
-    data_file_tmp = _write_temp_file(_DATA2)
-    doc_type_temp = _DOCTYPE % data_file_tmp
-    doc_type_miss = _DOCTYPE % '/tmp/doesnotexist'
+    data_file_tmp = tmp_path / 'inserted.xml'
+    data_file_tmp.write_text(_DATA2, encoding='ascii')
+    doc_type_temp = _DOCTYPE % data_file_tmp.as_uri()
+    doc_type_miss = _DOCTYPE % (tmp_path / 'missing.xml').as_uri()
 
     _EXPECT_IT = (('X', '9'),)
     _EXPECT_NO = ((None, None),)

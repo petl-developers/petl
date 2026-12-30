@@ -130,6 +130,19 @@ def test_make_date_column():
     eq_(str(expect.type), str(sql_col.type))
 
 
+@pytest.mark.parametrize('values, expected_type', [
+    ([date(2014, 1, 1), datetime(2014, 1, 1, 9, 30)], 'DateTime'),
+    ([datetime(2014, 1, 1, 9, 30), date(2014, 1, 1)], 'DateTime'),
+    ([date(2014, 1, 1)], 'Date'),
+    ([datetime(2014, 1, 1, 9, 30)], 'DateTime'),
+])
+def test_make_mixed_date_column(values, expected_type):
+    sqlalchemy = require_package('sqlalchemy')
+    sql_col = make_sqlalchemy_column(values + [None], 'value')
+    assert type(sql_col.type) is getattr(sqlalchemy, expected_type)
+    assert sql_col.nullable is True
+
+
 def test_sqlite3_create():
     require_package('sqlalchemy')
 

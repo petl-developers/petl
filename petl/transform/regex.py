@@ -316,6 +316,9 @@ def search(table, *args, **kwargs):
         | 'mango'  |  42 | 'I like them'            |
         +----------+-----+--------------------------+
 
+    A missing (``None``) value does not match any pattern. To select missing
+    values, use :func:`petl.transform.selects.selectnone`.
+
     The complement can be found via
     :func:`petl.transform.regex.searchcomplement`.
 
@@ -351,6 +354,11 @@ class SearchView(Table):
 
 def itersearch(table, pattern, field, flags, complement):
     prog = re.compile(pattern, flags)
+
+    def matches(value):
+        # None is a missing cell; it has no text to match
+        return value is not None and prog.search(text_type(value))
+
     it = iter(table)
     try:
         hdr = next(it)
@@ -361,7 +369,7 @@ def itersearch(table, pattern, field, flags, complement):
 
     if field is None:
         # search whole row
-        test = lambda r: any(prog.search(text_type(v)) for v in r)
+        test = lambda r: any(matches(v) for v in r)
     else:
         # count negative indices from the header, not from a short row
         indices = []
@@ -371,7 +379,7 @@ def itersearch(table, pattern, field, flags, complement):
             indices.append(i + len(hdr) if i < 0 else i)
         # a cell missing from a short row has nothing to match, as in the
         # whole-row search above
-        test = lambda r: any(prog.search(text_type(r[i]))
+        test = lambda r: any(matches(r[i])
                              for i in indices if i < len(r))
     # the field is checked before the header is returned
     yield hdr

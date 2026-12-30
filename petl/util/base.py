@@ -219,7 +219,8 @@ def values(table, *field, **kwargs):
     zero) or a tuple of field names and/or indexes. Multiple fields can also be
     provided as positional arguments.
 
-    If rows are uneven, the value of the keyword argument `missing` is returned.
+    If rows are uneven, each requested value outside the row is replaced by
+    the keyword argument `missing` (default None).
 
     """
 
@@ -272,9 +273,9 @@ def itervalues(table, field, **kwargs):
                 # try one at a time
                 value = []
                 for i in indices:
-                    if i < len(row):
+                    try:
                         value.append(row[i])
-                    else:
+                    except IndexError:
                         value.append(missing)
                 yield tuple(value)
             else:
@@ -540,8 +541,19 @@ def iterdicts(table, *sliceargs, **kwargs):
         return
     if sliceargs:
         it = islice(it, *sliceargs)
+    # Immutable string headers need no per-row conversion. Exact built-in
+    # rows can also be zipped without allocating a list of (field, value)
+    # pairs. Keep asdict() for ragged rows and custom indexing semantics.
+    plain_header = type(hdr) is tuple and all(type(f) is text_type for f in hdr)
     for row in it:
-        yield asdict(hdr, row, missing)
+        if (
+            plain_header
+            and (type(row) is tuple or type(row) is list)
+            and len(row) >= len(hdr)
+        ):
+            yield dict(zip(hdr, row))
+        else:
+            yield asdict(hdr, row, missing)
 
 
 def asdict(hdr, row, missing=None):
@@ -670,14 +682,20 @@ class Record(tuple):
     def __getattr__(self, f):
         # Unpickling older records can probe attributes before restoring flds.
         flds = object.__getattribute__(self, 'flds')
-        if f in flds:
-            try:
-                return super(Record, self).__getitem__(flds.index(f))
-            except IndexError:  # handle short rows
-                return self.missing
-        else:
-            raise AttributeError('item ' + repr(f) +
-                                ' not in fields ' + repr(flds))
+        try:
+            idx = flds.index(f)
+        except ValueError:
+            # A custom field comparison can itself raise ValueError. Keep the
+            # membership check on the exceptional path so those errors surface.
+            if f in flds:
+                raise
+            raise AttributeError(
+                'item ' + repr(f) + ' not in fields ' + repr(flds)
+            ) from None
+        try:
+            return super(Record, self).__getitem__(idx)
+        except IndexError:  # handle short rows
+            return self.missing
 
     def get(self, key, default=None):
         try:
