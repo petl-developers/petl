@@ -1,6 +1,7 @@
 import collections
 import itertools
 import operator
+from collections.abc import Iterator
 
 from petl.comparison import Comparable, comparable_itemgetter
 from petl.compat import text_type
@@ -617,6 +618,10 @@ def pivot(table, f1, f2, f3, aggfun, missing=None,
     :func:`petl.transform.sorts.sort`, so missing values and differently typed
     categories can be used together.
 
+    With `presorted=True`, a one-shot iterator is cached in memory on the
+    first read so both passes can use the same rows. The view retains all
+    rows until it is garbage collected, allowing repeated reads.
+
     See also :func:`petl.transform.reshape.recast`.
 
     """
@@ -634,7 +639,9 @@ class PivotView(Table):
     def __init__(self, source, f1, f2, f3, aggfun, missing=None,
                  presorted=False, buffersize=None, tempdir=None, cache=True):
         if presorted:
-            self.source = source
+            self.source = (
+                _CachedRecastSource(source) if isinstance(source, Iterator) else source
+            )
         else:
             self.source = sort(source, key=(f1, f2), buffersize=buffersize,
                                tempdir=tempdir, cache=cache)

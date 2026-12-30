@@ -879,6 +879,17 @@ def test_pivot():
     ieq(expect2, table2)
 
 
+def test_pivot_presorted_iterator():
+    rows = [('region', 'style', 'units'),
+            ('east', 'golf', 2),
+            ('east', 'golf', 3),
+            ('west', 'tee', 4)]
+    table = pivot(iter(rows), 'region', 'style', 'units', sum, presorted=True)
+    expected = [('region', 'golf', 'tee'), ('east', 5, None), ('west', None, 4)]
+    ieq(expected, table)
+    ieq(expected, table)
+
+
 def test_pivot_empty():
 
     table1 = (('region', 'gender', 'style', 'units'),)
