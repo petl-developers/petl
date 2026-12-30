@@ -241,6 +241,21 @@ def _create_xml_parser(user_parser):
 
 
 def element_text_getter(missing):
+    """
+    Return a getter extracting element text from a list of matched
+    elements, for the mapping form of `fromxml`.
+
+    The returned function takes the list produced by ``findall`` for
+    one field in one row. With no matches it returns `missing`
+    unchanged (``None`` unless `fromxml` was given a ``missing``
+    value); with exactly one match it returns that element's
+    ``text`` as a scalar; with several matches it returns a tuple of
+    their ``text`` values in match order. Only the text before any
+    child element is read: nested markup contributes nothing, tail
+    text after a child is ignored, and an empty element yields
+    ``None`` rather than `missing`, since the element did match.
+    No stripping or type conversion is applied.
+    """
     def _get(v):
         if len(v) > 1:
             return tuple(e.text for e in v)
@@ -252,6 +267,22 @@ def element_text_getter(missing):
 
 
 def attribute_text_getter(attr, missing):
+    """
+    Return a getter extracting an attribute value from a list of
+    matched elements, for the mapping form of `fromxml`.
+
+    The returned function takes the list produced by ``findall`` for
+    one field in one row and reads attribute `attr` from each match
+    with ``Element.get``. With no matches it returns `missing`
+    unchanged (``None`` unless `fromxml` was given a ``missing``
+    value); with exactly one match it returns that element's
+    attribute value as a scalar; with several matches it returns a
+    tuple of values in match order. An element that matched but
+    lacks `attr` yields ``None``, not `missing` (inside a tuple
+    too), because `missing` only covers the no-match case. Values
+    are returned as the strings found in the document, with no
+    stripping or type conversion.
+    """
     def _get(v):
         if len(v) > 1:
             return tuple(e.get(attr) for e in v)
