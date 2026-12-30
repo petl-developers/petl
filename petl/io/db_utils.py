@@ -1,5 +1,6 @@
 import logging
 from contextlib import contextmanager
+from importlib import import_module
 
 from petl.compat import string_types
 
@@ -101,6 +102,17 @@ def _quote(s):
     return quotechar + s.replace(quotechar, quotechar+quotechar) + quotechar
 
 
+def _driver_module(connection):
+    # the class of the connection may come from a submodule of the driver, e.g.,
+    # mysql.connector.connection, and paramstyle is declared in mysql.connector
+    name = connection.__class__.__module__
+    mod = import_module(name)
+    while not hasattr(mod, 'paramstyle') and '.' in name:
+        name = name.rpartition('.')[0]
+        mod = import_module(name)
+    return mod
+
+
 def _placeholders(connection, names):
     # discover the paramstyle
     if connection is None:
@@ -108,7 +120,7 @@ def _placeholders(connection, names):
         debug('connection is None, default to using qmark paramstyle')
         placeholders = ', '.join(['?'] * len(names))
     else:
-        mod = __import__(connection.__class__.__module__)
+        mod = _driver_module(connection)
 
         if not hasattr(mod, 'paramstyle'):
             debug('module %r from connection %r has no attribute paramstyle, '

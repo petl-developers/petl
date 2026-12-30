@@ -1,8 +1,10 @@
 import gc
 import os
 import sqlite3
+import sys
 from contextlib import closing
 from tempfile import NamedTemporaryFile
+from types import ModuleType
 
 import pytest
 
@@ -45,6 +47,25 @@ def test_drop_table_if_exists_sql():
     eq_(['DROP TABLE "test_create"',
          'DROP TABLE IF EXISTS "test_create"'],
         dbo.sql)
+
+
+@pytest.mark.parametrize('main', ['driver', 'driver.connector'])
+def test_appenddb_paramstyle(monkeypatch, main):
+    # the main module of a driver can be nested, like mysql.connector
+    names = ['driver', 'driver.connector', 'driver.connector.connection']
+    for name in names:
+        monkeypatch.setitem(sys.modules, name, ModuleType(name))
+    sys.modules[main].paramstyle = 'pyformat'
+
+    class Connection(LoggingConnection):
+
+        def executemany(self, sql, rows):
+            self.sql.append(sql)
+
+    Connection.__module__ = names[-1]
+    dbo = Connection()
+    appenddb((('foo', 'bar'), ('a', 1)), dbo, 'foobar')
+    eq_(['INSERT INTO "foobar" ("foo", "bar") VALUES (%s, %s)'], dbo.sql)
 
 
 def _record_todb_create_calls(monkeypatch, drop):
