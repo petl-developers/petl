@@ -458,7 +458,14 @@ def test_aggregate_repeated_names_and_explicit_indexes():
     table = [("site", "temp", "temp"), ("a", 1, 7)]
     fields = (2, "temp", 2, "temp", "temp")
     result = aggregate(table, "site", {"readings": (fields, list)})
-    ieq([("site", "readings"), ("a", [(7, 1, 7, 7, 1)])], result)
+    ieq([("site", "readings"), ("a", [(7, 1, 7, 1, 1)])], result)
+
+
+def test_aggregate_repeated_source_names_fall_back_independently():
+    table = [("site", "x", "y", "x", "y"), ("a", 1, 2, 3, 4)]
+    fields = ["x", "y", -1, "x", 2, "y", "x", -1]
+    result = aggregate(table, "site", {"readings": (fields, list)})
+    ieq([("site", "readings"), ("a", [(1, 2, 4, 1, 2, 4, 1, 4)])], result)
 
 
 @pytest.mark.parametrize('presorted', [False, True])

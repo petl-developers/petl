@@ -242,9 +242,10 @@ def aggregate(table, key, aggregation=None, value=None, presorted=False,
 
     The source fields of multiple aggregations may also be given by field
     index. Within a compound source selector, repeated names select
-    successive matching columns. Once the matches run out, further uses
-    of that name reuse the first matching column. Explicit indexes do
-    not consume a name match.
+    successive matching columns. If a name occurs more often in the selector
+    than in the header, all uses of that name select its first column.
+    Other names are matched independently. Explicit indexes do not count
+    as name selections.
 
     In a multiple aggregation, a function applied to a value field receives
     that field's values as a list, as it does in the single aggregation form,
@@ -356,16 +357,21 @@ def _aggregatesrcindex(hdr, fld):
 
 
 def _aggregatesrcindices(hdr, fields):
-    """Match names in order, retaining first-column reuse for extra requests."""
-    remaining = list(hdr)
+    """Use successive columns only when every request for a name can match."""
     indices = []
-    for field in fields:
-        if isinstance(field, string_types) and field in remaining:
-            index = remaining.index(field)
-            remaining[index] = None
-        else:
-            index = _aggregatesrcindex(hdr, field)
-        indices.append(index)
+    requests = {}
+    for i, field in enumerate(fields):
+        indices.append(_aggregatesrcindex(hdr, field))
+        if isinstance(field, string_types):
+            requests.setdefault(field, []).append(i)
+
+    for name, positions in requests.items():
+        if len(positions) == 1:
+            continue
+        matches = [i for i, column in enumerate(hdr) if column == name]
+        if len(matches) >= len(positions):
+            for position, index in zip(positions, matches):
+                indices[position] = index
     return indices
 
 
