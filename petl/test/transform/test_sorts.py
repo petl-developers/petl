@@ -784,3 +784,28 @@ def test_sort_missing_cell_text():
 
     tbl_sorted = sort(tbl)
     ieq(expect, tbl_sorted)
+
+
+@pytest.mark.parametrize('cache', [False, True])
+def test_external_reverse_sort_is_stable_across_chunks(cache):
+    table = [('key', 'value'), (2, 'first'), (1, 'low'),
+             (2, 'second'), (3, 'high'), (2, 'third')]
+    result = sort(table, key='key', reverse=True, buffersize=1, cache=cache)
+    expected = [('key', 'value'), (3, 'high'), (2, 'first'),
+                (2, 'second'), (2, 'third'), (1, 'low')]
+    assert list(result) == expected
+    assert list(result) == expected
+
+
+def test_reverse_merge_keeps_keys_for_queued_records():
+    from petl.transform.sorts import _mergesorted
+
+    calls = []
+
+    def key(row):
+        calls.append(row)
+        return row
+
+    inputs = [range(start, -1, -16) for start in range(31, 15, -1)]
+    assert list(_mergesorted(key, True, *inputs)) == list(range(31, -1, -1))
+    assert len(calls) <= 32

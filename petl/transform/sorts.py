@@ -259,17 +259,9 @@ def _shortlistmergesorted(key=None, reverse=False, *iterables):
 
 
 def _mergesorted(key=None, reverse=False, *iterables):
-    # N.B., I've used heapq for normal merge sort and shortlist merge sort for
-    # reverse merge sort because I've assumed that heapq.merge is faster and
-    # so is preferable but it doesn't support reverse sorting so the shortlist
-    # merge sort has to be used for reverse sorting. Some casual profiling
-    # suggests there isn't much between the two in terms of speed, but might be
-    # worth profiling more carefully
-
     if reverse:
-        return _shortlistmergesorted(key, True, *iterables)
-    else:
-        return _heapqmergesorted(key, *iterables)
+        return heapq.merge(*iterables, key=key, reverse=True)
+    return _heapqmergesorted(key, *iterables)
 
 
 class SortView(Table):
