@@ -140,7 +140,8 @@ def intervallookup(table, start='start', stop='stop', value=None,
 
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
-    upper bound of the interval when finding overlaps.
+    upper bound of the interval when finding overlaps. This works for numbers,
+    dates, datetimes and strings.
 
     Some examples using the `include_stop` and `value` keyword arguments::
     
@@ -250,7 +251,8 @@ def intervallookupone(table, start='start', stop='stop', value=None,
 
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
-    upper bound of the interval when finding overlaps.
+    upper bound of the interval when finding overlaps. This works for numbers,
+    dates, datetimes and strings.
 
     """
 
@@ -483,7 +485,8 @@ def intervaljoin(left, right, lstart='start', lstop='stop', rstart='start',
 
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
-    upper bound of the interval when finding overlaps.
+    upper bound of the interval when finding overlaps. This works for numbers,
+    dates, datetimes and strings.
 
     An additional key comparison can be made, e.g.::
     
@@ -615,7 +618,8 @@ def intervalleftjoin(left, right, lstart='start', lstop='stop', rstart='start',
 
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
-    upper bound of the interval when finding overlaps.
+    upper bound of the interval when finding overlaps. This works for numbers,
+    dates, datetimes and strings.
 
     """
     
@@ -676,7 +680,8 @@ def intervalantijoin(left, right, lstart='start', lstop='stop', rstart='start',
 
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
-    upper bound of the interval when finding overlaps.
+    upper bound of the interval when finding overlaps. This works for numbers,
+    dates, datetimes and strings.
 
     """
 
@@ -835,7 +840,8 @@ def intervaljoinvalues(left, right, value, lstart='start', lstop='stop',
     
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
-    upper bound of the interval when finding overlaps.
+    upper bound of the interval when finding overlaps. This works for numbers,
+    dates, datetimes and strings.
 
     """
     
@@ -866,7 +872,12 @@ def intervalsubtract(left, right, lstart='start', lstop='stop', rstart='start',
     """
     Subtract intervals in the right hand table from intervals in the left hand 
     table.
-    
+
+    Note start coordinates are included and stop coordinates are excluded
+    from the interval. Use the `include_stop` keyword argument to include the
+    upper bound of the interval when finding overlaps. This works for numbers,
+    dates, datetimes and strings.
+
     """
 
     assert (lkey is None) == (rkey is None), \
