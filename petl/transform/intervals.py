@@ -187,10 +187,12 @@ def _search_tree(tree, start, stop, include_stop):
     if include_stop:
         if stop is None:
             stop = start
-        # the tree excludes the upper bound, so look a bit further on both sides
-        # and keep only the intervals that do reach the ones searched for
-        results = [r for r in tree.overlap(start - 1, stop + 1)
-                   if r.begin <= stop and start <= r.end]
+        # the tree excludes the upper bound, so look back to the boundary before
+        # start: any interval that ends at start contains it
+        before = tree.boundary_table.bisect_left(start) - 1
+        lower = tree.boundary_table.keys()[before] if before >= 0 else start
+        results = [r for r in tree.overlap(lower, stop) | tree.at(stop)
+                   if start <= stop and r.begin <= stop and start <= r.end]
     elif stop is None:
         results = tree.at(start)
     else:
