@@ -7,7 +7,7 @@ from petl.util.base import Table, asindices, itervalues
 
 
 def _padded(row, width):
-    return tuple(row) + (None,) * (width - len(row))
+    return tuple(row)[:width] + (None,) * (width - len(row))
 
 
 def _keygetter(indices):
@@ -446,6 +446,8 @@ def distinct(table, key=None, count=None, presorted=False, buffersize=None,
     additional field, and the values of the field will be the number of
     duplicate rows. An empty string, zero or False is also a valid count field
     name. Use None to omit the count column.
+    When adding a count, short rows are padded with None and extra cells
+    beyond the header are trimmed so the count stays in its column.
 
     If the `key` keyword argument is passed, the comparison is done on the
     given key instead of the full row.
