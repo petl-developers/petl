@@ -241,7 +241,11 @@ def aggregate(table, key, aggregation=None, value=None, presorted=False,
     for both simple and multiple aggregations.
 
     The source fields of multiple aggregations may also be given by field
-    index.
+    index. Within a compound source selector, repeated names select
+    successive matching columns. If a name occurs more often in the selector
+    than in the header, all uses of that name select its first column.
+    Other names are matched independently. Explicit indexes do not count
+    as name selections.
 
     In a multiple aggregation, a function applied to a value field receives
     that field's values as a list, as it does in the single aggregation form,
@@ -352,6 +356,25 @@ def _aggregatesrcindex(hdr, fld):
     return hdr.index(fld)
 
 
+def _aggregatesrcindices(hdr, fields):
+    """Use successive columns only when every request for a name can match."""
+    indices = []
+    requests = {}
+    for i, field in enumerate(fields):
+        indices.append(_aggregatesrcindex(hdr, field))
+        if isinstance(field, string_types):
+            requests.setdefault(field, []).append(i)
+
+    for name, positions in requests.items():
+        if len(positions) == 1:
+            continue
+        matches = [i for i, column in enumerate(hdr) if column == name]
+        if len(matches) >= len(positions):
+            for position, index in zip(positions, matches):
+                indices[position] = index
+    return indices
+
+
 class MultiAggregateView(Table):
     
     def __init__(self, source, key, aggregation=None, presorted=False, 
@@ -442,7 +465,7 @@ def itermultiaggregate(source, key, aggregation):
                 aggval = aggfun(rows)
                 outrow.append(aggval)
             elif isinstance(srcfld, (list, tuple)):
-                idxs = [_aggregatesrcindex(hdr, f) for f in srcfld]
+                idxs = _aggregatesrcindices(hdr, srcfld)
                 valgetter = operator.itemgetter(*idxs)
                 # rows are already materialised, so build the values as a list:
                 # an aggregation function such as len needs a sized sequence,
