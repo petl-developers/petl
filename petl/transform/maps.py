@@ -111,7 +111,8 @@ def iterfieldmap(source, mappings, failonerror, errorvalue, trusted):
 
     mapfuns = {}
     for outfld, m in mappings.items():
-        if m in flds or (isinstance(m, int) and m < len(flds)):
+        fields = flds if isinstance(m, string_types) else hdr
+        if m in fields or (isinstance(m, int) and m < len(hdr)):
             mapfuns[outfld] = operator.itemgetter(source_field(m))
         elif isinstance(m, string_types):
             mapfuns[outfld] = expr(m, trusted=trusted)
