@@ -208,6 +208,11 @@ else:
         u = fromarray(a)
         ieq(t, u)
 
+    def test_standardize_fromarray():
+        a = np.array([(10.0,), (20.0,), (30.0,)], dtype=[("score", "f8")])
+        actual = fromarray(a).standardize("score", ddof=1)
+        ieq([("score",), (-1.0,), (0.0,), (1.0,)], actual)
+
     def test_integration():
         t = etl.wrap([('foo', 'bar', 'baz'),
                       ('apples', 1, 2.5),
