@@ -250,5 +250,13 @@ def test_postgresql():
                   lambda: dbapi_connection.cursor(name='arbitrary'))
         _test_with_schema(dbapi_connection, 'public')
         _test_unicode(dbapi_connection)
+
+        # psycopg2 sends each page of INSERTs in a single round trip.
+        with dbapi_connection.cursor() as cursor:
+            data = [("foo", "bar"), ("a", 1), ("b", 2), ("c", 3), ("d", 4)]
+            etl.todb(data, cursor, "test", batchsize=2)
+            assert cursor.query.count(b"INSERT INTO") == 2
+            cursor.execute("SELECT foo, bar FROM test ORDER BY bar")
+            assert cursor.fetchall() == data[1:]
     finally:
         dbapi_connection.close()

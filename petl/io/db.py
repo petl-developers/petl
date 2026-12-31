@@ -1,5 +1,7 @@
 # standard library dependencies
 import logging
+import sys
+from itertools import islice
 
 from petl.compat import string_types, text_type
 
@@ -249,7 +251,7 @@ def _iter_sqlalchemy_session(session, query, *args, **kwargs):
 
 def todb(table, dbo, tablename, schema=None, commit=True,
          create=False, drop=False, constraints=True, metadata=None,
-         dialect=None, sample=1000, truncate=True):
+         dialect=None, sample=1000, truncate=True, batchsize=None):
     """
     Load data into an existing database table via a DB-API 2.0
     connection or cursor. By default the database table will be truncated,
@@ -339,40 +341,28 @@ def todb(table, dbo, tablename, schema=None, commit=True,
         If True (the default) truncate the table before loading, deleting any
         existing rows. Set to False to keep existing rows and append the new
         data instead.
+    batchsize : int, optional
+        Send up to this many rows at a time. By default DB-API drivers
+        receive an iterator and SQLAlchemy executes one insert per row.
+        With a positive batch size, petl passes lists of rows to
+        ``executemany()`` or lists of parameter sets to SQLAlchemy. For
+        psycopg2 cursors (2.7 and later), petl uses ``execute_batch()``
+        to send multiple INSERT statements in one round trip. The
+        ``commit`` setting applies to the load as a whole.
 
-    .. note::
+    For drivers that require lists, such as cx_Oracle, a batch size bounds
+    the number of rows held in memory. For example::
 
-        This function is in principle compatible with any DB-API 2.0
-        compliant database driver. However, at the time of writing some DB-API
-        2.0 implementations, including cx_Oracle and MySQL's
-        Connector/Python, are not compatible with this function, because they
-        only accept a list argument to the cursor.executemany() function
-        called internally by :mod:`petl`. This can be worked around by
-        proxying the cursor objects, e.g.::
-
-            >>> import cx_Oracle
-            >>> connection = cx_Oracle.Connection(...)
-            >>> class CursorProxy:
-            ...     def __init__(self, cursor):
-            ...         self._cursor = cursor
-            ...     def executemany(self, statement, parameters, **kwargs):
-            ...         # convert parameters to a list
-            ...         parameters = list(parameters)
-            ...         # pass through to proxied cursor
-            ...         return self._cursor.executemany(statement, parameters, **kwargs)
-            ...     def __getattr__(self, item):
-            ...         return getattr(self._cursor, item)
-            ...
-            >>> def get_cursor():
-            ...     return CursorProxy(connection.cursor())
-            ...
-            >>> import petl as etl
-            >>> etl.todb(tbl, get_cursor, ...)
-
-        Note however that this does imply loading the entire table into
-        memory as a list prior to inserting into the database.
+        >>> etl.todb(table, connection, 'foobar', batchsize=1000)
 
     """
+
+    if batchsize is not None and (
+        isinstance(batchsize, bool)
+        or not isinstance(batchsize, int)
+        or not 0 < batchsize <= sys.maxsize
+    ):
+        raise ArgumentError("batchsize must be a positive integer")
 
     needs_closing = False
 
@@ -392,7 +382,7 @@ def todb(table, dbo, tablename, schema=None, commit=True,
                          constraints=constraints, metadata=metadata,
                          dialect=dialect, sample=sample)
         _todb(table, dbo, tablename, schema=schema, commit=commit,
-              truncate=truncate)
+              truncate=truncate, batchsize=batchsize)
 
     finally:
         if needs_closing:
@@ -402,7 +392,8 @@ def todb(table, dbo, tablename, schema=None, commit=True,
 Table.todb = todb
 
 
-def _todb(table, dbo, tablename, schema=None, commit=True, truncate=False):
+def _todb(table, dbo, tablename, schema=None, commit=True, truncate=False,
+          batchsize=None):
 
     # need to deal with polymorphic dbo argument
     # what sort of duck is it?
@@ -410,43 +401,45 @@ def _todb(table, dbo, tablename, schema=None, commit=True, truncate=False):
     if _is_clikchouse_dbapi_connection(dbo):
         debug('assuming %r is clickhosue DB-API 2.0 connection', dbo)
         _todb_clikchouse_dbapi_connection(table, dbo, tablename, schema=schema,
-                               commit=commit, truncate=truncate)
+                                          commit=commit, truncate=truncate,
+                                          batchsize=batchsize)
 
     # does it quack like a standard DB-API 2.0 connection?
     elif _is_dbapi_connection(dbo):
         debug('assuming %r is standard DB-API 2.0 connection', dbo)
         _todb_dbapi_connection(table, dbo, tablename, schema=schema,
-                               commit=commit, truncate=truncate)
+                               commit=commit, truncate=truncate, batchsize=batchsize)
 
     # does it quack like a standard DB-API 2.0 cursor?
     elif _is_dbapi_cursor(dbo):
         debug('assuming %r is standard DB-API 2.0 cursor')
         _todb_dbapi_cursor(table, dbo, tablename, schema=schema, commit=commit,
-                           truncate=truncate)
+                           truncate=truncate, batchsize=batchsize)
 
     # does it quack like an SQLAlchemy engine?
     elif _is_sqlalchemy_engine(dbo):
         debug('assuming %r instance of sqlalchemy.engine.base.Engine', dbo)
         _todb_sqlalchemy_engine(table, dbo, tablename, schema=schema,
-                                commit=commit, truncate=truncate)
+                                commit=commit, truncate=truncate, batchsize=batchsize)
 
     # does it quack like an SQLAlchemy session?
     elif _is_sqlalchemy_session(dbo):
         debug('assuming %r instance of sqlalchemy.orm.session.Session', dbo)
         _todb_sqlalchemy_session(table, dbo, tablename, schema=schema,
-                                 commit=commit, truncate=truncate)
+                                 commit=commit, truncate=truncate, batchsize=batchsize)
 
     # does it quack like an SQLAlchemy connection?
     elif _is_sqlalchemy_connection(dbo):
         debug('assuming %r instance of sqlalchemy.engine.base.Connection', dbo)
         _todb_sqlalchemy_connection(table, dbo, tablename, schema=schema,
-                                    commit=commit, truncate=truncate)
+                                    commit=commit, truncate=truncate,
+                                    batchsize=batchsize)
 
     elif callable(dbo):
         debug('assuming %r is a function returning standard DB-API 2.0 cursor '
               'objects', dbo)
         _todb_dbapi_mkcurs(table, dbo, tablename, schema=schema, commit=commit,
-                           truncate=truncate)
+                           truncate=truncate, batchsize=batchsize)
 
     # some other sort of duck...
     else:
@@ -455,6 +448,31 @@ def _todb(table, dbo, tablename, schema=None, commit=True, truncate=False):
 
 SQL_TRUNCATE_QUERY = 'DELETE FROM %s'
 SQL_INSERT_QUERY = 'INSERT INTO %s (%s) VALUES (%s)'
+
+
+def _batches(rows, batchsize):
+    return iter(lambda: list(islice(rows, batchsize)), [])
+
+
+def _executemany(cursor, query, rows, batchsize):
+    if batchsize is None:
+        return cursor.executemany(query, rows)
+
+    # Snapshot each row before advancing a source that reuses its row buffer.
+    rows = map(tuple, rows)
+
+    # Check the actual cursor type without importing a driver for other databases.
+    extensions = sys.modules.get("psycopg2.extensions")
+    psycopg2_cursor = getattr(extensions, "cursor", None)
+    if psycopg2_cursor is not None and isinstance(cursor, psycopg2_cursor):
+        # psycopg2's executemany() still makes a round trip per row.
+        from psycopg2 import extras
+
+        if hasattr(extras, "execute_batch"):  # psycopg2 >= 2.7
+            return extras.execute_batch(cursor, query, rows, page_size=batchsize)
+
+    for batch in _batches(rows, batchsize):
+        cursor.executemany(query, batch)
 
 
 def _close_load_cursor(cursor, load_failed):
@@ -467,7 +485,7 @@ def _close_load_cursor(cursor, load_failed):
 
 
 def _todb_dbapi_connection(table, connection, tablename, schema=None,
-                           commit=True, truncate=False):
+                           commit=True, truncate=False, batchsize=None):
 
     # sanitise table name
     tablename = _quote(tablename)
@@ -505,7 +523,7 @@ def _todb_dbapi_connection(table, connection, tablename, schema=None,
         insertcolnames = ', '.join(colnames)
         insertquery = SQL_INSERT_QUERY % (tablename, insertcolnames, placeholders)
         debug('insert data via query %r' % insertquery)
-        cursor.executemany(insertquery, it)
+        _executemany(cursor, insertquery, it, batchsize)
         load_failed = False
     finally:
         if cursor is not None:
@@ -518,7 +536,7 @@ def _todb_dbapi_connection(table, connection, tablename, schema=None,
 
 
 def _todb_clikchouse_dbapi_connection(table, connection, tablename, schema=None,
-                           commit=True, truncate=False):
+                           commit=True, truncate=False, batchsize=None):
 
     # sanitise table name
     tablename = _quote(tablename)
@@ -556,7 +574,7 @@ def _todb_clikchouse_dbapi_connection(table, connection, tablename, schema=None,
         insertcolnames = ', '.join(colnames)
         insertquery = 'INSERT INTO %s (%s) VALUES' % (tablename, insertcolnames)
         debug('insert data via query %r' % insertquery)
-        cursor.executemany(insertquery, it)
+        _executemany(cursor, insertquery, it, batchsize)
         load_failed = False
     finally:
         if cursor is not None:
@@ -569,7 +587,7 @@ def _todb_clikchouse_dbapi_connection(table, connection, tablename, schema=None,
 
 
 def _todb_dbapi_mkcurs(table, mkcurs, tablename, schema=None, commit=True,
-                       truncate=False):
+                       truncate=False, batchsize=None):
 
     # sanitise table name
     tablename = _quote(tablename)
@@ -612,7 +630,7 @@ def _todb_dbapi_mkcurs(table, mkcurs, tablename, schema=None, commit=True,
         insertcolnames = ', '.join(colnames)
         insertquery = SQL_INSERT_QUERY % (tablename, insertcolnames, placeholders)
         debug('insert data via query %r' % insertquery)
-        cursor.executemany(insertquery, it)
+        _executemany(cursor, insertquery, it, batchsize)
         load_failed = False
     finally:
         if cursor is not None:
@@ -624,7 +642,7 @@ def _todb_dbapi_mkcurs(table, mkcurs, tablename, schema=None, commit=True,
 
 
 def _todb_dbapi_cursor(table, cursor, tablename, schema=None, commit=True,
-                       truncate=False):
+                       truncate=False, batchsize=None):
 
     # sanitise table name
     tablename = _quote(tablename)
@@ -659,7 +677,7 @@ def _todb_dbapi_cursor(table, cursor, tablename, schema=None, commit=True,
     insertcolnames = ', '.join(colnames)
     insertquery = SQL_INSERT_QUERY % (tablename, insertcolnames, placeholders)
     debug('insert data via query %r' % insertquery)
-    cursor.executemany(insertquery, it)
+    _executemany(cursor, insertquery, it, batchsize)
 
     # N.B., don't close the cursor, leave that to the application
 
@@ -669,15 +687,16 @@ def _todb_dbapi_cursor(table, cursor, tablename, schema=None, commit=True,
 
 
 def _todb_sqlalchemy_engine(table, engine, tablename, schema=None, commit=True,
-                            truncate=False):
+                            truncate=False, batchsize=None):
 
     with engine.connect() as connection:
         _todb_sqlalchemy_connection(table, connection, tablename,
-                                    schema=schema, commit=commit, truncate=truncate)
+                                    schema=schema, commit=commit, truncate=truncate,
+                                    batchsize=batchsize)
 
 
 def _todb_sqlalchemy_connection(table, connection, tablename, schema=None,
-                                commit=True, truncate=False):
+                                commit=True, truncate=False, batchsize=None):
 
     debug('connection: %r', connection)
 
@@ -716,45 +735,35 @@ def _todb_sqlalchemy_connection(table, connection, tablename, schema=None,
         insertcolnames = ', '.join(colnames)
         insertquery = SQL_INSERT_QUERY % (tablename, insertcolnames, placeholders)
         debug('insert data via query %r' % insertquery)
-        for row in it:
-            _execute_sqlalchemy(connection, insertquery, tuple(row)).close()
+        rows = map(tuple, it)
+        parameters = rows if batchsize is None else _batches(rows, batchsize)
+        for params in parameters:
+            _execute_sqlalchemy(connection, insertquery, params).close()
 
     # N.B., don't close connection, leave that to the application
 
 
 def _todb_sqlalchemy_session(table, session, tablename, schema=None,
-                             commit=True, truncate=False):
+                             commit=True, truncate=False, batchsize=None):
 
     with _sqlalchemy_transaction(session, commit):
         _todb_sqlalchemy_connection(table, session.connection(), tablename,
                                     schema=schema, commit=False,
-                                    truncate=truncate)
+                                    truncate=truncate, batchsize=batchsize)
 
 
-def appenddb(table, dbo, tablename, schema=None, commit=True):
+def appenddb(table, dbo, tablename, schema=None, commit=True, batchsize=None):
     """
     Load data into an existing database table via a DB-API 2.0
     connection or cursor. As :func:`petl.io.db.todb` except that the database
     table will be appended, i.e., the new data will be inserted into the
-    table, and any existing rows will remain.
+    table, and any existing rows will remain. Pass ``batchsize`` to send
+    rows in batches with the same transaction settings as a single load.
 
     """
 
-    needs_closing = False
-
-    # convenience for working with sqlite3
-    if isinstance(dbo, string_types):
-        import sqlite3
-        dbo = sqlite3.connect(dbo)
-        needs_closing = True
-
-    try:
-        _todb(table, dbo, tablename, schema=schema, commit=commit,
-              truncate=False)
-
-    finally:
-        if needs_closing:
-            dbo.close()
+    todb(table, dbo, tablename, schema=schema, commit=commit,
+         truncate=False, batchsize=batchsize)
 
 
 Table.appenddb = appenddb
