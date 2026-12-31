@@ -791,14 +791,16 @@ def itermergeduplicates(table, key, missing):
 
     # do the work
     for k, grp in rowgroupby(it, keyidxs):
-        grp = list(grp)
         if len(keyidxs) == 1:
             outrow = [k]
         else:
             outrow = list(k)
-        mergedvals = [set(row[i] for row in grp
-                          if len(row) > i and row[i] != missing)
-                      for i in valfldidxs]
+        # Retain distinct values, not every record sharing this key.
+        mergedvals = [set() for _ in valfldidxs]
+        for row in grp:
+            for i, values in zip(valfldidxs, mergedvals):
+                if i < len(row) and row[i] != missing:
+                    values.add(row[i])
         normedvals = [vals.pop() if len(vals) == 1
                       else missing if len(vals) == 0
                       else Conflict(vals)
