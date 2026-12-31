@@ -103,6 +103,29 @@ def test_lookupone_headerless():
         lookupone(table, 'foo', 'bar')
 
 
+@pytest.mark.parametrize('build', [
+    lookup, lookupone, dictlookup, dictlookupone, recordlookup, recordlookupone,
+])
+def test_lookup_negative_key_on_uneven_rows(build):
+    table = [('sku', 'price'), ('A', 19, 'extra'), ('B', 20, 'extra'), ('C',)]
+    assert set(build(table, -1)) == {19, 20, None}
+    assert set(build(table, ('sku', -1))) == {('A', 19), ('B', 20), ('C', None)}
+
+
+def test_lookup_negative_value_on_uneven_rows():
+    table = [('sku', 'price'), ('A', 19, 'extra'), ('B',)]
+    assert lookup(table, 'sku', -1) == {'A': [19], 'B': [None]}
+    assert lookupone(table, 'sku', (-2, -1)) == {'A': ('A', 19), 'B': ('B', None)}
+
+
+def test_lookup_negative_index_outside_header():
+    table = [('sku', 'price'), ('A', 19, 'extra')]
+    with pytest.raises(FieldSelectionError):
+        lookup(table, -3)
+    with pytest.raises(FieldSelectionError):
+        lookupone(table, 'sku', -3)
+
+
 def test_lookup_short_rows():
     t1 = (('foo', 'bar', 'baz'), ('a', 1), ('b', 2, True))
     eq_({'a': [('a', 1, None)], 'b': [('b', 2, True)]}, lookup(t1, 'foo'))
