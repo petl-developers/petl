@@ -1,5 +1,7 @@
 import itertools
 from contextlib import contextmanager
+from shutil import copyfileobj
+from tempfile import TemporaryFile
 
 from petl.compat import text_type
 from petl.io.sources import read_source_from_arg, write_source_from_arg
@@ -116,6 +118,9 @@ def toxlsx(tbl, filename, sheet=None, write_header=True, mode="replace",
     will then get a default name.
     If the file does not exist, it will be created.
 
+    The workbook is saved to a temporary file before the destination is
+    opened for writing. Allow temporary space for the complete workbook.
+
     When updating an existing macro-enabled (.xlsm) workbook, set
     `keep_vba=True` to preserve its VBA project. Use `mode='add'` or
     replace a named sheet. Whole-workbook writes create a plain workbook.
@@ -136,9 +141,17 @@ def toxlsx(tbl, filename, sheet=None, write_header=True, mode="replace",
             rows = data(tbl)
         for row in rows:
             ws.append(row)
-        target = write_source_from_arg(filename)
-        with target.open('wb') as target2:
-            wb.save(target2)
+        _save_workbook(wb, filename)
+
+
+def _save_workbook(wb, filename):
+    """Finish serializing the workbook before truncating the destination."""
+    target = write_source_from_arg(filename)
+    with TemporaryFile() as staged:
+        wb.save(staged)
+        staged.seek(0)
+        with target.open('wb') as output:
+            copyfileobj(staged, output)
 
 
 @contextmanager
@@ -192,6 +205,9 @@ Table.toxlsx = toxlsx
 def appendxlsx(tbl, filename, sheet=None, write_header=False):
     """
     Appends rows to an existing Excel .xlsx file.
+
+    As with :func:`toxlsx`, the complete workbook must fit in temporary
+    storage before it is copied to the destination.
     """
 
     import openpyxl
@@ -216,9 +232,7 @@ def appendxlsx(tbl, filename, sheet=None, write_header=False):
             rows = data(tbl)
         for row in rows:
             ws.append(row)
-        target = write_source_from_arg(filename)
-        with target.open('wb') as target2:
-            wb.save(target2)
+        _save_workbook(wb, filename)
 
 
 Table.appendxlsx = appendxlsx

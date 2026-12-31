@@ -448,3 +448,60 @@ def test_toxlsx_headerless():
     actual = fromxlsx(f.name)
     ieq(expect, actual)
     ieq(expect, actual)
+
+
+@pytest.mark.parametrize("write", [toxlsx, appendxlsx])
+def test_save_failure_preserves_existing_workbook(tmp_path, write, monkeypatch):
+    path = tmp_path / "report.xlsx"
+    toxlsx([("id",), (1,)], str(path), sheet="Data")
+    original = path.read_bytes()
+
+    def fail_save(self, stream):
+        stream.write(b"partial workbook")
+        raise OSError("save failed")
+
+    monkeypatch.setattr(openpyxl.Workbook, "save", fail_save)
+    with pytest.raises(OSError, match="save failed"):
+        write([("id",), (2,)], str(path), sheet="Data")
+    assert path.read_bytes() == original
+
+
+def test_save_workbook_with_non_file_source(monkeypatch):
+    from contextlib import contextmanager
+    from io import BytesIO
+
+    class MemorySource:
+        def __init__(self, data=None):
+            self.data = data
+            self.write_calls = 0
+
+        @contextmanager
+        def open(self, mode="rb"):
+            if "w" in mode:
+                self.write_calls += 1
+                buf = BytesIO()
+                try:
+                    yield buf
+                finally:
+                    self.data = buf.getvalue()
+            else:
+                if self.data is None:
+                    raise FileNotFoundError("no such remote object")
+                yield BytesIO(self.data)
+
+    source = MemorySource()
+    toxlsx([("id",), (1,)], source, sheet="Data")
+    assert source.write_calls == 1
+    ieq([("id",), (1,)], fromxlsx(source, sheet="Data"))
+
+    original = source.data
+
+    def fail_save(self, stream):
+        stream.write(b"partial workbook")
+        raise OSError("save failed")
+
+    monkeypatch.setattr(openpyxl.Workbook, "save", fail_save)
+    with pytest.raises(OSError, match="save failed"):
+        toxlsx([("id",), (2,)], source, sheet="Data")
+    assert source.write_calls == 1
+    assert source.data == original
