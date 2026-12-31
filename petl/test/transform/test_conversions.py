@@ -14,6 +14,7 @@ from petl.transform.conversions import (
     replace,
     update,
 )
+from petl.util.base import wrap
 
 
 def test_convert():
@@ -241,6 +242,19 @@ def test_convertall():
     expect = (('foo', 3, 4),
               (4, 4, 4))
     ieq(expect, table2)
+
+
+def test_convertall_one_shot_rows():
+    rows = iter([(1, 'qty', 'qty'), ('3', '4', '5'), ('6', '7', '8')])
+    converted = convertall(rows, int)
+    converted['qty'] = None
+    ieq([(1, 'qty', 'qty'), (3, '4', 5), (6, '7', 8)], converted)
+
+
+def test_convertnumbers_wrapped_iterator():
+    rows = iter([('qty',), ('qty',), ('7',)])
+    # A data row identical to the header must not silently disappear.
+    ieq([('qty',), ('qty',), (7,)], convertnumbers(wrap(rows)))
 
 
 def test_convertall_repeated_field_names():

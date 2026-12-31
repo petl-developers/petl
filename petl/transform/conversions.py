@@ -1,7 +1,9 @@
+from itertools import chain
+
 from petl import config
 from petl.compat import integer_types, string_types, text_type
 from petl.errors import ArgumentError, FieldSelectionError
-from petl.util.base import Record, Table, expr, fieldnames
+from petl.util.base import Record, Table, TableWrapper, expr
 from petl.util.parsers import numparser
 
 
@@ -268,14 +270,22 @@ def convertall(table, *args, **kwargs):
     converted. Assigning a converter by name still targets the first
     occurrence. See also :func:`convert`.
 
+    For a one-shot row iterator, the header is read when the view is
+    created. Iterate the view once (e.g., with ``view.list()``) to consume
+    the remaining rows.
+
     The ``where`` keyword argument can be given with a callable or expression
     which is evaluated on each row and which should return True if the
     conversion should be applied on that row, else False.
 
     """
 
-    # TODO don't read the data twice!
-    view = convert(table, fieldnames(table), *args, **kwargs)
+    rows = iter(table)
+    hdr = tuple(next(rows))
+    # Only replay the header for iterators. Reusable tables may change later.
+    if rows is table or (isinstance(table, TableWrapper) and rows is table.inner):
+        table = chain([hdr], rows)
+    view = convert(table, tuple(map(text_type, hdr)), *args, **kwargs)
     if args:
         view._repeat_converters = view.converters.copy()
     return view
