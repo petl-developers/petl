@@ -6,7 +6,7 @@ from petl import config
 from petl.compat import string_types, text_type
 from petl.errors import ArgumentError, FieldSelectionError
 from petl.transform.sorts import sort
-from petl.util.base import Record, Table, expr, iterpeek, rowgroupby
+from petl.util.base import Record, Table, _reusable_header, expr, iterpeek, rowgroupby
 
 
 def fieldmap(table, mappings=None, failonerror=None, errorvalue=None, trusted=True):
@@ -201,6 +201,8 @@ def rowmap(table, rowmapper, header, failonerror=None):
     The `rowmapper` function should accept a single row and return a single
     row (list or tuple).
 
+    A header iterator is read on first use and reused on subsequent passes.
+
     The `failonerror` keyword argument is documented under
     :func:`petl.config.failonerror`. On Python 3.11 and later, with
     ``failonerror=True``, exceptions include a note identifying the input
@@ -218,7 +220,7 @@ class RowMapView(Table):
     def __init__(self, source, rowmapper, header, failonerror=None):
         self.source = source
         self.rowmapper = rowmapper
-        self._header = header
+        self._header = _reusable_header(header)
         self.failonerror = (config.failonerror if failonerror is None
                                 else failonerror)
 
@@ -325,6 +327,8 @@ def rowmapmany(table, rowgenerator, header, failonerror=None):
     The `rowgenerator` function should accept a single row and yield zero or
     more rows (lists or tuples).
 
+    A header iterator is read on first use and reused on subsequent passes.
+
     The `failonerror` keyword argument is documented under
     :func:`petl.config.failonerror`. On Python 3.11 and later, with
     ``failonerror=True``, exceptions include a note identifying the input
@@ -345,7 +349,7 @@ class RowMapManyView(Table):
     def __init__(self, source, rowgenerator, header, failonerror=None):
         self.source = source
         self.rowgenerator = rowgenerator
-        self._header = header
+        self._header = _reusable_header(header)
         self.failonerror = (config.failonerror if failonerror is None
                                 else failonerror)
 
@@ -383,6 +387,7 @@ def rowgroupmap(table, key, mapper, header=None, presorted=False,
     output rows for each input group of rows.
 
     If `header` is omitted, the input table's header is used.
+    A header iterator is read on first use and reused on subsequent passes.
 
     """
 
@@ -404,7 +409,7 @@ class RowGroupMapView(Table):
             self.source = sort(source, key, buffersize=buffersize,
                                tempdir=tempdir, cache=cache)
         self.key = key
-        self._header = header
+        self._header = _reusable_header(header)
         self.mapper = mapper
 
     def __iter__(self):

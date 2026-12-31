@@ -2,7 +2,7 @@ import codecs
 import locale
 from itertools import zip_longest
 
-from petl.util.base import Table
+from petl.util.base import Table, _reusable_header
 
 
 def getcodec(encoding):
@@ -52,6 +52,8 @@ def fromcolumns(cols, header=None, missing=None):
         |  2 | 'NA' |
         +----+------+
 
+    A header iterator is read on first use and reused on subsequent passes.
+
     See also :func:`petl.io.json.fromdicts`.
 
     .. versionadded:: 1.1.0
@@ -72,7 +74,7 @@ class ColumnsView(Table):
 
     def __init__(self, cols, header=None, missing=None):
         self.cols = cols
-        self._header = header
+        self._header = _reusable_header(header)
         self.missing = missing
 
     def __iter__(self):
