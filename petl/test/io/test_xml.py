@@ -118,6 +118,7 @@ def test_fromxml_distinct_keys_with_same_text():
     table = fromxml(source, 'row', {2: 'name', '2': ('id', 'v')})
 
     assert list(table) == [('2', '2'), ('Ada', '7')]
+    assert list(table.values(1)) == ['7']
 
 
 def test_fromxml_4():

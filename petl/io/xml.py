@@ -128,7 +128,9 @@ def fromxml(source, *args, **kwargs):
 
     When given a mapping, the header contains the keys as text in sorted
     order. Distinct keys with the same text retain their mapping order
-    and each selects its own path.
+    and each selects its own path. Use zero-based column indices to
+    distinguish duplicate labels. For example, ``table.values(1)`` reads
+    the second column.
 
     If multiple elements match a given field, all values are reported as a
     tuple.
