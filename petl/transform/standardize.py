@@ -34,7 +34,8 @@ def standardize(table, fields, newfields=None, ddof=0):
     standard deviation. The default, 0, uses the population standard
     deviation; use 1 for the sample standard deviation.
 
-    Finite ``int``, ``float``, ``Decimal`` and ``Fraction`` values are supported.
+    Finite ``int``, ``float`` (including NumPy ``float64``), ``Decimal`` and
+    ``Fraction`` values are supported.
     Non-numeric and non-finite values, including ``None``, booleans, NaN and
     infinities, are passed through unchanged. Constant fields are standardized
     to 0.0.
@@ -151,7 +152,8 @@ def _as_decimal(value):
         return Decimal(value)
     if isinstance(value, Fraction):
         return Decimal(value.numerator) / Decimal(value.denominator)
-    return Decimal(repr(value))
+    # A float subclass can include its type name in repr(value).
+    return Decimal(float.__repr__(value))
 
 
 def _decimal_precision(values):
