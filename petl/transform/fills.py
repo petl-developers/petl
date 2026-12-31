@@ -119,6 +119,23 @@ class FillDownView(Table):
 
 
 def iterfilldown(table, fillfields, missing):
+    """Yield the header, then rows with missing values filled from above.
+
+    `fillfields` names or indexes the fields to fill (negative indexes
+    count from the end of the header); when it is empty, every field
+    is filled by position, and fields not selected keep their missing
+    values. `missing` is the value treated as missing. The first data
+    row is yielded as it stands, so a missing value there stays
+    missing until a later row supplies a value for that field, which
+    then fills the rows below it. Short rows are padded with
+    `missing` to the header width before filling, values beyond the
+    header width are passed through untouched, and an empty source
+    yields nothing. A selection that is not a field or a valid index,
+    including a repeated field, raises `FieldSelectionError` after
+    the header has been yielded. A real floating-point NaN `missing`
+    marker matches any real floating-point NaN scalar.
+
+    """
     it = iter(table)
     try:
         hdr = next(it)
@@ -208,6 +225,21 @@ class FillRightView(Table):
 
 
 def iterfillright(table, missing):
+    """Yield the header, then rows with missing values filled from the left.
+
+    Within each row, a missing value takes the nearest preceding
+    non-missing value in that same row, so a run of missing values
+    after a present value all take that value, while missing values
+    before the first present value, including in the first field,
+    stay missing. Filling never carries across rows. `missing` is the
+    value treated as missing. Short rows are padded with `missing`
+    to the header width before filling, so the padding itself is
+    filled from the left, and values beyond the header width are
+    filled as well. An empty source yields nothing and a source with
+    only a header yields just the header. A real floating-point NaN
+    `missing` marker matches any real floating-point NaN scalar.
+
+    """
     it = iter(table)
     try:
         hdr = next(it)
@@ -281,6 +313,22 @@ class FillLeftView(Table):
 
 
 def iterfillleft(table, missing):
+    """Yield the header, then rows with missing values filled from the right.
+
+    Within each row, a missing value takes the nearest following
+    non-missing value in that same row, so a run of missing values
+    before a present value all take that value, while missing values
+    after the last present value, including in the last field, stay
+    missing. Filling never carries across rows. `missing` is the
+    value treated as missing. Short rows are padded with `missing`
+    to the header width before filling, and that trailing padding
+    stays missing because no value follows it; values beyond the
+    header width are filled as well. An empty source yields nothing
+    and a source with only a header yields just the header. A real
+    floating-point NaN `missing` marker matches any real
+    floating-point NaN scalar.
+
+    """
     it = iter(table)
     try:
         hdr = next(it)
