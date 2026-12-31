@@ -81,6 +81,12 @@ def test_fieldmap_record_access():
     ieq(expect, actual)  # can iteratate twice?
 
 
+def test_fieldmap_numeric_header_takes_precedence_over_expression():
+    table = [("store", 2025), ("A", 17), ("B", 23)]
+    actual = fieldmap(table, {"sales": "2025", "constant": "2026"})
+    ieq([("sales", "constant"), (17, 2026), (23, 2026)], actual)
+
+
 def test_fieldmap_negative_indexes_use_header_width():
     table = [("sku", "quantity"), ("A",), ("B", 5, "note"), ("C", 2)]
     mappings = OrderedDict()
