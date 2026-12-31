@@ -1,4 +1,5 @@
 from collections import OrderedDict
+from itertools import count
 
 import pytest
 
@@ -1086,3 +1087,20 @@ def test_addcolumn_keeps_values_in_their_header_column():
     result = addcolumn(source, 'region', ['east', 'west', 'north'], missing='NA')
     ieq([('id', 'amount', 'region'), ('a', 'NA', 'east'),
          ('b', 42, 'west'), ('c', 30, 'north')], result)
+
+
+def test_addcolumn_keeps_values_from_iterator():
+    source = [('id', 'amount'), ('a', 2), ('b', 42)]
+    result = addcolumn(source, 'region', (r for r in ['east', 'west']))
+    expect = [('id', 'amount', 'region'), ('a', 2, 'east'), ('b', 42, 'west')]
+    # list() asks for the length first, which already reads the table once
+    assert list(result) == expect
+    ieq(expect, result)
+
+
+def test_addcolumn_reads_iterator_lazily():
+    source = [('id', 'amount'), ('a', 2), ('b', 42)]
+    result = head(addcolumn(source, 'row', count(1)), 1)
+    expect = [('id', 'amount', 'row'), ('a', 2, 1)]
+    ieq(expect, result)
+    ieq(expect, result)
