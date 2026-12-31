@@ -260,6 +260,28 @@ def test_fromxlsx_invalid_range(xlsx_test_filename, read_only,
                       read_only=read_only))
 
 
+@pytest.mark.parametrize("read_only", [False, True])
+@pytest.mark.parametrize("bound", ["min_row", "max_row", "min_col", "max_col"])
+@pytest.mark.parametrize("index", [0, -1])
+def test_fromxlsx_rejects_nonpositive_bounds_on_call(read_only, bound, index):
+    with pytest.raises(ValueError, match=bound):
+        fromxlsx("unused.xlsx", read_only=read_only, **{bound: index})
+
+
+@pytest.mark.parametrize("read_only", [False, True])
+def test_fromxlsx_range_ignores_invalid_bounds(xlsx_test_filename, read_only):
+    table = fromxlsx(xlsx_test_filename, range_string="B2", read_only=read_only,
+                     min_row=0, min_col=-1, max_row=-1, max_col=0)
+    ieq(((1,),), table)
+
+
+def test_fromxlsx_opens_workbook_lazily(tmp_path):
+    filename = str(tmp_path / "later.xlsx")
+    table = fromxlsx(filename, min_row=1, max_col=1)
+    toxlsx([("a", "b"), (1, 2)], filename)
+    ieq((("a",), (1,)), table)
+
+
 def test_fromxlsx_offset(xlsx_test_filename):
     tbl = fromxlsx(xlsx_test_filename, "Sheet1", min_row=2, min_col=2)
     expect = ((1,), (2,), (2,), (datetime(2012, 1, 1, 0, 0),))
