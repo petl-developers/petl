@@ -566,6 +566,22 @@ else:
         ieq(expect, actual)
         ieq(expect, actual)
 
+    def test_intervaljoins_with_positional_left_endpoints():
+        left = (('group', 'begin', 'end'), ('x', 1, 3), ('x', 5, 6))
+        right = (('group', 'start', 'stop'), ('x', 2, 4))
+        for join in (intervaljoin, intervalleftjoin, intervalantijoin):
+            for keys in ({}, {'lkey': 'group', 'rkey': 'group'}):
+                expected = join(left, right, lstart='begin', lstop='end', **keys)
+                actual = join(left, right, lstart=1, lstop=-1, **keys)
+                ieq(expected, actual)
+
+    def test_intervaljoin_with_the_same_left_endpoint():
+        left = (('point',), (2,), (5,))
+        right = (('start', 'stop'), (1, 3))
+        actual = intervaljoin(left, right, lstart=0, lstop=0)
+        expect = intervaljoin(left, right, lstart='point', lstop='point')
+        ieq(expect, actual)
+
     def test_intervaljoin_include_stop():
 
         left = (('begin', 'end', 'quux'),

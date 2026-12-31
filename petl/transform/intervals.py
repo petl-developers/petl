@@ -752,8 +752,8 @@ def iterintervaljoin(left, right, lstart, lstop, rstart, rstop, lkey,
 
     # check fields via petl.util.asindices (raises FieldSelectionError if spec
     # is not valid)
-    asindices(lhdr, lstart)
-    asindices(lhdr, lstop)
+    lstartidx, = asindices(lhdr, lstart)
+    lstopidx, = asindices(lhdr, lstop)
     if lkey is not None:
         asindices(lhdr, lkey)
     asindices(rhdr, rstart)
@@ -774,8 +774,8 @@ def iterintervaljoin(left, right, lstart, lstop, rstart, rstop, lkey,
     yield tuple(outhdr)
     
     # create getters for start and stop positions
-    getlstart = itemgetter(lflds.index(lstart))
-    getlstop = itemgetter(lflds.index(lstop))
+    getlstart = itemgetter(lstartidx)
+    getlstop = itemgetter(lstopidx)
 
     if rkey is None:
         # build interval lookup for right table
