@@ -479,6 +479,10 @@ def mergesort(*tables, **kwargs):
     :func:`cat` then sorting, however this function will typically be more
     efficient, especially if the input tables are presorted.
 
+    Repeated field names are matched in order of occurrence. When inferring
+    the header, each occurrence is kept even if it first appears in a later
+    table. Absent occurrences are filled with ``missing``.
+
     Keyword arguments:
 
     key : string or tuple of strings, optional
@@ -548,49 +552,61 @@ class MergeSortView(Table):
                                  self.missing, self.reverse, self._resort)
 
 
+def _occurrences(fields):
+    # Give each repeated field a stable identity across reordered headers.
+    counts = {}
+    for field in fields:
+        n = counts.get(field, 0)
+        yield field, n
+        counts[field] = n + 1
+
+
 def _sortfields(flds, key):
     # the fields that a sort compares, in order; it reads a negative index
     # out of range as a missing value
     if key is None:
         return list(flds)
-    return [flds[i] for i in asindices(flds, key) if i >= -len(flds)]
+    names = [name for name, _ in flds]
+    return [flds[i] for i in asindices(names, key) if i >= -len(flds)]
 
 
 def itermergesort(sources, key, header, missing, reverse, resort=None):
     # first need to standardise headers of all input tables
-    # borrow this from itercat - TODO remove code smells
-
     its = [iter(t) for t in sources]
     src_hdrs = []
     for it in its:
         try:
-            src_hdrs.append(next(it))
+            src_hdrs.append(list(_occurrences(map(text_type, next(it)))))
         except StopIteration:
             src_hdrs.append([])
 
     if header is None:
         # determine output fields by gathering all fields found in the sources
-        outhdr = []
+        seen = set()
+        outflds = []
         for hdr in src_hdrs:
-            for f in list(map(text_type, hdr)):
-                if f not in outhdr:
-                    # add any new fields as we find them
-                    outhdr.append(f)
+            for field in hdr:
+                if field not in seen:
+                    seen.add(field)
+                    outflds.append(field)
+        outhdr = [name for name, _ in outflds]
     else:
         # predetermined output fields
-        outhdr = header
+        outhdr = tuple(header)
+        outflds = list(_occurrences(outhdr))
     yield tuple(outhdr)
 
     def _standardisedata(it, hdr, ofs):
-        flds = list(map(text_type, hdr))
-        indices = [flds.index(fo) if fo in flds else None for fo in ofs]
+        positions = {field: i for i, field in enumerate(hdr)}
+        indices = [positions.get(field) for field in ofs]
+        del positions
         # now construct and yield the data rows
         for _row in it:
             yield tuple(_row[i] if i is not None and i < len(_row) else missing
                         for i in indices)
 
     # wrap all iterators to standardise fields
-    sits = [_standardisedata(it, hdr, outhdr)
+    sits = [_standardisedata(it, hdr, outflds)
             for hdr, it in zip(src_hdrs, its)]
 
     # now determine key function
@@ -605,13 +621,12 @@ def itermergesort(sources, key, header, missing, reverse, resort=None):
     if resort is not None:
         # each input was sorted by the fields of its own header, so sort it
         # again if the output has those fields in another order
-        outflds = list(outhdr)
         outkey = _sortfields(outflds, key)
-        for i, hdr in enumerate(src_hdrs):
-            flds = list(map(text_type, hdr))
-            expected = [f for f in outkey if f in flds]
+        for i, flds in enumerate(src_hdrs):
+            present = set(flds)
+            expected = [f for f in outkey if f in present]
             if _sortfields(flds, key)[:len(expected)] != expected:
-                rows = resort(itertools.chain([outflds], sits[i]))
+                rows = resort(itertools.chain([outhdr], sits[i]))
                 sits[i] = itertools.islice(rows, 1, None)
 
     # OK, do the merge sort
