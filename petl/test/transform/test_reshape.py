@@ -879,6 +879,33 @@ def test_pivot():
     ieq(expect2, table2)
 
 
+@pytest.mark.parametrize("fields", [(0, 1, 2), ("region", 1, "units"),
+                                    (-3, -2, -1)])
+@pytest.mark.parametrize("presorted", [False, True])
+def test_pivot_field_indices(fields, presorted):
+    table = (("region", "gender", "units"),
+             ("east", "boy", 12),
+             ("east", "girl", 3),
+             ("west", "boy", 15),
+             ("west",))
+    expected = (("region", None, "boy", "girl"),
+                ("east", None, [12], [3]),
+                ("west", [None], [15], None))
+    # With presorted=True, missing categories precede strings.
+    if presorted:
+        table = table[:3] + (table[4], table[3])
+    result = pivot(table, *fields, list, presorted=presorted)
+    ieq(expected, result)
+    ieq(expected, result)
+
+
+@pytest.mark.parametrize("fields", [(0, 3, 2), (0, 1, -4)])
+def test_pivot_invalid_field_index(fields):
+    table = (("region", "gender", "units"), ("east", "boy", 12))
+    with pytest.raises(FieldSelectionError):
+        list(pivot(table, *fields, sum))
+
+
 def test_pivot_empty():
 
     table1 = (('region', 'gender', 'style', 'units'),)

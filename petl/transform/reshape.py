@@ -4,9 +4,9 @@ import operator
 
 from petl.comparison import Comparable, comparable_itemgetter
 from petl.compat import text_type
-from petl.errors import ArgumentError
+from petl.errors import ArgumentError, FieldSelectionError
 from petl.transform.sorts import sort
-from petl.util.base import Table, asindices, data, itervalues, rowgetter, values
+from petl.util.base import Table, asindices, data, rowgetter, values
 
 
 def melt(table, key=None, variables=None, variablefield='variable',
@@ -613,6 +613,9 @@ def pivot(table, f1, f2, f3, aggfun, missing=None,
         | 'girl' |    19 |   24 |   9 |
         +--------+-------+------+-----+
 
+    Fields may be selected by name or by index. Negative indexes count from
+    the end of the header. The output row-key field retains its header name.
+
     Category values are ordered using PETL's mixed-type comparison, as in
     :func:`petl.transform.sorts.sort`, so missing values and differently typed
     categories can be used together.
@@ -633,27 +636,49 @@ class PivotView(Table):
 
     def __init__(self, source, f1, f2, f3, aggfun, missing=None,
                  presorted=False, buffersize=None, tempdir=None, cache=True):
-        if presorted:
-            self.source = source
-        else:
-            self.source = sort(source, key=(f1, f2), buffersize=buffersize,
-                               tempdir=tempdir, cache=cache)
+        self.source = source
+        self.presorted = presorted
+        self._sort_options = {"buffersize": buffersize, "tempdir": tempdir, "cache": cache}
+        self._sorted = None
+        self._sortkey = None
         self.f1, self.f2, self.f3 = f1, f2, f3
         self.aggfun = aggfun
         self.missing = missing
 
     def __iter__(self):
-        return iterpivot(self.source, self.f1, self.f2, self.f3, self.aggfun,
+        source = self.source
+        if not self.presorted:
+            key = (self.f1, self.f2)
+            if any(isinstance(f, int) and f < 0 for f in key):
+                # Resolve relative to the header rather than each ragged row.
+                table = source if self._sorted is None else self._sorted
+                hdr = next(iter(table), ())
+                key = tuple(_pivot_field_index(hdr, f) for f in key)
+            if self._sorted is None or key != self._sortkey:
+                self._sorted = sort(source, key=key, **self._sort_options)
+                self._sortkey = key
+            source = self._sorted
+        return iterpivot(source, self.f1, self.f2, self.f3, self.aggfun,
                          self.missing)
+
+
+def _pivot_field_index(hdr, field):
+    indices = asindices(hdr, field)
+    if len(indices) != 1 or indices[0] < -len(hdr):
+        raise FieldSelectionError(field)
+    return indices[0] % len(hdr)
 
 
 def iterpivot(source, f1, f2, f3, aggfun, missing):
 
     # first pass - collect fields
-    f2vals = set(itervalues(source, f2))  # TODO only make one pass
+    it = iter(source)
+    hdr = next(it, ())
+    f1i, f2i, f3i = (_pivot_field_index(hdr, f) for f in (f1, f2, f3))
+    f2vals = {row[f2i] if f2i < len(row) else None for row in it}
     f2vals = list(f2vals)
     f2vals.sort(key=Comparable)
-    yield (f1, *f2vals)
+    yield (hdr[f1i] if isinstance(f1, int) else f1, *f2vals)
 
     # Index the sorted header once instead of scanning it for each populated cell.
     columns = {category: i for i, category in enumerate(f2vals, 1)}
@@ -665,10 +690,6 @@ def iterpivot(source, f1, f2, f3, aggfun, missing):
         hdr = next(it)
     except StopIteration:
         hdr = []
-    flds = list(map(text_type, hdr))
-    f1i = flds.index(f1)
-    f2i = flds.index(f2)
-    f3i = flds.index(f3)
     # a short row lacks its trailing cells; read them as None, as the first
     # pass and the sort do
     it = (tuple(row) + (None,) * (len(hdr) - len(row)) for row in it)
