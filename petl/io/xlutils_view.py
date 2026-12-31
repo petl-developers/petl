@@ -5,9 +5,6 @@
 # See license.txt for more details.
 
 
-from datetime import datetime, time
-
-
 class Index:
     def __init__(self, name):
         self.name = name
@@ -73,16 +70,22 @@ class SheetView:
             setattr(self, name, range(start, stop))
 
     def __row(self, rowx):
-        from xlrd import XL_CELL_DATE, xldate_as_tuple
+        from xlrd import XL_CELL_DATE, xldate_as_datetime, xldate_as_tuple
+        from xlrd.xldate import XLDateError
+
         for colx in self.cols:
             value = self.sheet.cell_value(rowx, colx)
             if self.sheet.cell_type(rowx, colx) == XL_CELL_DATE:
-                date_parts = xldate_as_tuple(value, self.book.datemode)
-                # Times come out with a year of 0.
-                if date_parts[0]:
-                    value = datetime(*date_parts)
+                if 0 <= value < 1:
+                    # no date part, only a time
+                    value = xldate_as_datetime(value, self.book.datemode).time()
                 else:
-                    value = time(*date_parts[3:])
+                    try:
+                        # check the day alone, the time could be rounded up
+                        xldate_as_tuple(value // 1, self.book.datemode)
+                    except XLDateError as e:
+                        raise type(e)(value) from None
+                    value = xldate_as_datetime(value, self.book.datemode)
             yield value
             
     def __iter__(self):

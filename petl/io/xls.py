@@ -13,6 +13,10 @@ def fromxls(filename, sheet=None, use_view=True, **kwargs):
     
     N.B., the sheet name is case sensitive.
 
+    Valid dates and times are returned as `datetime` or `time` objects, to the
+    millisecond. With ``use_view=False`` they are returned as the numbers stored
+    in the file.
+
     """
     
     return XLSView(filename, sheet=sheet, use_view=use_view, **kwargs)
