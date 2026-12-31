@@ -740,6 +740,23 @@ def test_mergeduplicates():
     ieq(expectation, result)
     
     
+def test_mergeduplicates_presorted_repeated_values():
+    def rows():
+        yield ("site", "reading", "unit", "sensor")
+        for _ in range(1000):
+            yield ("a", 10, "?", 1)
+            yield ("a", "?", "V", 1)
+        yield ("a", 11, "V", 1)
+        yield ("a", 11, "?", 2)
+
+    result = mergeduplicates(rows(), ("site", "sensor"), presorted=True, missing="?")
+    assert list(iter(result)) == [
+        ("site", "sensor", "reading", "unit"),
+        ("a", 1, Conflict([10, 11]), "V"),
+        ("a", 2, 11, "?"),
+    ]
+
+
 def test_mergeduplicates_empty():
     table = (('foo', 'bar'),)
     expect = (('foo', 'bar'),)
