@@ -126,6 +126,12 @@ def fromxml(source, *args, **kwargs):
     Note that the implementation is currently **not** streaming, i.e.,
     the whole document is loaded into memory.
 
+    When given a mapping, the header contains the keys as text in sorted
+    order. Distinct keys with the same text retain their mapping order
+    and each selects its own path. Use zero-based column indices to
+    distinguish duplicate labels. For example, ``table.values(1)`` reads
+    the second column.
+
     If multiple elements match a given field, all values are reported as a
     tuple.
 
@@ -201,9 +207,9 @@ class XmlView(Table):
             else:
                 # difficult case, deal with different paths for each field
 
-                # determine output header
-                flds = tuple(sorted(map(text_type, vdict.keys())))
-                yield flds
+                # Only the header uses text labels. Path lookups need the original keys.
+                flds = sorted(vdict, key=text_type)
+                yield tuple(map(text_type, flds))
 
                 # setup value getters
                 vmatches = {}

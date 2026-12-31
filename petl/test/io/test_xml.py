@@ -102,6 +102,25 @@ def test_fromxml_3():
     ieq(expect, actual)  # verify can iterate twice
 
 
+def test_fromxml_numeric_mapping_keys():
+    from petl.io.sources import MemorySource
+
+    source = MemorySource(b'<table><row><name>Ada</name><id v="7"/></row></table>')
+    table = fromxml(source, 'row', {2: 'name', 10: ('id', 'v')})
+
+    assert list(table) == [('10', '2'), ('7', 'Ada')]
+
+
+def test_fromxml_distinct_keys_with_same_text():
+    from petl.io.sources import MemorySource
+
+    source = MemorySource(b'<table><row><name>Ada</name><id v="7"/></row></table>')
+    table = fromxml(source, 'row', {2: 'name', '2': ('id', 'v')})
+
+    assert list(table) == [('2', '2'), ('Ada', '7')]
+    assert list(table.values(1)) == ['7']
+
+
 def test_fromxml_4():
 
     # initial data
