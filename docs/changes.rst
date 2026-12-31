@@ -16,8 +16,263 @@ Version History
 ..
     The next version number and closed PRs will be inserted at the next line bellow.
 
+Version 1.8.3
+~~~~~~~~~~~~~
+
+* Update changes.rst with the changes for v1.8.3
+  By :user:`juarezr`, :issue:`1034`.
+
+* Add docstrings to iterfilldown, iterfillright and iterfillleft
+  By :user:`HendyGH`, :issue:`1032`.
+
+* Speed up descending external sorts
+  By :user:`naslouby-salahe`, :issue:`1031`.
+
+* Support dates in interval searches with include_stop
+  By :user:`conorbronsdon`, :issue:`1028`.
+
+* Keep distinct counts in their column on rows wider than the header
+  By :user:`Valexander7`, :issue:`1026`.
+
+* docs: add docstrings to element_text_getter and attribute_text_getter in petl.io.xml
+  By :user:`HendyGH`, :issue:`1025`.
+
+* Keep repeated source columns distinct in multiple aggregations
+  By :user:`wycoding`, :issue:`1024`.
+
+* Sort short rows by their filled key in mergesort()
+  By :user:`geng001`, :issue:`1023`.
+
+* Prevent MemorySource reads from discarding appended rows
+  By :user:`orxanmammadov`, :issue:`1021`.
+
+* fix: support mixed dictionary keys in unpackdict
+  By :user:`leo2783`, :issue:`1020`.
+
+* docs: verify petl from an installed package
+  By :user:`sogav21`, :issue:`1017`.
+
+* Send petl tables to Google Sheets
+  By :user:`PedroFlores199`, :issue:`1016`.
+
+* Fix skipped rows after a partial read of a cached one-shot iterator
+  By :user:`anikaand`, :issue:`1015`.
+
+* docs: add docstrings to iterhdf5 and iterhdf5sorted in petl.io.pytables
+  By :user:`HendyGH`, :issue:`1014`.
+
+* Keep times when creating a table from mixed dates and datetimes
+  By :user:`ArnavGarg7`, :issue:`1013`.
+
+* Preserve NaNs when clamping values with decimal comparisons
+  By :user:`404rez`, :issue:`1012`.
+
+* Validate rowslice arguments
+  By :user:`Kulraj69`, :issue:`1010`.
+
+* Validate row counts in head, tail and skip
+  By :user:`Kulraj69`, :issue:`1009`.
+
+* Fix selectcontains() TypeError on a missing value
+  By :user:`menttii`, :issue:`1007`.
+
+* docs: add docstrings to itertextindex and itersearchindex in petl.io.whoosh
+  By :user:`HendyGH`, :issue:`1006`.
+
+* Resolve negative fieldmap indexes against the header
+  By :user:`cangercat`, :issue:`1004`.
+
+* Keep iterator rows intact when teeing CSV and TSV
+  By :user:`cangercat`, :issue:`1003`.
+
+* Fix unjoin() IndexError on short rows without a key
+  By :user:`menttii`, :issue:`1002`.
+
+* Keep appended standard scores under their field names on uneven rows
+  By :user:`yuanshane76-lang`, :issue:`1001`.
+
+* Make the fromxml URL test independent of GitHub availability
+  By :user:`Thomas-designer33`, :issue:`1000`.
+
+* Make the PyTables and XML test fixtures portable to Windows
+  By :user:`Thomas-designer33`, :issue:`999`.
+
+* Preserve differences between close fractions in standardize()
+  By :user:`Thomas-designer33`, :issue:`998`.
+
+* Fix selectin() and selectnotin() with values from an iterator
+  By :user:`PedroFlores199`, :issue:`996`.
+
+* perf: avoid repeated header conversion when exporting dictionaries
+  By :user:`leo2783`, :issue:`995`.
+
+* docs: add docstrings to iterduplicates, iterunique and iterconflicts in petl.transform.dedup
+  By :user:`HendyGH`, :issue:`994`.
+
+* Find conflicts() across missing values
+  By :user:`himavanthkar`, :issue:`993`.
+
+* Keep the variance of constant float columns at zero
+  By :user:`naslouby-salahe`, :issue:`992`.
+
+* Resolve negative row-filter field indices against the header
+  By :user:`wycoding`, :issue:`991`.
+
+* Honor explicit float NaN markers when filling missing cells
+  By :user:`SleepyBeethoven`, :issue:`990`.
+
+* Handle zero-column tables in sort and mergesort
+  By :user:`Chorispora`, :issue:`989`.
+
+* Fill missing negative indexes when values() selects multiple fields
+  By :user:`FFspiky`, :issue:`988`.
+
+* Keep matching plain Enum keys in sort-merge joins
+  By :user:`resonance-null`, :issue:`987`.
+
+* docs: add docstrings to infer_dtype and construct_dtype in petl.io.numpy
+  By :user:`HendyGH`, :issue:`985`.
+
+* Resolve optional and negative field selectors against the header in validate()
+  By :user:`cosmoh8sgrass`, :issue:`984`.
+
+* Let limits() handle None and short rows
+  By :user:`menttii`, :issue:`983`.
+
+* Show tables in notebooks whatever the system encoding is
+  By :user:`sadiqkhzn`, :issue:`982`.
+
+* Pad short rows in fillright and fillleft
+  By :user:`abdullahtools90-hub`, :issue:`979`.
+
+* Limit NumPy value sampling to the requested count
+  By :user:`Chorispora`, :issue:`977`.
+
+* Document a Polars round trip with existing petl APIs
+  By :user:`rahulsinghrajpurohit1432-eng`, :issue:`976`.
+
+* Keep later rows intact when stack starts with an empty input
+  By :user:`Valexander7`, :issue:`975`.
+
+* docs: add docstrings to iterjlines and iterdicts in petl.io.json
+  By :user:`HendyGH`, :issue:`974`.
+
+* Keep mergesort() output sorted when fields are in another order
+  By :user:`PedroFlores199`, :issue:`972`.
+
+* Decompress gzip and bz2 files read from a URL
+  By :user:`PedroFlores199`, :issue:`971`.
+
+* docs: add docstrings to getcodec, ColumnsView and itercolumns in petl.io.base
+  By :user:`HendyGH`, :issue:`970`.
+
+* Keep the item type of list columns when toavro() samples an empty list
+  By :user:`mislam09`, :issue:`969`.
+
+* Exclude the header from NumPy samples to avoid truncating field values
+  By :user:`leo-chen-ai`, :issue:`968`.
+
+* docs: add a docstring to petl.comparison.comparable_itemgetter
+  By :user:`HendyGH`, :issue:`967`.
+
+* Group by the right field in groupcountdistinctvalues()
+  By :user:`PedroFlores199`, :issue:`966`.
+
+* Respect sample in fromjson() with lines=True
+  By :user:`PedroFlores199`, :issue:`965`.
+
+* Do not match missing values in search()
+  By :user:`PedroFlores199`, :issue:`964`.
+
+* Fit rows to their header in interval joins
+  By :user:`PedroFlores199`, :issue:`963`.
+
+* Treat short rows as missing values in recast()
+  By :user:`PedroFlores199`, :issue:`962`.
+
+* Respect sort options in diff(), unjoin() and groupselectmin/max()
+  By :user:`PedroFlores199`, :issue:`961`.
+
+* Drop false matches from interval searches with include_stop
+  By :user:`PedroFlores199`, :issue:`960`.
+
+* Keep capture() and split() values aligned on rows wider than the header
+  By :user:`PedroFlores199`, :issue:`959`.
+
+* Keep unpack and unpackdict fields aligned on rows wider than the header
+  By :user:`Abitamim`, :issue:`958`.
+
+* docs: add docstrings to the exception classes in petl/errors.py
+  By :user:`HendyGH`, :issue:`957`.
+
+* docs: warn that trusted expressions run eval, not a sandbox
+  By :user:`Kulraj69`, :issue:`956`.
+
+* transform: give multi-aggregation functions a list of values
+  By :user:`Kulraj69`, :issue:`955`.
+
+* Convert repeated columns in convertall()
+  By :user:`Boulea7`, :issue:`954`.
+
+* Keep repeated fields introduced by later tables in cat()
+  By :user:`Boulea7`, :issue:`951`.
+
+* Identify the input row when rowmap or rowmapmany raises
+  By :user:`sshnox`, :issue:`949`.
+
+* Avoid scanning record fields twice on attribute access
+  By :user:`sshnox`, :issue:`948`.
+
+* Avoid repeated category scans when building wide pivot tables
+  By :user:`Chorispora`, :issue:`947`.
+
+* Keep petl.compat.next importable for frictionless
+  By :user:`tb91117`, :issue:`946`.
+
+* Keep Avro values in their named fields when the input omits columns
+  By :user:`yutianjiang39`, :issue:`944`.
+
+* Fix false conflicts in merge() with a custom missing value
+  By :user:`yutianjiang39`, :issue:`943`.
+
+* Raise FieldSelectionError from antijoin() without a header
+  By :user:`LuisFigueroaG`, :issue:`942`.
+
+* Write JSON with the C encoder in tojson and tojsonarrays
+  By :user:`felipe1fan`, :issue:`941`.
+
+* Keep addfieldusingcontext results aligned on uneven rows
+  By :user:`ChinesePrince07`, :issue:`940`.
+
+* Reject out-of-range negative field indexes in search and searchcomplement
+  By :user:`Arham-Begani`, :issue:`936`.
+
+* Support callable keys in sort and issorted
+  By :user:`xgbtxy`, :issue:`935`.
+
+* Keep owned database connections open while iterating temporary fromdb views
+  By :user:`yutianjiang39`, :issue:`933`.
+
+* Keep facetcolumns keys aligned with the header on ragged rows
+  By :user:`HuaTNA`, :issue:`932`.
+
+* Add configurable CSV and TSV text defaults
+  By :user:`umrndem`, :issue:`930`.
+
+* Check an untrusted expr() is one expression before asteval runs it
+  By :user:`Leeyuno0419`, :issue:`928`.
+
+* Fix negative melt selectors reading the wrong column on ragged rows
+  By :user:`cangen185-sudo`, :issue:`926`.
+
+* Reject multiline JSON Lines options before opening the destination
+  By :user:`cangen185-sudo`, :issue:`925`.
+
 Version 1.8.2
 ~~~~~~~~~~~~~
+
+* Update changes.rst with the changes for v1.8.2
+  By :user:`juarezr`, :issue:`924`.
 
 * Add fetch-depth option to checkout action in CI workflows that publishes to PyPI and Test PyPI
   By :user:`juarezr`, :issue:`923`.
