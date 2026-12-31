@@ -1,9 +1,21 @@
 from collections import namedtuple
+from decimal import Decimal, InvalidOperation
 from fractions import Fraction
-from math import isfinite
+from math import isfinite, isnan
+from numbers import Rational, Real
 
 from petl.comparison import Comparable
 from petl.util.base import Table, values
+
+
+def _is_nan(value):
+    if isinstance(value, Decimal):
+        return value.is_nan()
+    return (
+        isinstance(value, Real)
+        and not isinstance(value, Rational)
+        and isnan(value)
+    )
 
 
 def limits(table, field):
@@ -21,27 +33,31 @@ def limits(table, field):
     The `field` argument can be a field name or index (starting from zero).
 
     Values are ordered as in :func:`petl.transform.sorts.sort`, so `None`
-    is less than all other values.
+    is less than all other values. NaN has no order, so it is ignored unless
+    the field has no other value.
 
     """
 
     vals = iter(values(table, field))
-    try:
-        minv = maxv = next(vals)
-    except StopIteration:
-        return None, None
-    else:
-        for v in vals:
-            try:
-                lower, higher = v < minv, v > maxv
-            except TypeError:
-                cv = Comparable(v)
-                lower, higher = cv < Comparable(minv), cv > Comparable(maxv)
-            if lower:
-                minv = v
-            if higher:
-                maxv = v
-        return minv, maxv
+    minv = None
+    for minv in vals:
+        # a comparison with NaN is always false, so do not start from it
+        if not _is_nan(minv):
+            break
+    maxv = minv
+    for v in vals:
+        try:
+            lower, higher = v < minv, v > maxv
+        except (InvalidOperation, TypeError):
+            if _is_nan(v):
+                continue
+            cv = Comparable(v)
+            lower, higher = cv < Comparable(minv), cv > Comparable(maxv)
+        if lower:
+            minv = v
+        if higher:
+            maxv = v
+    return minv, maxv
 
 
 Table.limits = limits
@@ -67,6 +83,9 @@ def stats(table, field):
 
     The `field` argument can be a field name or index (starting from zero).
 
+    NaN is ignored in `min` and `max` unless the field has no other number.
+    The other results still include it.
+
     """
 
     _min = None
@@ -83,9 +102,9 @@ def stats(table, field):
             _errors += 1
         else:
             _count += 1
-            if _min is None or v < _min:
+            if _min is None or isnan(_min) or v < _min:
                 _min = v
-            if _max is None or v > _max:
+            if _max is None or isnan(_max) or v > _max:
                 _max = v
             _sum += v
             _mean, _var = onlinestats(v, _count, mean=_mean, variance=_var)
