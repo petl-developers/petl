@@ -10,6 +10,7 @@ from petl.compat import string_types, text_type
 # internal dependencies
 from petl.errors import FieldSelectionError
 from petl.util.base import Record, Table, asindices, rowgetter
+from petl.util.materialise import CacheView
 
 logger = logging.getLogger(__name__)
 warning = logger.warning
@@ -1189,6 +1190,9 @@ def addcolumn(table, field, col, index=None, missing=None):
     Short input rows are padded with `missing` and extra cells beyond the
     header are trimmed before the new column is inserted.
 
+    If `col` is an iterator, e.g., a generator, its values are kept in memory
+    as they are read, so that the table can be iterated over more than once.
+
     """
 
     return AddColumnView(table, field, col, index=index, missing=missing)
@@ -1202,7 +1206,8 @@ class AddColumnView(Table):
     def __init__(self, table, field, col, index=None, missing=None):
         self._table = table
         self._field = field
-        self._col = col
+        # an iterator can only be read once, but the table can be read again
+        self._col = CacheView(col) if isinstance(col, Iterator) else col
         self._index = index
         self._missing = missing
 
