@@ -72,6 +72,21 @@ else:
     def test_toavro13():
         _write_to_avro_file(table01, schema0, table10)
 
+    @pytest.mark.parametrize('header, expected', [
+        (('b', 'c'), (None, 'X', 'Y')),
+        (('a', 'c'), ('X', None, 'Y')),
+        (('b', 'a'), ('Y', 'X', None)),
+        (('b', 'b'), ('X', 'Y', None)),
+        (('b', 'other'), ('X', 'Y', None)),
+    ])
+    def test_toavro_schema_headers(tmp_path, header, expected):
+        path = str(tmp_path / 'records.avro')
+        fields = ('a', 'b', 'c')
+        schema = {'type': 'record', 'name': 'Row', 'fields': [
+            {'name': name, 'type': ['null', 'string']} for name in fields]}
+        toavro([header, ('X', 'Y')], path, schema=schema)
+        assert list(fromavro(path)) == [fields, expected]
+
     def test_toavro20():
         _write_to_avro_file(table2, None)
 
@@ -120,6 +135,18 @@ else:
     def test_appendavro10():
         _append_to_avro_file(table11, table12, schema1)
 
+    def test_appendavro_schema_headers(tmp_path):
+        path = str(tmp_path / 'records.avro')
+        fields = ('c', 'b', 'a', 'd')
+        schema = {'type': 'record', 'name': 'Row', 'fields': [
+            {'name': name, 'type': ['null', 'string']} for name in fields]}
+        original = [fields, ('C', 'B', 'A', 'D')]
+        toavro(original, path, schema=schema)
+        rows = iter([('d', 'b'), ('D1',), ('D2', 'B2', 'C2', 'A2')])
+        appendavro(rows, path, schema=schema)
+        assert list(fromavro(path)) == original + [
+            (None, None, None, 'D1'), ('C2', 'B2', 'A2', 'D2')]
+
     def test_toavro_troubleshooting10():
         nullable_schema = dict(schema0)
         schema_fields = nullable_schema['fields']
@@ -143,6 +170,21 @@ else:
             assert 'Joe' in joe
             return
         assert False, 'Failed schema conversion'
+
+    @pytest.mark.parametrize('header, row, expected', [
+        (('a', 'c'), ('X', 1), {'a': "'X'", 'b': 'None', 'c': '1'}),
+        (('a', 'b', 'other'), ('X', 1, 'Y'),
+         {'a': "'X'", 'b': '1', 'c': 'None', 'other': "'Y'"}),
+    ])
+    def test_toavro_troubleshooting_schema_headers(tmp_path, header, row, expected):
+        path = str(tmp_path / 'records.avro')
+        schema = {'type': 'record', 'name': 'Row', 'fields': [
+            {'name': name, 'type': ['null', 'string']} for name in 'abc']}
+        with pytest.raises(ValueError) as error:
+            toavro([header, row], path, schema=schema)
+        lines = [line for line in str(error.value).splitlines() if line.startswith('|')]
+        cells = [[cell.strip() for cell in line.split('|')[1:-1]] for line in lines]
+        assert dict(zip(*cells)) == expected
 
     # endregion
 

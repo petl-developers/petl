@@ -9,7 +9,9 @@ from threading import Event
 
 import pytest
 
-from petl.io.csv import appendcsv, appendtsv, fromcsv, fromtsv, tocsv, totsv
+from petl import config
+from petl.io.csv import (appendcsv, appendtsv, fromcsv, fromtsv, teecsv,
+                        teetsv, tocsv, totsv)
 from petl.io.sources import MemorySource
 from petl.test.helpers import eq_, ieq
 
@@ -438,3 +440,72 @@ def test_fromcsv_header():
     debug(actual)
     ieq(expect, actual)
     ieq(expect, actual)  # verify can iterate twice
+
+
+@pytest.mark.parametrize('reader', [fromcsv, fromtsv])
+def test_csv_configured_encoding(reader, monkeypatch):
+    monkeypatch.setattr(config, 'csv_encoding', 'latin-1', raising=False)
+    table = reader(MemorySource(b'name\ncaf\xe9\n'))
+    monkeypatch.setattr(config, 'csv_encoding', 'ascii')
+    assert list(table) == [('name',), ('café',)]
+    assert list(table) == [('name',), ('café',)]
+
+
+@pytest.mark.parametrize('reader', [fromcsv, fromtsv])
+def test_csv_configured_errors(reader, monkeypatch):
+    monkeypatch.setattr(config, 'csv_encoding', 'ascii', raising=False)
+    monkeypatch.setattr(config, 'csv_encoding_errors', 'ignore', raising=False)
+    table = reader(MemorySource(b'name\ncaf\xff\n'))
+    with pytest.raises(UnicodeDecodeError):
+        list(reader(MemorySource(b'name\ncaf\xff\n'), errors='strict'))
+    monkeypatch.setattr(config, 'csv_encoding_errors', 'strict')
+    assert list(table) == [('name',), ('caf',)]
+    assert list(reader(MemorySource('name\ncafé\n'.encode()),
+                       encoding='utf-8')) == [('name',), ('café',)]
+
+
+@pytest.mark.parametrize("writer, delimiter", [(teecsv, b","), (teetsv, b"\t")])
+@pytest.mark.parametrize("write_header", [True, False])
+def test_tee_preserves_iterator_rows(writer, delimiter, write_header):
+    source = MemorySource()
+    table = [iter(["sku", "quantity"]), iter(["A", 3]), ("B", 5)]
+    result = writer(table, source, write_header=write_header)
+
+    assert list(iter(result)) == [("sku", "quantity"), ("A", 3), ("B", 5)]
+    expected = b"A,3\r\nB,5\r\n"
+    if write_header:
+        expected = b"sku,quantity\r\n" + expected
+    assert source.getvalue() == expected.replace(b",", delimiter)
+
+
+@pytest.mark.parametrize('writer', [tocsv, totsv, appendcsv, appendtsv, teecsv, teetsv])
+def test_csv_writer_configured_encoding(writer, monkeypatch):
+    monkeypatch.setattr(config, 'csv_encoding', 'latin-1', raising=False)
+    source = MemorySource()
+    result = writer([('name',), ('café',)], source, write_header=True)
+    if result is not None:
+        monkeypatch.setattr(config, 'csv_encoding', 'ascii')
+        assert list(result) == [('name',), ('café',)]
+    assert source.getvalue() == b'name\r\ncaf\xe9\r\n'
+
+
+@pytest.mark.parametrize('writer', [tocsv, totsv, appendcsv, appendtsv, teecsv, teetsv])
+def test_csv_writer_configured_errors(writer, monkeypatch):
+    monkeypatch.setattr(config, 'csv_encoding', 'ascii', raising=False)
+    monkeypatch.setattr(config, 'csv_encoding_errors', 'ignore', raising=False)
+    source = MemorySource()
+    result = writer([('name',), ('café',)], source, write_header=True)
+    if result is not None:
+        list(result)
+    assert source.getvalue() == b'name\r\ncaf\r\n'
+    source = MemorySource()
+    result = writer([('name',), ('café',)], source, encoding='utf-8',
+                    errors='strict', write_header=True)
+    if result is not None:
+        list(result)
+    assert source.getvalue() == 'name\r\ncafé\r\n'.encode()
+    with pytest.raises(UnicodeEncodeError):
+        result = writer([('name',), ('café',)], MemorySource(), encoding='ascii',
+                        errors='strict', write_header=True)
+        if result is not None:
+            list(result)

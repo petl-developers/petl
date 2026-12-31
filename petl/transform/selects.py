@@ -1,8 +1,9 @@
 import operator
+from collections.abc import Iterator
 
 from petl.comparison import Comparable
 from petl.compat import string_types, text_type
-from petl.errors import ArgumentError
+from petl.errors import ArgumentError, FieldSelectionError
 from petl.util.base import Record, Table, asindices, expr, values
 
 
@@ -49,6 +50,10 @@ def select(table, *args, **kwargs):
         +-----+-----+------+
         | 'a' |   2 | 88.2 |
         +-----+-----+------+
+
+    Negative field indices count from the end of the header. If the selected
+    field is absent from a short row, the predicate receives the `missing`
+    value (`None` by default).
 
     The complement of the selection can be returned (i.e., the query can be
     inverted) by providing `complement=True` as a keyword argument.
@@ -117,7 +122,12 @@ def iterfieldselect(source, field, where, complement, missing):
         yield tuple(hdr)
     except StopIteration:
         hdr = []  # will raise FieldSelectionError below
-    indices = asindices(hdr, field)
+    width = len(hdr)
+    indices = []
+    for index in asindices(hdr, field):
+        if index < -width:
+            raise FieldSelectionError(index)
+        indices.append(index + width if index < 0 else index)
     getv = operator.itemgetter(*indices)
     for row in it:
         try:
@@ -230,10 +240,14 @@ Table.ge = selectge
 
 
 def selectcontains(table, field, value, complement=False):
-    """Select rows where the given field contains the given value."""
+    """Select rows where the given field contains the given value.
 
-    return selectop(table, field, value, operator.contains,
-                    complement=complement)
+    A row with a missing or `None` value does not contain anything, so only
+    `complement=True` selects it.
+    """
+
+    return select(table, field, lambda v: v is not None and value in v,
+                  complement=complement)
 
 
 Table.selectcontains = selectcontains
@@ -242,6 +256,8 @@ Table.selectcontains = selectcontains
 def selectin(table, field, value, complement=False):
     """Select rows where the given field is a member of the given value."""
 
+    if isinstance(value, Iterator):
+        value = tuple(value)
     return select(table, field, lambda v: v in value,
                   complement=complement)
 
@@ -252,6 +268,8 @@ Table.selectin = selectin
 def selectnotin(table, field, value, complement=False):
     """Select rows where the given field is not a member of the given value."""
 
+    if isinstance(value, Iterator):
+        value = tuple(value)
     return select(table, field, lambda v: v not in value,
                   complement=complement)
 

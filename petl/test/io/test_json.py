@@ -390,6 +390,57 @@ def test_tojsonarrays_header_fromcsv_stdin_subprocess():
     ]
 
 
+_TEXT_TABLE = (('foo', 'bar'),
+               ('a', 1),
+               ('\u00e9', [None, True, 2.5]))
+
+
+def _written_text(tmpdir, write, table, **kwargs):
+    path = tmpdir.join('output.json')
+    write(table, str(path), **kwargs)
+    return path.read_binary().decode('utf-8')
+
+
+@pytest.mark.parametrize('kwargs, expected', [
+    ({}, '[{"foo": "a", "bar": 1}, {"foo": "\\u00e9", "bar": [null, true, 2.5]}]'),
+    ({'indent': 2},
+     '[\n  {\n    "foo": "a",\n    "bar": 1\n  },\n'
+     '  {\n    "foo": "\\u00e9",\n    "bar": [\n      null,\n      true,\n'
+     '      2.5\n    ]\n  }\n]'),
+    ({'sort_keys': True},
+     '[{"bar": 1, "foo": "a"}, {"bar": [null, true, 2.5], "foo": "\\u00e9"}]'),
+    ({'separators': (',', ':')},
+     '[{"foo":"a","bar":1},{"foo":"\\u00e9","bar":[null,true,2.5]}]'),
+    ({'ensure_ascii': False},
+     '[{"foo": "a", "bar": 1}, {"foo": "\u00e9", "bar": [null, true, 2.5]}]'),
+    ({'prefix': 'var data = ', 'suffix': ';'},
+     'var data = [{"foo": "a", "bar": 1}, '
+     '{"foo": "\\u00e9", "bar": [null, true, 2.5]}];'),
+])
+def test_tojson_text(tmpdir, kwargs, expected):
+    assert _written_text(tmpdir, tojson, _TEXT_TABLE, **kwargs) == expected
+
+
+@pytest.mark.parametrize('kwargs, expected', [
+    ({}, '[["a", 1], ["\\u00e9", [null, true, 2.5]]]'),
+    ({'output_header': True},
+     '[["foo", "bar"], ["a", 1], ["\\u00e9", [null, true, 2.5]]]'),
+    ({'indent': 2},
+     '[\n  [\n    "a",\n    1\n  ],\n  [\n    "\\u00e9",\n    [\n'
+     '      null,\n      true,\n      2.5\n    ]\n  ]\n]'),
+    ({'separators': (',', ':')}, '[["a",1],["\\u00e9",[null,true,2.5]]]'),
+    ({'prefix': '(', 'suffix': ')'},
+     '([["a", 1], ["\\u00e9", [null, true, 2.5]]])'),
+])
+def test_tojsonarrays_text(tmpdir, kwargs, expected):
+    assert _written_text(tmpdir, tojsonarrays, _TEXT_TABLE, **kwargs) == expected
+
+
+@pytest.mark.parametrize('write', [tojson, tojsonarrays])
+def test_tojson_empty_table_text(tmpdir, write):
+    assert _written_text(tmpdir, write, [('foo', 'bar')]) == '[]'
+
+
 def test_fromdicts_header_does_not_raise():
     data = [{'foo': 'a', 'bar': 1},
             {'foo': 'b', 'bar': 2},

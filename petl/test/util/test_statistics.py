@@ -1,5 +1,5 @@
 from petl.test.helpers import eq_
-from petl.util.statistics import stats
+from petl.util.statistics import limits, stats
 
 
 def test_stats():
@@ -20,3 +20,23 @@ def test_stats():
     eq_(2.0, result.mean)
     eq_(2/3, result.pvariance)
     eq_((2/3)**.5, result.pstdev)
+
+
+def test_limits_missing_values():
+
+    # None sorts before other values, as in sort(); a short row gives None
+    table = (('foo', 'bar'),
+             ('A', 2),
+             ('B', None),
+             ('C', 3),
+             ('D',))
+
+    eq_((None, 3), limits(table, 'bar'))
+
+
+def test_limits_nan():
+
+    # NaN is not ordered, so it does not replace a number
+    table = (('foo',), (1,), (2,), (float('nan'),))
+
+    eq_((1, 2), limits(table, 'foo'))

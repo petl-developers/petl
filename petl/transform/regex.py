@@ -2,15 +2,16 @@ import re
 from collections.abc import Iterator
 
 from petl.compat import text_type
-from petl.errors import ArgumentError
+from petl.errors import ArgumentError, FieldSelectionError
 from petl.transform.basics import TransformError
 from petl.transform.conversions import convert
 from petl.util.base import Table, asindices
 
 
-def _padded(row, width):
-    # a short row lacks its trailing cells; read them as None
-    return tuple(row) + (None,) * (width - len(row))
+def _fitted(row, width):
+    # a short row lacks its trailing cells; read them as None. Cells beyond the
+    # header belong to no field; drop them so new values land under their fields
+    return tuple(row)[:width] + (None,) * (width - len(row))
 
 
 def capture(table, field, pattern, newfields=None, include_original=False,
@@ -129,7 +130,7 @@ def itercapture(source, field, pattern, newfields, include_original, flags,
 
     # construct the output data
     for row in it:
-        row = _padded(row, len(hdr))
+        row = _fitted(row, len(hdr))
         value = row[field_index]
         if include_original:
             out_row = list(row)
@@ -249,7 +250,7 @@ def itersplit(source, field, pattern, newfields, include_original, maxsplit,
 
     # construct the output data
     for row in it:
-        row = _padded(row, len(hdr))
+        row = _fitted(row, len(hdr))
         value = row[field_index]
         if include_original:
             out_row = list(row)
@@ -315,6 +316,9 @@ def search(table, *args, **kwargs):
         | 'mango'  |  42 | 'I like them'            |
         +----------+-----+--------------------------+
 
+    A missing (``None``) value does not match any pattern. To select missing
+    values, use :func:`petl.transform.selects.selectnone`.
+
     The complement can be found via
     :func:`petl.transform.regex.searchcomplement`.
 
@@ -350,25 +354,35 @@ class SearchView(Table):
 
 def itersearch(table, pattern, field, flags, complement):
     prog = re.compile(pattern, flags)
+
+    def matches(value):
+        # None is a missing cell; it has no text to match
+        return value is not None and prog.search(text_type(value))
+
     it = iter(table)
     try:
         hdr = next(it)
     except StopIteration:
         return
-    flds = list(map(text_type, hdr))
-    yield tuple(hdr)
+    # the header may be a one-shot iterator
+    hdr = tuple(hdr)
 
     if field is None:
         # search whole row
-        test = lambda r: any(prog.search(text_type(v)) for v in r)
+        test = lambda r: any(matches(v) for v in r)
     else:
         # count negative indices from the header, not from a short row
-        indices = [i + len(hdr) if i < 0 else i
-                   for i in asindices(hdr, field)]
+        indices = []
+        for i in asindices(hdr, field):
+            if i < -len(hdr):
+                raise FieldSelectionError(i)
+            indices.append(i + len(hdr) if i < 0 else i)
         # a cell missing from a short row has nothing to match, as in the
         # whole-row search above
-        test = lambda r: any(prog.search(text_type(r[i]))
+        test = lambda r: any(matches(r[i])
                              for i in indices if i < len(r))
+    # the field is checked before the header is returned
+    yield hdr
     # complement==False, return rows that match
     if not complement:
         for row in it:
@@ -520,7 +534,7 @@ def itersplitdown(table, field, pattern, maxsplit, flags):
     yield tuple(hdr)
 
     for row in it:
-        row = _padded(row, len(hdr))
+        row = _fitted(row, len(hdr))
         value = row[field_index]
         # None is a missing cell; keep the row once, as split() does
         values = [None] if value is None else prog.split(value, maxsplit)

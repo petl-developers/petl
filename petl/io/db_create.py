@@ -89,11 +89,12 @@ def make_sqlalchemy_column(col, colname, constraints=True):
     elif all(isinstance(v, (int, float)) for v in col_not_none):
         sql_column_type = sqlalchemy.Float
 
-    elif all(isinstance(v, datetime.datetime) for v in col_not_none):
-        sql_column_type = sqlalchemy.DateTime
-
     elif all(isinstance(v, datetime.date) for v in col_not_none):
-        sql_column_type = sqlalchemy.Date
+        # datetime is a subclass of date, and a DATE column would drop the time
+        if any(isinstance(v, datetime.datetime) for v in col_not_none):
+            sql_column_type = sqlalchemy.DateTime
+        else:
+            sql_column_type = sqlalchemy.Date
 
     elif all(isinstance(v, datetime.time) for v in col_not_none):
         sql_column_type = sqlalchemy.Time

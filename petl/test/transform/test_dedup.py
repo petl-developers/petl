@@ -1,3 +1,5 @@
+from itertools import permutations
+
 import pytest
 
 from petl.errors import FieldSelectionError
@@ -178,6 +180,56 @@ def test_conflicts():
     ieq(expectation, result)
 
 
+def test_conflicts_not_adjacent():
+    # 'x' and 'y' conflict, with rows between them that conflict with neither
+    table = (('foo', 'bar', 'baz'),
+             ('A', 'x', None),
+             ('A', None, 1),
+             ('A',),
+             ('A', 'y', 1),
+             ('B', 'x', None),
+             ('B', None, 1))
+    expect = (('foo', 'bar', 'baz'),
+              ('A', 'x', None),
+              ('A', 'y', 1))
+    ieq(expect, conflicts(table, 'foo'))
+    ieq(expect, conflicts(table, 'foo', presorted=True))
+    ieq(expect, conflicts(table, 'foo', include='bar'))
+    ieq(expect, conflicts(table, 'foo', exclude='baz'))
+    ieq(expect[:1], conflicts(table, 'foo', exclude='bar'))
+
+
+def test_conflicts_missing_value_anywhere():
+    for values in permutations((1, 2, None, None)):
+        table = [('foo', 'bar')] + [('A', v) for v in values]
+        expect = [row for row in table if row[1] is not None]
+        ieq(expect, conflicts(table, 'foo'))
+
+
+def test_conflicts_reads_no_further_than_needed():
+    def rows():
+        yield ('foo', 'bar')
+        yield ('A', 1)
+        yield ('A', None)
+        yield ('A', 2)
+        raise AssertionError('read too far')
+
+    it = iter(conflicts(rows(), 'foo', presorted=True))
+    assert [('foo', 'bar'), ('A', 1), ('A', 2)] == [next(it) for _ in range(3)]
+
+
+def test_conflicts_nan_key():
+    # not equal to itself, so it is never the same key
+    nan = float('nan')
+    table = (('foo', 'bar'), (nan, 1), (nan, 2))
+    ieq(table[:1], conflicts(table, 'foo', presorted=True))
+
+
+def test_conflicts_other_missing_value():
+    table = (('foo', 'bar'), ('A', 1), ('A', ''), ('A', 2))
+    ieq((('foo', 'bar'), ('A', 1), ('A', 2)), conflicts(table, 'foo', missing=''))
+
+
 def test_conflicts_empty():
     table = (('foo', 'bar'),)
     expect = (('foo', 'bar'),)
@@ -219,6 +271,15 @@ def test_distinct_count():
               ('B', '2', '3.4', 2),
               ('D', 4, 12.3, 1))
     ieq(expect, result)
+
+
+@pytest.mark.parametrize("presorted", [True, False])
+def test_distinct_count_extra_cells(presorted):
+    table = (("id", "name"), ("A", "Ann", 99), ("A", "Ann"), ("B", "Ben", 42))
+    result = distinct(table, key="id", count="n", presorted=presorted)
+    ieq((("id", "name", "n"), ("A", "Ann", 2), ("B", "Ben", 1)), result)
+    # Without a count, keep each representative row intact.
+    ieq((table[0], table[1], table[3]), distinct(table, key="id", presorted=presorted))
 
 
 def test_distinct_count_empty():

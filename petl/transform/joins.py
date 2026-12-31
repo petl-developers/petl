@@ -619,13 +619,15 @@ def iterantijoin(left, right, lkey, rkey):
     lit = iter(left)
     rit = iter(right)
 
-    lhdr = next(lit)
-    rhdr = next(rit)
-    yield tuple(lhdr)
+    # a missing header has no key field, so asindices() raises
+    # FieldSelectionError instead of leaking StopIteration
+    lhdr = next(lit, ())
+    rhdr = next(rit, ())
 
     # determine indices of the key fields in left and right tables
     lkind = asindices(lhdr, lkey)
     rkind = asindices(rhdr, rkey)
+    yield tuple(lhdr)
 
     # construct functions to extract key values from both tables
     lgetk = comparable_itemgetter(*lkind)
@@ -912,6 +914,9 @@ def unjoin(table, value, key=None, autoincrement=(1, 1), presorted=False,
     The `autoincrement` parameter controls how an integer join key is
     reconstructed, and should be a tuple of (`start`, `step`).
 
+    Without a `key`, a short row is padded with `None` to the length of the
+    header in the left table.
+
     """
 
     if key is None:
@@ -931,10 +936,12 @@ def unjoin(table, value, key=None, autoincrement=(1, 1), presorted=False,
     else:
         # on the left, return distinct rows from the original table
         # with the value field cut out
-        left = distinct(cutout(table, value))
+        left = distinct(cutout(table, value), buffersize=buffersize,
+                        tempdir=tempdir, cache=cache)
         # on the right, return distinct rows from the original table
         # with all fields but the key and value cut out
-        right = distinct(cut(table, key, value))
+        right = distinct(cut(table, key, value), buffersize=buffersize,
+                         tempdir=tempdir, cache=cache)
     return left, right
 
 
@@ -958,6 +965,8 @@ class ConvertToIncrementingCounterView(Table):
         for n, (_, group) in enumerate(rowgroupby(table, value)):
             for row in group:
                 outrow = list(row)
+                # a short row has missing values
+                outrow.extend([None] * (len(hdr) - len(outrow)))
                 outrow[vidx] = (n * multiplier) + offset
                 yield tuple(outrow)
 

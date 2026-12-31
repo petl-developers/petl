@@ -131,15 +131,16 @@ class TeeCSVView(Table):
                 writer = csv.writer(csvfile, **self.csvargs)
                 it = iter(self.table)
                 try:
-                    hdr = next(it)
+                    hdr = tuple(next(it))
                 except StopIteration:
                     return
                 if self.write_header:
                     writer.writerow(hdr)
-                yield tuple(hdr)
+                yield hdr
                 for row in it:
+                    row = tuple(row)
                     writer.writerow(row)
-                    yield tuple(row)
+                    yield row
                 csvfile.flush()
             finally:
                 csvfile.detach()

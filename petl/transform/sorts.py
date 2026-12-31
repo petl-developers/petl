@@ -6,12 +6,14 @@ import os
 import pickle
 from collections import namedtuple
 from collections.abc import Iterator
+from functools import partial
 from tempfile import NamedTemporaryFile
 
 from petl import config
-from petl.comparison import comparable_itemgetter
+from petl.comparison import Comparable, comparable_itemgetter
 from petl.compat import text_type
-from petl.util.base import Table, asindices
+from petl.transform.basics import stack
+from petl.util.base import Record, Table, asindices
 
 logger = logging.getLogger(__name__)
 warning = logger.warning
@@ -100,6 +102,17 @@ def sort(table, key=None, reverse=False, buffersize=None, tempdir=None,
         | 'A' |   9 |
         +-----+-----+
 
+    A callable `key` receives each data row as a record (a tuple with field
+    name access) and returns the value to sort by. For example, to sort
+    names without regard to case::
+
+        >>> names = [('name',), ('Bob',), ('alice',), ('ALICE',)]
+        >>> list(etl.sort(names, key=lambda row: row.name.lower()))
+        [('name',), ('alice',), ('ALICE',), ('Bob',)]
+
+    The callable should give consistent results because merging sorted
+    chunks can evaluate the key more than once per row.
+
     The `buffersize` argument should be an `int` or `None`.
 
     If the number of rows in the table is less than `buffersize`, the table
@@ -132,6 +145,28 @@ def sort(table, key=None, reverse=False, buffersize=None, tempdir=None,
 
 
 Table.sort = sort
+
+
+class _ComputedKey(Comparable):
+    """Use the same ties for heap merging and order checks as list.sort()."""
+
+    __slots__ = ()
+
+    def __eq__(self, other):
+        return not (self < other or other < self)
+
+
+def _sort_key(hdr, key):
+    """Build the same comparison key for sorting and checking order."""
+    if callable(key):
+        # Provide the same record access as rowgroupby().
+        flds = list(map(text_type, hdr))
+        return lambda row: _ComputedKey(key(Record(row, flds)))
+    indices = range(len(hdr)) if key is None else asindices(hdr, key)
+    # With no columns all rows have the same default key.
+    if key is None and not indices:
+        return lambda _: ()
+    return comparable_itemgetter(*indices)
 
 
 def _iterchunk(fn):
@@ -195,10 +230,6 @@ def _shortlistmergesorted(key=None, reverse=False, *iterables):
         op = max
     else:
         op = min
-    if key is not None:
-        opkwargs = {'key': key}
-    else:
-        opkwargs = {}
     # populate initial shortlist
     # (remember some iterables might be empty)
     iterators = []
@@ -211,11 +242,16 @@ def _shortlistmergesorted(key=None, reverse=False, *iterables):
             shortlist.append(first)
         except StopIteration:
             pass
-    # do the mergesort
+
+    # Advance the winning iterator by position. Equal rows (e.g. 1 and
+    # True) can have different computed keys.
+    def key_at(index):
+        row = shortlist[index]
+        return row if key is None else key(row)
+
     while iterators:
-        nxt = op(shortlist, **opkwargs)
-        yield nxt
-        nextidx = shortlist.index(nxt)
+        nextidx = op(range(len(shortlist)), key=key_at)
+        yield shortlist[nextidx]
         try:
             shortlist[nextidx] = next(iterators[nextidx])
         except StopIteration:
@@ -224,17 +260,9 @@ def _shortlistmergesorted(key=None, reverse=False, *iterables):
 
 
 def _mergesorted(key=None, reverse=False, *iterables):
-    # N.B., I've used heapq for normal merge sort and shortlist merge sort for
-    # reverse merge sort because I've assumed that heapq.merge is faster and
-    # so is preferable but it doesn't support reverse sorting so the shortlist
-    # merge sort has to be used for reverse sorting. Some casual profiling
-    # suggests there isn't much between the two in terms of speed, but might be
-    # worth profiling more carefully
-
     if reverse:
-        return _shortlistmergesorted(key, True, *iterables)
-    else:
-        return _heapqmergesorted(key, *iterables)
+        return heapq.merge(*iterables, key=key, reverse=True)
+    return _heapqmergesorted(key, *iterables)
 
 
 class SortView(Table):
@@ -306,20 +334,14 @@ class SortView(Table):
         it = iter(source)
 
         try:
-            hdr = next(it)
+            hdr = tuple(next(it))
         except StopIteration:
-            if key is None:
+            if key is None or callable(key):
                 return  # nothing to do on a table without headers
-            hdr = []
-        yield tuple(hdr)
+            hdr = ()
+        yield hdr
 
-        if key is not None:
-            # convert field selection into field indices
-            indices = asindices(hdr, key)
-        else:
-            indices = range(len(hdr))
-        # now use field indices to construct a _getkey function
-        getkey = comparable_itemgetter(*indices)
+        getkey = _sort_key(hdr, key)
 
         # TODO support native comparison
 
@@ -374,8 +396,14 @@ class SortView(Table):
                 self._getkey = getkey
 
             chunkiters = [_iterchunk(f.name) for f in chunkfiles]
-            for row in _mergesorted(getkey, reverse, *chunkiters):
-                yield tuple(row)
+            try:
+                for row in _mergesorted(getkey, reverse, *chunkiters):
+                    yield tuple(row)
+            finally:
+                # A consumer such as issorted() can stop mid-merge. Windows
+                # needs the readers closed before uncached chunks are deleted.
+                for chunk in chunkiters:
+                    chunk.close()
 
 
 class _NamedTempFileDeleteOnGC:
@@ -475,6 +503,8 @@ def mergesort(*tables, **kwargs):
     
     Without an explicit key, all output fields use the same mixed-type
     ordering as :func:`petl.transform.sorts.sort`.
+    Rows are compared by the fields in the order of the output header, even
+    if an input table has them in another order.
     
     An iterator supplied as ``header`` is read once on first iteration
     and reused for subsequent passes. Repeatable header sequences remain live.
@@ -492,13 +522,21 @@ class MergeSortView(Table):
                  missing=None, header=None, buffersize=None, tempdir=None,
                  cache=True):
         self.key = key
+        self._resort = None
         if presorted:
             self.tables = tables
         else:
+            # Padding after sorting can move a missing key from None to
+            # a different position in the order required by the merge.
+            if missing is not None:
+                tables = [stack(t, missing=missing) for t in tables]
             self.tables = [sort(t, key=key, reverse=reverse,
                                 buffersize=buffersize, tempdir=tempdir,
                                 cache=cache)
                            for t in tables]
+            self._resort = partial(sort, key=key, reverse=reverse,
+                                   buffersize=buffersize, tempdir=tempdir,
+                                   cache=False)
         self.missing = missing
         self._header = header
         self.reverse = reverse
@@ -507,10 +545,18 @@ class MergeSortView(Table):
         if isinstance(self._header, Iterator):
             self._header = tuple(self._header)
         yield from itermergesort(self.tables, self.key, self._header,
-                                 self.missing, self.reverse)
+                                 self.missing, self.reverse, self._resort)
 
 
-def itermergesort(sources, key, header, missing, reverse):
+def _sortfields(flds, key):
+    # the fields that a sort compares, in order; it reads a negative index
+    # out of range as a missing value
+    if key is None:
+        return list(flds)
+    return [flds[i] for i in asindices(flds, key) if i >= -len(flds)]
+
+
+def itermergesort(sources, key, header, missing, reverse, resort=None):
     # first need to standardise headers of all input tables
     # borrow this from itercat - TODO remove code smells
 
@@ -556,6 +602,18 @@ def itermergesort(sources, key, header, missing, reverse):
         # N.B., this will probably raise an exception on short rows
         getkey = comparable_itemgetter(*indices)
 
+    if resort is not None:
+        # each input was sorted by the fields of its own header, so sort it
+        # again if the output has those fields in another order
+        outflds = list(outhdr)
+        outkey = _sortfields(outflds, key)
+        for i, hdr in enumerate(src_hdrs):
+            flds = list(map(text_type, hdr))
+            expected = [f for f in outkey if f in flds]
+            if _sortfields(flds, key)[:len(expected)] != expected:
+                rows = resort(itertools.chain([outflds], sits[i]))
+                sits[i] = itertools.islice(rows, 1, None)
+
     # OK, do the merge sort
     if key is None and outhdr:
         getkey = comparable_itemgetter(*range(len(outhdr)))
@@ -580,7 +638,10 @@ def issorted(table, key=None, reverse=False, strict=False):
         False
         >>> etl.issorted(table1, key='foo', reverse=True)
         False
+        >>> etl.issorted(table1, key=lambda row: row.foo.upper())
+        True
 
+    A callable `key` receives a record for each data row as in :func:`sort`.
     When no key is given, compare all fields in the header using the same
     mixed-type ordering as :func:`sort`. Missing cells compare as ``None``.
 
@@ -597,16 +658,8 @@ def issorted(table, key=None, reverse=False, strict=False):
         op = operator.ge
 
     it = iter(table)
-    try:
-        flds = [text_type(f) for f in next(it)]
-    except StopIteration:
-        flds = []
-    if key is not None:
-        getkey = comparable_itemgetter(*asindices(flds, key))
-    elif flds:
-        getkey = comparable_itemgetter(*range(len(flds)))
-    else:
-        getkey = lambda row: row  # no fields to select in a zero-column table
+    hdr = tuple(next(it, ()))
+    getkey = _sort_key(hdr, key)
     try:
         prev = next(it)
     except StopIteration:

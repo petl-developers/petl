@@ -1,3 +1,4 @@
+import ast
 import operator
 import re
 import sys
@@ -218,7 +219,8 @@ def values(table, *field, **kwargs):
     zero) or a tuple of field names and/or indexes. Multiple fields can also be
     provided as positional arguments.
 
-    If rows are uneven, the value of the keyword argument `missing` is returned.
+    If rows are uneven, each requested value outside the row is replaced by
+    the keyword argument `missing` (default None).
 
     """
 
@@ -271,9 +273,9 @@ def itervalues(table, field, **kwargs):
                 # try one at a time
                 value = []
                 for i in indices:
-                    if i < len(row):
+                    try:
                         value.append(row[i])
-                    else:
+                    except IndexError:
                         value.append(missing)
                 yield tuple(value)
             else:
@@ -539,8 +541,19 @@ def iterdicts(table, *sliceargs, **kwargs):
         return
     if sliceargs:
         it = islice(it, *sliceargs)
+    # Immutable string headers need no per-row conversion. Exact built-in
+    # rows can also be zipped without allocating a list of (field, value)
+    # pairs. Keep asdict() for ragged rows and custom indexing semantics.
+    plain_header = type(hdr) is tuple and all(type(f) is text_type for f in hdr)
     for row in it:
-        yield asdict(hdr, row, missing)
+        if (
+            plain_header
+            and (type(row) is tuple or type(row) is list)
+            and len(row) >= len(hdr)
+        ):
+            yield dict(zip(hdr, row))
+        else:
+            yield asdict(hdr, row, missing)
 
 
 def asdict(hdr, row, missing=None):
@@ -669,14 +682,20 @@ class Record(tuple):
     def __getattr__(self, f):
         # Unpickling older records can probe attributes before restoring flds.
         flds = object.__getattribute__(self, 'flds')
-        if f in flds:
-            try:
-                return super(Record, self).__getitem__(flds.index(f))
-            except IndexError:  # handle short rows
-                return self.missing
-        else:
-            raise AttributeError('item ' + repr(f) +
-                                ' not in fields ' + repr(flds))
+        try:
+            idx = flds.index(f)
+        except ValueError:
+            # A custom field comparison can itself raise ValueError. Keep the
+            # membership check on the exceptional path so those errors surface.
+            if f in flds:
+                raise
+            raise AttributeError(
+                'item ' + repr(f) + ' not in fields ' + repr(flds)
+            ) from None
+        try:
+            return super(Record, self).__getitem__(idx)
+        except IndexError:  # handle short rows
+            return self.missing
 
     def get(self, key, default=None):
         try:
@@ -778,6 +797,19 @@ def expr(expression_text, trusted=True):
     caller to install it (``pip install asteval``). Other import errors
     are propagated unchanged.
 
+    With ``trusted=False`` the expression must be a single expression.
+    Statements after it, an empty or comment-only expression, and syntax
+    errors raise ``SyntaxError`` when the function is constructed, not
+    when it is first called.
+
+    .. warning::
+
+        ``trusted=True`` evaluates the expression with Python's ``eval``,
+        which is not a sandbox: the expression runs with the privileges of
+        the calling process. Use it only for expressions written in your own
+        code, and pass ``trusted=False`` for expressions built from data or
+        from anything a user can influence.
+
     Note that in further versions of petl, the default value of ``trusted`` 
     will change to ``False``.
     """
@@ -810,8 +842,15 @@ class PetlAstEval:
     def __init__(self, expression_text):
         from asteval import Interpreter
 
-        self.aeval = Interpreter()
         code = "def expr(rec):\n    return %s\n" % expression_text
+        # Check the source before the interpreter runs it: anything after the
+        # expression would run here, and a syntax error would only show on
+        # the first row.
+        tree = ast.parse(code)
+        body = tree.body[0].body if len(tree.body) == 1 else []
+        if len(body) != 1 or body[0].value is None:
+            raise SyntaxError("not a single expression: %r" % expression_text)
+        self.aeval = Interpreter()
         self.aeval(code)
 
     def __repr__(self):

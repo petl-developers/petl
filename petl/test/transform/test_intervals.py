@@ -1,4 +1,5 @@
 import logging
+from datetime import date
 
 import pytest
 
@@ -128,6 +129,44 @@ else:
         actual = lkp.search(5)
         expect = ['bar', None]
         eq_(expect, actual)
+
+    def test_intervallookup_include_stop_float():
+
+        table = (('start', 'stop', 'value'),
+                 (1, 4, 'foo'),
+                 (2.5, 7, 'bar'),
+                 (7.5, 9, 'baz'))
+
+        lkp = intervallookup(table, 'start', 'stop', value='value',
+                             include_stop=True)
+
+        eq_(['foo'], lkp.search(2))
+        eq_(['foo', 'bar'], lkp.search(2.5))
+        eq_(['foo', 'bar'], lkp.search(4))
+        eq_(['bar'], lkp.search(4.5))
+        eq_([], lkp.search(9.5))
+        eq_(['foo'], lkp.search(0.5, 1))
+        eq_(['bar'], lkp.search(4.5, 7.2))
+        eq_([], lkp.search(7.1, 7.4))
+        eq_(['baz'], lkp.search(9, 9.5))
+
+    def test_intervallookup_include_stop_dates():
+
+        table = (('start', 'stop', 'value'),
+                 (date(2026, 1, 1), date(2026, 1, 31), 'foo'),
+                 (date(2026, 1, 15), date(2026, 2, 28), 'bar'),
+                 (date(2026, 3, 1), date(2026, 3, 31), 'baz'))
+
+        lkp = intervallookup(table, 'start', 'stop', value='value',
+                             include_stop=True)
+
+        eq_([], lkp.search(date(2025, 12, 31)))
+        eq_(['foo'], lkp.search(date(2026, 1, 1)))
+        eq_(['foo', 'bar'], lkp.search(date(2026, 1, 31)))
+        eq_(['bar'], lkp.search(date(2026, 2, 1)))
+        eq_(['bar', 'baz'], lkp.search(date(2026, 2, 28), date(2026, 3, 1)))
+        eq_(['baz'], lkp.search(date(2026, 3, 31), date(2026, 4, 2)))
+        eq_([], lkp.search(date(2026, 4, 1)))
 
     def test_intervallookupone():
 
@@ -497,6 +536,36 @@ else:
         ieq(expect, actual)
         ieq(expect, actual)
 
+    def test_intervaljoin_include_stop_dates():
+
+        left = (('id', 'start', 'stop'),
+                (1, date(2026, 1, 31), date(2026, 2, 3)),
+                (2, date(2026, 3, 1), date(2026, 3, 2)))
+        right = (('start', 'stop', 'rate'),
+                 (date(2026, 1, 1), date(2026, 1, 31), 10),
+                 (date(2026, 2, 1), date(2026, 2, 28), 12))
+
+        actual = intervaljoin(left, right, include_stop=True, rprefix='r_')
+        expect = (('id', 'start', 'stop', 'r_start', 'r_stop', 'r_rate'),
+                  left[1] + right[1],
+                  left[1] + right[2])
+        ieq(expect, actual)
+        ieq(expect, actual)
+
+    def test_intervaljoin_include_stop_reversed():
+
+        left = (('start', 'stop'),
+                (3, 2),
+                (2, 8))
+        right = (('start', 'stop', 'value'),
+                 (1, 10, 'foo'))
+
+        actual = intervaljoin(left, right, include_stop=True, rprefix='r_')
+        expect = (('start', 'stop', 'r_start', 'r_stop', 'r_value'),
+                  (2, 8, 1, 10, 'foo'))
+        ieq(expect, actual)
+        ieq(expect, actual)
+
     def test_intervaljoin_include_stop():
 
         left = (('begin', 'end', 'quux'),
@@ -542,6 +611,31 @@ else:
                   (1, 8, 'j', 4, 9, 'baz'))
         ieq(expect, actual)
         ieq(expect, actual)
+
+    def test_intervaljoin_include_stop_float():
+
+        left = (('begin', 'end', 'quux'),
+                (4.2, 4.8, 'gap'),
+                (0.5, 1.0, 'low'),
+                (4.0, 4.2, 'mid'),
+                (6.0, 6.5, 'high'))
+
+        right = (('start', 'stop', 'value'),
+                 (1.0, 4.0, 'foo'),
+                 (2.5, 4.0, 'bar'),
+                 (5.0, 6.0, 'baz'))
+
+        actual = intervaljoin(left, right,
+                              lstart='begin', lstop='end',
+                              rstart='start', rstop='stop',
+                              include_stop=True)
+        expect = (('begin', 'end', 'quux', 'start', 'stop', 'value'),
+                  (0.5, 1.0, 'low', 1.0, 4.0, 'foo'),
+                  (4.0, 4.2, 'mid', 1.0, 4.0, 'foo'),
+                  (4.0, 4.2, 'mid', 2.5, 4.0, 'bar'),
+                  (6.0, 6.5, 'high', 5.0, 6.0, 'baz'))
+        for _ in range(2):
+            ieq(expect, actual)
 
     def test_intervaljoin_prefixes():
 
@@ -724,6 +818,35 @@ else:
 
         ieq(expect, actual)
         ieq(expect, actual)
+
+    @pytest.mark.parametrize('key', [None, 'key'])
+    def test_intervaljoins_uneven_rows(key):
+        # rows are trimmed or padded to their header, as in join()
+        left = (('key', 'start', 'stop', 'quux'),
+                ('x', 1, 2, 'a'),
+                ('x', 1, 2),
+                ('x', 5, 7, 'c', 'extra'),
+                ('x', 20, 30))
+        right = (('key', 'start', 'stop', 'value'),
+                 ('x', 1, 4),
+                 ('x', 6, 8, 'bar', 'extra'))
+        header = left[0] + right[0]
+        matched = [('x', 1, 2, 'a', 'x', 1, 4, None),
+                   ('x', 1, 2, None, 'x', 1, 4, None),
+                   ('x', 5, 7, 'c', 'x', 6, 8, 'bar')]
+        actual = intervaljoin(left, right, lkey=key, rkey=key)
+        ieq([header] + matched, actual)
+        ieq([header] + matched, actual)
+
+        actual = intervalleftjoin(left, right, lkey=key, rkey=key, missing='-')
+        expect = [tuple('-' if v is None else v for v in row) for row in matched]
+        expect.append(('x', 20, 30, '-', '-', '-', '-', '-'))
+        ieq([header] + expect, actual)
+        ieq([header] + expect, actual)
+
+        actual = intervalantijoin(left, right, lkey=key, rkey=key)
+        ieq((left[0], ('x', 20, 30)), actual)
+
 
     def test_intervalleftjoin_faceted_rkeymissing():
 
@@ -1039,6 +1162,22 @@ else:
 
         ieq(expect, actual)
         ieq(expect, actual)
+
+    def test_subtract_include_stop_float():
+
+        left = (('begin', 'end', 'label'),
+                (1, 4, 'apple'),
+                (5.0, 5.5, 'orange'))
+        right = (('start', 'stop', 'value'),
+                 (4.5, 4.8, 'foo'),
+                 (6.0, 7.0, 'bar'))
+        expect = left
+        actual = intervalsubtract(left, right,
+                                  lstart='begin', lstop='end',
+                                  rstart='start', rstop='stop',
+                                  include_stop=True)
+        for _ in range(2):
+            ieq(expect, actual)
 
     def test_subtract_faceted():
 

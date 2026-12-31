@@ -160,6 +160,20 @@ def test_unpackdict():
     ieq(expect2, table2)  # check twice
 
 
+def test_unpackdict_mixed_key_types():
+    table = [('id', 'estimates'),
+             ('A', {2024: 42, 'forecast': 43}),
+             ('B', {2024: 51})]
+    result = unpackdict(table, 'estimates')
+    expected = [('id', 2024, 'forecast'), ('A', 42, 43), ('B', 51, None)]
+    ieq(expected, result)
+    ieq(expected, result)
+
+    explicit = unpackdict(table, 'estimates', keys=['forecast', 2024])
+    ieq([('id', 'forecast', 2024), ('A', 43, 42), ('B', None, 51)],
+        explicit)
+
+
 def test_unpackdict_keys_iterator():
     table = [['id', 'details'],
              [1, {'a': 2, 'b': 3}]]
@@ -283,3 +297,39 @@ def test_unpack_short_rows(include_original, missing):
                     (3, 'present', 'a', missing)]
     assert list(result) == expected
     assert list(result) == expected
+
+
+@pytest.mark.parametrize("include_original", [False, True])
+def test_unpack_long_rows(include_original):
+    source = [("id", "parts", "other"), (1, ["a"], "kept", "extra", "more")]
+    result = unpack(source, "parts", ["first", "second"], include_original, missing="?")
+    if include_original:
+        expected = [
+            ("id", "parts", "other", "first", "second"),
+            (1, ["a"], "kept", "a", "?"),
+        ]
+    else:
+        expected = [("id", "other", "first", "second"), (1, "kept", "a", "?")]
+    assert list(result) == expected
+    assert list(result) == expected
+
+
+@pytest.mark.parametrize("includeoriginal", [False, True])
+@pytest.mark.parametrize("keys", [None, ["city"]])
+def test_unpackdict_long_rows(includeoriginal, keys):
+    details = {"city": "Chicago"}
+    source = [("id", "details"), (1, details, "extra")]
+    result = unpackdict(source, -1, keys=keys, includeoriginal=includeoriginal)
+    if includeoriginal:
+        expected = [("id", "details", "city"), (1, details, "Chicago")]
+    else:
+        expected = [("id", "city"), (1, "Chicago")]
+    assert list(result) == expected
+    assert list(result) == expected
+
+
+def test_unpack_without_new_fields_keeps_extra_cells():
+    source = [("id", "parts"), (1, [], "extra")]
+    assert list(unpack(source, "parts")) == [("id",), (1, "extra")]
+    source = [("id", "details"), (1, {}, "extra")]
+    assert list(unpackdict(source, "details")) == [("id",), (1, "extra")]

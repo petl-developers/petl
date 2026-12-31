@@ -11,10 +11,10 @@ def test_standardize_negative_selector_matches_named_ragged_column(append, selec
     kwargs = {'newfields': 'z'} if append else {}
     expected = list(etl.standardize(table, 'value', **kwargs))
     assert list(etl.standardize(table, selector, **kwargs)) == expected
-    z = [row[-1] if append else row[1] for row in expected[1:4]]
+    z = [row[2] if append else row[1] for row in expected[1:4]]
     assert z == pytest.approx([-1.224744871391589, 0.0, 1.224744871391589])
-    assert expected[2][1:3] == ((20, 1000) if append else (0.0, 1000))
-    assert expected[-1] == (('d', None) if append else ('d',))
+    assert expected[2][1:] == ((20, 0.0, 1000) if append else (0.0, 1000))
+    assert expected[-1] == (('d', None, None) if append else ('d',))
 
 
 @pytest.mark.parametrize('append', [False, True])

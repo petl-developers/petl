@@ -7,7 +7,7 @@ from petl.util.base import Table, asindices, itervalues
 
 
 def _padded(row, width):
-    return tuple(row) + (None,) * (width - len(row))
+    return tuple(row)[:width] + (None,) * (width - len(row))
 
 
 def _keygetter(indices):
@@ -101,6 +101,19 @@ class DuplicatesView(Table):
 
 
 def iterduplicates(source, key):
+    """Yield the header, then every row whose key also appears on an
+    adjacent row.
+
+    The source must already be sorted by `key` (the `duplicates`
+    function arranges this unless `presorted` is given): only
+    neighbouring rows are compared, so equal keys separated by other
+    rows are not detected. With `key=None` whole rows are compared.
+    A value missing from a short row reads as `None` when the key is
+    extracted. An empty source yields nothing when `key` is None;
+    with a key, an empty header is yielded and resolving the key
+    against it then raises `FieldSelectionError`.
+
+    """
     # assume source is sorted
     # first need to sort the data
     it = iter(source)
@@ -204,6 +217,17 @@ class UniqueView(Table):
 
 
 def iterunique(source, key):
+    """Yield the header, then every row whose key occurs exactly once.
+
+    The source must already be sorted by `key` (the `unique`
+    function arranges this unless `presorted` is given): a row is
+    kept only when its key differs from both neighbours', so equal
+    keys that are not adjacent are each kept. With `key=None` whole
+    rows are compared. A value missing from a short row reads as
+    `None` when the key is extracted. An empty source yields
+    nothing; a source with only a header yields just the header.
+
+    """
     # assume source is sorted
     # first need to sort the data
     it = iter(source)
@@ -278,6 +302,9 @@ def conflicts(table, key, missing=None, include=None, exclude=None,
     as the missing value, this can be changed via the `missing` keyword 
     argument.
 
+    A row with a missing value does not hide a conflict between the rows before
+    and after it.
+
     One or more fields can be ignored when determining conflicts by providing
     the `exclude` keyword argument. Alternatively, fields to use when
     determining conflicts can be specified explicitly with the `include`
@@ -334,6 +361,22 @@ class ConflictsView(Table):
     
     
 def iterconflicts(source, key, missing, exclude, include):
+    """Yield the header, then adjacent rows that share a key but
+    differ in another field.
+
+    The source must already be sorted by `key` (the `conflicts`
+    function arranges this unless `presorted` is given): only
+    neighbouring pairs are compared, so in a run of equal keys only
+    the rows next to a differing row are yielded. `exclude` names
+    fields ignored when looking for a difference and takes
+    precedence over `include`, which names the only fields
+    considered; with neither, every field is considered. A field
+    where either row holds `missing` never counts as a difference,
+    fields beyond the end of a short row are not compared, and a
+    key value missing from a short row reads as `None`. An empty
+    source yields nothing.
+
+    """
 
     # normalise arguments
     if exclude and not isinstance(exclude, (list, tuple)):
@@ -359,34 +402,39 @@ def iterconflicts(source, key, missing, exclude, include):
     # now use field indices to construct a _getkey function
     getkey = _keygetter(indices)
     
-    previous = None
-    previous_yielded = False
-    
-    for row in it:
-        if previous is None:
-            previous = row
-        else:
-            kprev = getkey(previous)
-            kcurr = getkey(row)
-            if kprev == kcurr:
-                # is there a conflict?
-                conflict = False
-                for x, y, f in zip(previous, row, flds):
-                    if (exclude and f not in exclude) \
-                            or (include and f in include) \
-                            or (not exclude and not include):
-                        if missing not in (x, y) and x != y:
-                            conflict = True
-                            break
-                if conflict:
-                    if not previous_yielded:
-                        yield tuple(previous)
-                        previous_yielded = True
-                    yield tuple(row)
-            else:
-                # reset
-                previous_yielded = False
-            previous = row
+    # find the fields to compare
+    if exclude:
+        compared = [i for i, f in enumerate(flds) if f not in exclude]
+    elif include:
+        compared = [i for i, f in enumerate(flds) if f in include]
+    else:
+        compared = range(len(flds))
+
+    # compare each value with the one before it, which can be more than one row
+    # back if the rows between them have a missing value
+    previous_key = None
+    latest = {}  # for each field, the latest row with a value in it
+
+    for n, row in enumerate(it):
+        current_key = getkey(row)
+        if previous_key != current_key:
+            latest = {}
+        previous_key = current_key
+
+        current = [n, tuple(row), False]  # the last item: is it yielded?
+        conflicting = []
+        for i in compared:
+            if i < len(row) and missing not in (row[i],):
+                if i in latest and latest[i][1][i] != row[i]:
+                    conflicting.append(latest[i])
+                latest[i] = current
+
+        if conflicting:
+            conflicting.append(current)
+        for item in sorted(conflicting, key=operator.itemgetter(0)):
+            if not item[2]:
+                item[2] = True
+                yield item[1]
 
 
 def distinct(table, key=None, count=None, presorted=False, buffersize=None,
@@ -398,6 +446,8 @@ def distinct(table, key=None, count=None, presorted=False, buffersize=None,
     additional field, and the values of the field will be the number of
     duplicate rows. An empty string, zero or False is also a valid count field
     name. Use None to omit the count column.
+    When adding a count, short rows are padded with None and extra cells
+    beyond the header are trimmed so the count stays in its column.
 
     If the `key` keyword argument is passed, the comparison is done on the
     given key instead of the full row.

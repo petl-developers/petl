@@ -186,7 +186,9 @@ def togsheet(
     if worksheet is not None:
         ws.update_title(title=worksheet)
     # gspread indices start at 1, therefore row index insert starts at 1
-    ws.append_rows(table, table_range=cell_range)
+    # gspread sends the rows as json, so they have to be in a list; iter()
+    # avoids reading the table twice, as list() also asks for its length
+    ws.append_rows(list(iter(table)), table_range=cell_range)
     # specify the user account to share to
     if share_emails is not None:
         for user_email in share_emails:
@@ -223,7 +225,7 @@ def appendgsheet(
     wb = _open_spreadsheet(gspread_client, spreadsheet, open_by_key)
     # check to see if worksheet exists, if so append, otherwise create
     ws = _select_worksheet(wb, worksheet, True)
-    rows = table if include_header else list(iterdata(table))
+    rows = list(iter(table) if include_header else iterdata(table))
     ws.append_rows(rows)
     return wb.id
 

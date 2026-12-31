@@ -1,9 +1,10 @@
 import operator
+import re
 from collections import OrderedDict
 
 from petl import config
 from petl.compat import string_types, text_type
-from petl.errors import ArgumentError
+from petl.errors import ArgumentError, FieldSelectionError
 from petl.transform.sorts import sort
 from petl.util.base import Record, Table, expr, iterpeek, rowgroupby
 
@@ -46,6 +47,10 @@ def fieldmap(table, mappings=None, failonerror=None, errorvalue=None, trusted=Tr
         +------------+--------+------------+--------------------+
         |          5 | '-'    |        300 |   19.0633608815427 |
         +------------+--------+------------+--------------------+
+
+    Negative source field indexes count from the end of the header, even
+    when rows differ in length. An index before the start of the header
+    raises :class:`petl.errors.FieldSelectionError`.
 
     Note also that the mapping value can be an expression string, which will be
     converted to a lambda function via :func:`petl.util.base.expr`.
@@ -96,18 +101,23 @@ def iterfieldmap(source, mappings, failonerror, errorvalue, trusted):
     outhdr = mappings.keys()
     yield tuple(outhdr)
 
+    def source_field(field):
+        if isinstance(field, int) and field < 0:
+            if field < -len(flds):
+                raise FieldSelectionError(field)
+            return field + len(flds)
+        return field
+
     mapfuns = {}
     for outfld, m in mappings.items():
-        if m in hdr:
-            mapfuns[outfld] = operator.itemgetter(m)
-        elif isinstance(m, int) and m < len(hdr):
-            mapfuns[outfld] = operator.itemgetter(m)
+        if m in hdr or (isinstance(m, int) and m < len(hdr)):
+            mapfuns[outfld] = operator.itemgetter(source_field(m))
         elif isinstance(m, string_types):
             mapfuns[outfld] = expr(m, trusted=trusted)
         elif callable(m):
             mapfuns[outfld] = m
         elif isinstance(m, (tuple, list)) and len(m) == 2:
-            srcfld = m[0]
+            srcfld = source_field(m[0])
             fm = m[1]
             if callable(fm):
                 mapfuns[outfld] = composefun(fm, srcfld)
@@ -192,7 +202,9 @@ def rowmap(table, rowmapper, header, failonerror=None):
     row (list or tuple).
 
     The `failonerror` keyword argument is documented under
-    :func:`petl.config.failonerror`
+    :func:`petl.config.failonerror`. On Python 3.11 and later, with
+    ``failonerror=True``, exceptions include a note identifying the input
+    data row (counting from 1, excluding the header).
     """
 
     return RowMapView(table, rowmapper, header, failonerror=failonerror)
@@ -215,6 +227,34 @@ class RowMapView(Table):
                           self.failonerror)
 
 
+def _note_input_row(error, operation, row_number):
+    if hasattr(BaseException, 'add_note'):
+        notes = getattr(error, '__notes__', None)
+        if isinstance(notes, list):
+            # A mapper can raise the same exception instance on a later row.
+            notes[:] = [
+                note for note in notes
+                if not (isinstance(note, str) and
+                        re.fullmatch(r'petl\.rowmap(?:many)?: data row [0-9]+', note))
+            ]
+        try:
+            BaseException.add_note(error, f'petl.{operation}: data row {row_number}')
+        except TypeError:
+            # A custom exception may already use __notes__ for a non-list value.
+            pass
+
+
+def _mapping_records(rows, flds, failonerror, operation):
+    for number, row in enumerate(rows, start=1):
+        try:
+            record = Record(row, flds)
+        except Exception as error:
+            if failonerror and failonerror != 'inline':
+                _note_input_row(error, operation, number)
+            raise
+        yield number, record
+
+
 def iterrowmap(source, rowmapper, header, failonerror):
     it = iter(source)
     try:
@@ -223,8 +263,7 @@ def iterrowmap(source, rowmapper, header, failonerror):
         return
     flds = list(map(text_type, hdr))
     yield tuple(header)
-    it = (Record(row, flds) for row in it)
-    for row in it:
+    for row_number, row in _mapping_records(it, flds, failonerror, 'rowmap'):
         try:
             outrow = rowmapper(row)
             yield tuple(outrow)
@@ -232,7 +271,8 @@ def iterrowmap(source, rowmapper, header, failonerror):
             if failonerror == 'inline':
                 yield tuple([e])
             elif failonerror:
-                raise e
+                _note_input_row(e, 'rowmap', row_number)
+                raise
 
 
 def rowmapmany(table, rowgenerator, header, failonerror=None):
@@ -286,7 +326,9 @@ def rowmapmany(table, rowgenerator, header, failonerror=None):
     more rows (lists or tuples).
 
     The `failonerror` keyword argument is documented under
-    :func:`petl.config.failonerror`
+    :func:`petl.config.failonerror`. On Python 3.11 and later, with
+    ``failonerror=True``, exceptions include a note identifying the input
+    data row (counting from 1, excluding the header).
 
     See also the :func:`petl.transform.reshape.melt` function.
 
@@ -320,8 +362,7 @@ def iterrowmapmany(source, rowgenerator, header, failonerror):
         return
     flds = list(map(text_type, hdr))
     yield tuple(header)
-    it = (Record(row, flds) for row in it)
-    for row in it:
+    for row_number, row in _mapping_records(it, flds, failonerror, 'rowmapmany'):
         try:
             for outrow in rowgenerator(row):
                 yield tuple(outrow)
@@ -329,7 +370,8 @@ def iterrowmapmany(source, rowgenerator, header, failonerror):
             if failonerror == 'inline':
                 yield tuple([e])
             elif failonerror:
-                raise e
+                _note_input_row(e, 'rowmapmany', row_number)
+                raise
             else:
                 pass
 

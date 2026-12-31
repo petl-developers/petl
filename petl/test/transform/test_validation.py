@@ -187,3 +187,131 @@ check(list(validate([('value',), (1,)], constraints, header=('value',))),
       [header])
 """
     subprocess.check_call([sys.executable, optimization, '-c', code])
+
+
+def test_optional_constraint_with_index_and_compound_fields():
+    table = (
+        ('foo', 'bar'),
+        ('bad', 1),
+        (5, 1),
+        (1, 'nope'),
+    )
+    constraints = [
+        {'name': 'first_int', 'field': 0, 'test': int, 'optional': True},
+        {'name': 'last_int', 'field': -1, 'test': int, 'optional': True},
+        {
+            'name': 'ordered',
+            'field': ('foo', 'bar'),
+            'assertion': lambda pair: pair[0] < pair[1],
+            'optional': True,
+        },
+        {
+            'name': 'ordered_idx',
+            'field': [0, -1],
+            'assertion': lambda pair: pair[0] < pair[1],
+            'optional': True,
+        },
+        {'name': 'oob_pos', 'field': 5, 'test': int, 'optional': True},
+        {'name': 'oob_neg', 'field': -5, 'test': int, 'optional': True},
+        {
+            'name': 'missing_compound',
+            'field': ('foo', 'missing'),
+            'assertion': lambda pair: True,
+            'optional': True,
+        },
+        {'name': 'empty_spec', 'field': (), 'test': int, 'optional': True},
+    ]
+
+    expect = (
+        ('name', 'row', 'field', 'value', 'error'),
+        ('first_int', 1, 0, 'bad', 'ValueError'),
+        ('ordered', 1, ('foo', 'bar'), ('bad', 1), 'TypeError'),
+        ('ordered_idx', 1, [0, -1], ('bad', 1), 'TypeError'),
+        ('ordered', 2, ('foo', 'bar'), (5, 1), 'AssertionError'),
+        ('ordered_idx', 2, [0, -1], (5, 1), 'AssertionError'),
+        ('last_int', 3, -1, 'nope', 'ValueError'),
+        ('ordered', 3, ('foo', 'bar'), (1, 'nope'), 'TypeError'),
+        ('ordered_idx', 3, [0, -1], (1, 'nope'), 'TypeError'),
+    )
+
+    actual = validate(table, constraints)
+    ieq(expect, actual)
+    ieq(expect, actual)
+
+
+def test_optional_constraint_with_index_on_empty_table():
+    constraints = [
+        {'name': 'first', 'field': 0, 'test': int, 'optional': True},
+        {'name': 'last', 'field': -1, 'test': int, 'optional': True},
+    ]
+    expect = (('name', 'row', 'field', 'value', 'error'),)
+
+    actual = validate([], constraints)
+    ieq(expect, actual)
+    ieq(expect, actual)
+
+
+def test_negative_field_index_on_ragged_rows():
+    table = (
+        ('foo', 'bar', 'baz'),
+        (1, 2),
+        (1, 2, 3, 'extra'),
+        (1, 2, 'bad', 4),
+    )
+    constraints = [
+        {'name': 'last_int', 'field': -1, 'test': int},
+        {
+            'name': 'pair_no_none',
+            'field': ('foo', -1),
+            'assertion': lambda pair: None not in pair and pair[1] != 'extra',
+        },
+    ]
+
+    expect = (
+        ('name', 'row', 'field', 'value', 'error'),
+        ('__len__', 1, None, 2, 'AssertionError'),
+        ('last_int', 1, -1, None, 'TypeError'),
+        ('pair_no_none', 1, ('foo', -1), (1, None), 'AssertionError'),
+        ('__len__', 2, None, 4, 'AssertionError'),
+        ('__len__', 3, None, 4, 'AssertionError'),
+        ('last_int', 3, -1, 'bad', 'ValueError'),
+    )
+
+    actual = validate(table, constraints)
+    ieq(expect, actual)
+    ieq(expect, actual)
+
+
+def test_negative_field_index_with_expected_header():
+    table = (('foo', 'bar'), (1, 'ok'))
+    constraints = [
+        {'name': 'last_ok', 'field': -1, 'assertion': lambda v: v == 'ok'},
+    ]
+
+    expect = (
+        ('name', 'row', 'field', 'value', 'error'),
+        ('__header__', 0, None, None, 'AssertionError'),
+        ('__len__', 1, None, 2, 'AssertionError'),
+        ('last_ok', 1, -1, None, 'AssertionError'),
+    )
+
+    actual = validate(table, constraints, header=('foo', 'bar', 'baz'))
+    ieq(expect, actual)
+    ieq(expect, actual)
+
+
+@pytest.mark.parametrize(
+    'table, field',
+    [
+        ((('foo', 'bar'), (1, 2)), -3),
+        ((('foo', 'bar'), (1, 2)), 2),
+        ((('foo', 'bar'), (1, 2)), ('foo', 'missing')),
+        ((('foo', 'bar'), (1, 2)), ()),
+        ((('foo', 'bar'), (1, 2)), []),
+        ([], -1),
+    ],
+)
+def test_invalid_field_selection_raises(table, field):
+    constraints = [{'name': 'C1', 'field': field, 'test': int}]
+    with pytest.raises(FieldSelectionError):
+        list(validate(table, constraints))
