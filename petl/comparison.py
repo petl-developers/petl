@@ -1,8 +1,19 @@
 import operator
+from decimal import Decimal
 from enum import Enum, Flag
 from functools import partial
+from numbers import Real
 
-from petl.compat import binary_type, numeric_types, text_type
+from petl.compat import binary_type, text_type
+
+# Real also covers Fraction and the numbers of other libraries, e.g. numpy.int64
+_numeric_types = bool, int, float, Decimal, Real
+
+
+def _is_number(value):
+    # numpy.timedelta64 is a Real too, but it has to compare as a duration
+    return isinstance(value, _numeric_types) \
+        and type(value).__name__ != 'timedelta64'
 
 
 class Comparable:
@@ -38,12 +49,9 @@ class Comparable:
             return True
 
         # numbers < everything else (except None)
-        if isinstance(obj, numeric_types) \
-                and not isinstance(other, numeric_types):
-            return True
-        if not isinstance(obj, numeric_types) \
-                and isinstance(other, numeric_types):
-            return False
+        is_number = _is_number(obj)
+        if is_number != _is_number(other):
+            return is_number
 
         # binary < unicode
         if isinstance(obj, text_type) and isinstance(other, binary_type):

@@ -217,6 +217,17 @@ else:
         u = etl.fromarray(a).convert('bar', int)
         ieq(t, u)
 
+    def test_fromarray_compare_with_python_numbers():
+        a = np.array([(3, 1.5), (7, 2.5), (12, 4.0)],
+                     dtype=[('id', 'i8'), ('weight', 'f8')])
+        t = etl.fromarray(a)
+        names = [('id', 'name'), (7, 'seven'), (12, 'twelve')]
+        ieq([('id', 'weight', 'name'), (7, 2.5, 'seven'), (12, 4.0, 'twelve')],
+            t.join(names, key='id'))
+        ieq([('id', 'weight'), (3, 1.5)], t.antijoin(names, key='id'))
+        ieq([('id', 'weight'), (7, 2.5)], t.selectrangeopen('id', 5, 10))
+        ieq([('id', 'weight'), (7, 2.5)], t.selectrangeclosed('id', 5, 10))
+
     def test_valuesarray_no_dtype():
         t = [('foo', 'bar', 'baz'),
              ('apples', 1, 2.5),
