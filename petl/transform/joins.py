@@ -549,7 +549,10 @@ def itercrossjoin(sources, prefix):
         return
     for lrow in left:
         for prod in itertools.product(*others):
-            yield sum(prod, lrow)
+            outrow = list(lrow)
+            for row in prod:
+                outrow.extend(row)
+            yield tuple(outrow)
 
 
 def antijoin(left, right, key=None, lkey=None, rkey=None, presorted=False,
