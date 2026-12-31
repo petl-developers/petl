@@ -52,8 +52,9 @@ def fieldmap(table, mappings=None, failonerror=None, errorvalue=None, trusted=Tr
     when rows differ in length. An index before the start of the header
     raises :class:`petl.errors.FieldSelectionError`.
 
-    Note also that the mapping value can be an expression string, which will be
-    converted to a lambda function via :func:`petl.util.base.expr`.
+    A string matching a field name selects that field, even if the header
+    value is numeric. Other strings are converted to lambda functions via
+    :func:`petl.util.base.expr`.
 
     The ``trusted`` keyword argument can be used to specify whether the
     expression is trusted. See `:func:`petl.util.base.expr` for details.
@@ -110,7 +111,8 @@ def iterfieldmap(source, mappings, failonerror, errorvalue, trusted):
 
     mapfuns = {}
     for outfld, m in mappings.items():
-        if m in hdr or (isinstance(m, int) and m < len(hdr)):
+        fields = flds if isinstance(m, string_types) else hdr
+        if m in fields or (isinstance(m, int) and m < len(hdr)):
             mapfuns[outfld] = operator.itemgetter(source_field(m))
         elif isinstance(m, string_types):
             mapfuns[outfld] = expr(m, trusted=trusted)
