@@ -12,6 +12,7 @@ from tempfile import NamedTemporaryFile
 from petl import config
 from petl.comparison import Comparable, comparable_itemgetter
 from petl.compat import text_type
+from petl.transform.basics import stack
 from petl.util.base import Record, Table, asindices
 
 logger = logging.getLogger(__name__)
@@ -111,6 +112,9 @@ def sort(table, key=None, reverse=False, buffersize=None, tempdir=None,
 
     The callable should give consistent results because merging sorted
     chunks can evaluate the key more than once per row.
+
+    Members of the same plain :class:`enum.Enum` without native ordering
+    are sorted by member name so sort-merge joins can align matching keys.
 
     The `buffersize` argument should be an `int` or `None`.
 
@@ -259,17 +263,9 @@ def _shortlistmergesorted(key=None, reverse=False, *iterables):
 
 
 def _mergesorted(key=None, reverse=False, *iterables):
-    # N.B., I've used heapq for normal merge sort and shortlist merge sort for
-    # reverse merge sort because I've assumed that heapq.merge is faster and
-    # so is preferable but it doesn't support reverse sorting so the shortlist
-    # merge sort has to be used for reverse sorting. Some casual profiling
-    # suggests there isn't much between the two in terms of speed, but might be
-    # worth profiling more carefully
-
     if reverse:
-        return _shortlistmergesorted(key, True, *iterables)
-    else:
-        return _heapqmergesorted(key, *iterables)
+        return heapq.merge(*iterables, key=key, reverse=True)
+    return _heapqmergesorted(key, *iterables)
 
 
 class SortView(Table):
@@ -533,6 +529,10 @@ class MergeSortView(Table):
         if presorted:
             self.tables = tables
         else:
+            # Padding after sorting can move a missing key from None to
+            # a different position in the order required by the merge.
+            if missing is not None:
+                tables = [stack(t, missing=missing) for t in tables]
             self.tables = [sort(t, key=key, reverse=reverse,
                                 buffersize=buffersize, tempdir=tempdir,
                                 cache=cache)

@@ -1,4 +1,5 @@
 import logging
+from datetime import date
 
 import pytest
 
@@ -148,6 +149,24 @@ else:
         eq_(['bar'], lkp.search(4.5, 7.2))
         eq_([], lkp.search(7.1, 7.4))
         eq_(['baz'], lkp.search(9, 9.5))
+
+    def test_intervallookup_include_stop_dates():
+
+        table = (('start', 'stop', 'value'),
+                 (date(2026, 1, 1), date(2026, 1, 31), 'foo'),
+                 (date(2026, 1, 15), date(2026, 2, 28), 'bar'),
+                 (date(2026, 3, 1), date(2026, 3, 31), 'baz'))
+
+        lkp = intervallookup(table, 'start', 'stop', value='value',
+                             include_stop=True)
+
+        eq_([], lkp.search(date(2025, 12, 31)))
+        eq_(['foo'], lkp.search(date(2026, 1, 1)))
+        eq_(['foo', 'bar'], lkp.search(date(2026, 1, 31)))
+        eq_(['bar'], lkp.search(date(2026, 2, 1)))
+        eq_(['bar', 'baz'], lkp.search(date(2026, 2, 28), date(2026, 3, 1)))
+        eq_(['baz'], lkp.search(date(2026, 3, 31), date(2026, 4, 2)))
+        eq_([], lkp.search(date(2026, 4, 1)))
 
     def test_intervallookupone():
 
@@ -514,6 +533,36 @@ else:
                   (1, 8, 'j', 3, 7, 'bar'),
                   (1, 8, 'j', 4, 9, 'baz'))
         debug(lookall(actual))
+        ieq(expect, actual)
+        ieq(expect, actual)
+
+    def test_intervaljoin_include_stop_dates():
+
+        left = (('id', 'start', 'stop'),
+                (1, date(2026, 1, 31), date(2026, 2, 3)),
+                (2, date(2026, 3, 1), date(2026, 3, 2)))
+        right = (('start', 'stop', 'rate'),
+                 (date(2026, 1, 1), date(2026, 1, 31), 10),
+                 (date(2026, 2, 1), date(2026, 2, 28), 12))
+
+        actual = intervaljoin(left, right, include_stop=True, rprefix='r_')
+        expect = (('id', 'start', 'stop', 'r_start', 'r_stop', 'r_rate'),
+                  left[1] + right[1],
+                  left[1] + right[2])
+        ieq(expect, actual)
+        ieq(expect, actual)
+
+    def test_intervaljoin_include_stop_reversed():
+
+        left = (('start', 'stop'),
+                (3, 2),
+                (2, 8))
+        right = (('start', 'stop', 'value'),
+                 (1, 10, 'foo'))
+
+        actual = intervaljoin(left, right, include_stop=True, rprefix='r_')
+        expect = (('start', 'stop', 'r_start', 'r_stop', 'r_value'),
+                  (2, 8, 1, 10, 'foo'))
         ieq(expect, actual)
         ieq(expect, actual)
 

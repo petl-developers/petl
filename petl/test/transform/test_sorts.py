@@ -673,6 +673,19 @@ def test_mergesort_field_order(kwargs):
     ieq(expect, iter(actual))
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("buffersize", [None, 1])
+def test_mergesort_missing_sort_key(reverse, buffersize):
+    tasks = (("job", "priority"), ("unrated",), ("rush", 1))
+    other = (("job", "priority"), ("normal", 5))
+    expected = sort(cat(tasks, other, missing=99), key="priority", reverse=reverse)
+    actual = mergesort(
+        tasks, other, key="priority", missing=99, reverse=reverse, buffersize=buffersize
+    )
+    ieq(expected, actual)
+    ieq(expected, actual)
+
+
 def test_issorted():
 
     table1 = (('foo', 'bar', 'baz'),
@@ -784,3 +797,28 @@ def test_sort_missing_cell_text():
 
     tbl_sorted = sort(tbl)
     ieq(expect, tbl_sorted)
+
+
+@pytest.mark.parametrize('cache', [False, True])
+def test_external_reverse_sort_is_stable_across_chunks(cache):
+    table = [('key', 'value'), (2, 'first'), (1, 'low'),
+             (2, 'second'), (3, 'high'), (2, 'third')]
+    result = sort(table, key='key', reverse=True, buffersize=1, cache=cache)
+    expected = [('key', 'value'), (3, 'high'), (2, 'first'),
+                (2, 'second'), (2, 'third'), (1, 'low')]
+    assert list(result) == expected
+    assert list(result) == expected
+
+
+def test_reverse_merge_keeps_keys_for_queued_records():
+    from petl.transform.sorts import _mergesorted
+
+    calls = []
+
+    def key(row):
+        calls.append(row)
+        return row
+
+    inputs = [range(start, -1, -16) for start in range(31, 15, -1)]
+    assert list(_mergesorted(key, True, *inputs)) == list(range(31, -1, -1))
+    assert len(calls) <= 32

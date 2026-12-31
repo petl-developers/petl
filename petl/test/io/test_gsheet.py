@@ -2,12 +2,14 @@ import datetime
 import json
 import os
 import time
+from unittest import mock
 
 import pytest
 
 from petl.compat import text_type
 from petl.io.gsheet import appendgsheet, fromgsheet, togsheet
 from petl.test.helpers import get_env_vars_named, ieq
+from petl.util.base import wrap
 
 gspread = pytest.importorskip("gspread")
 uuid = pytest.importorskip("uuid")
@@ -259,6 +261,27 @@ def test_appendgsheet_12_other_sheet():
         ieq(result2, table2)
     finally:
         gspread_client.del_spreadsheet(spread_id)
+
+
+def test_togsheet_petl_table():
+    client = mock.Mock(spec=gspread.Client)
+    rows = []
+    table = wrap(TEST_TABLE).convert("foo", lambda v: rows.append(v) or v)
+    togsheet(table, client, "petl")
+    ws = client.create.return_value.sheet1
+    expected = [tuple(row) for row in TEST_TABLE]
+    assert ws.append_rows.call_args[0][0] == expected
+    # the table is read only once
+    assert len(rows) == len(TEST_TABLE) - 1
+
+
+@pytest.mark.parametrize("include_header", [False, True])
+def test_appendgsheet_petl_table(include_header):
+    client = mock.Mock(spec=gspread.Client)
+    appendgsheet(wrap(TEST_TABLE), client, "petl", include_header=include_header)
+    ws = client.open.return_value.sheet1
+    expected = TEST_TABLE if include_header else TEST_TABLE[1:]
+    assert ws.append_rows.call_args[0][0] == expected
 
 
 # endregion
