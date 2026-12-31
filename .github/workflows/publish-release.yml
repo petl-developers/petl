@@ -27,21 +27,21 @@ jobs:
     steps:
       - id: checkout
         name: Checkout source code at ${{ inputs.branch_commit_or_ref || github.ref }}
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.branch_commit_or_ref || github.ref }}
           fetch-depth: 0 # setuptools-scm reads git tags to guess the next version
 
       - id: setup-python
         name: Set up Python ${{ matrix.python }}
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python }}
 
       - id: test-build-and-install
         name: Build and Install petl package
         run: |
-          python -m pip install build --user
+          python -m pip install build==1.6.1 --user
 
       - id: build-package-to-pypi
         name: Build the petl package
@@ -51,7 +51,7 @@ jobs:
       - id: publish-package
         name: Publish to PyPI the package version ${{ github.event.release.tag_name }}
         if: startsWith(github.ref, 'refs/tags')
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           print-hash: true
           # NOTE: Trusted Publishers allows publishing packages to PyPI from automated
