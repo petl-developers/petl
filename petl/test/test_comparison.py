@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from fractions import Fraction
 
@@ -15,6 +15,21 @@ def test_comparable_fraction():
     values = ['text', Fraction(3, 2), Decimal('0.75'), None, value, 1]
     assert sorted(values, key=Comparable) == [
         None, value, Decimal('0.75'), 1, Fraction(3, 2), 'text']
+
+
+def test_comparable_numpy_numbers():
+    np = pytest.importorskip('numpy')
+    d = ['a', 7, np.int64(3), None, np.float32(2.5), 5, np.int32(12), 4.5]
+    a = sorted(d, key=Comparable)
+    e = [None, np.float32(2.5), np.int64(3), 4.5, 5, 7, np.int32(12), 'a']
+    eq_(e, a)
+
+
+def test_comparable_numpy_durations():
+    np = pytest.importorskip('numpy')
+    d = [timedelta(days=2), np.timedelta64(3, 'D'), 9, np.timedelta64(1, 'D')]
+    a = sorted(d, key=Comparable)
+    eq_([9, np.timedelta64(1, 'D'), timedelta(days=2), np.timedelta64(3, 'D')], a)
 
 
 def test_comparable():
