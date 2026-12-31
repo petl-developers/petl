@@ -331,7 +331,9 @@ def todb(table, dbo, tablename, schema=None, commit=True,
     dialect : string
         One of {'access', 'sybase', 'sqlite', 'informix', 'firebird', 'mysql',
         'oracle', 'maxdb', 'postgresql', 'mssql'} (only relevant if
-        create=True)
+        create=True). Set this when creating columns whose type name differs
+        between databases, e.g., binary data is ``BYTEA`` in PostgreSQL and
+        ``BLOB`` by default.
     sample : int
         Number of rows to sample when inferring types etc. Set to 0 to use the
         whole table (only relevant if create=True)

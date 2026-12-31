@@ -102,6 +102,11 @@ def make_sqlalchemy_column(col, colname, constraints=True):
     elif all(isinstance(v, (dict, list)) for v in col_not_none):
         sql_column_type = sqlalchemy.JSON
 
+    elif all(isinstance(v, (bytes, bytearray, memoryview))
+             for v in col_not_none):
+        # a text column would store an escaped form of the data
+        sql_column_type = sqlalchemy.LargeBinary
+
     else:
         sql_column_type = sqlalchemy.String
         if constraints:

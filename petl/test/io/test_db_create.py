@@ -277,3 +277,34 @@ def test_make_numeric_column(values, expected_type):
     sql_col = make_sqlalchemy_column(values + [None], 'value', constraints=True)
     assert type(sql_col.type) is getattr(sqlalchemy, expected_type)
     assert sql_col.nullable is True
+
+
+@pytest.mark.parametrize('values', [
+    [b'\x00\xff', b''],
+    [bytearray(b'\x00\xff')],
+    [memoryview(b'\x00\xff')],
+])
+def test_make_binary_column(values):
+    sqlalchemy = require_package('sqlalchemy')
+    sql_col = make_sqlalchemy_column(values + [None], 'value')
+    assert type(sql_col.type) is sqlalchemy.LargeBinary
+    assert sql_col.nullable is True
+
+
+def test_make_mixed_binary_and_text_column():
+    sqlalchemy = require_package('sqlalchemy')
+    sql_col = make_sqlalchemy_column([b'a', 'b'], 'value')
+    assert type(sql_col.type) is sqlalchemy.String
+
+
+def test_create_table_with_binary_column():
+    require_package('sqlalchemy')
+    table = (('id', 'payload'), (1, b'\x00\xffab'), (2, None))
+    connection = sqlite3.connect(':memory:')
+    try:
+        todb(table, connection, 'files', create=True)
+        ieq(table, fromdb(connection, 'SELECT * FROM files'))
+        declared = fromdb(connection, 'PRAGMA table_info(files)')
+        eq_(['INTEGER', 'BLOB'], list(declared.values('type')))
+    finally:
+        connection.close()
