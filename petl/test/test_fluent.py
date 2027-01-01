@@ -1,5 +1,7 @@
 from tempfile import NamedTemporaryFile
 
+import pytest
+
 import petl as etl
 from petl.test.helpers import eq_, ieq
 
@@ -118,3 +120,18 @@ def test_wrap_tuple_return():
     eq_(('foo', 'bar'), removed.header())
     ieq(etl.data(added), added.data())
     ieq(etl.data(removed), removed.data())
+
+
+@pytest.mark.parametrize('name', [
+    'toxml', 'totextindex', 'appendtextindex', 'tobcolz', 'appendbcolz',
+])
+def test_writer_methods(name):
+    assert getattr(etl.Table, name) is getattr(etl, name)
+
+
+def test_toxml_method():
+    table = etl.wrap([['foo', 'bar'], ['a', 1]])
+    expect, actual = etl.MemorySource(), etl.MemorySource()
+    etl.toxml(table, expect, root='rows', rows='row/col')
+    table.toxml(actual, root='rows', rows='row/col')
+    eq_(expect.getvalue(), actual.getvalue())
