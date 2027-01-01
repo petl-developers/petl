@@ -10,7 +10,11 @@ def _padded(row, width):
     return tuple(row)[:width] + (None,) * (width - len(row))
 
 
-def _keygetter(indices):
+def _keygetter(indices, *, whole_row=False):
+    # As in sort(), all rows of a zero-column table share the same key.
+    if whole_row and not indices:
+        return lambda row: ()
+
     # as operator.itemgetter, with None for a value a short row lacks, which
     # is how the sort that comes first reads it
     getter = operator.itemgetter(*indices)
@@ -133,7 +137,7 @@ def iterduplicates(source, key):
         indices = asindices(hdr, key)
         
     # now use field indices to construct a _getkey function
-    getkey = _keygetter(indices)
+    getkey = _keygetter(indices, whole_row=key is None)
     
     previous = None
     previous_yielded = False
@@ -245,7 +249,7 @@ def iterunique(source, key):
         indices = asindices(hdr, key)
         
     # now use field indices to construct a _getkey function
-    getkey = _keygetter(indices)
+    getkey = _keygetter(indices, whole_row=key is None)
 
     try:
         prev = next(it)
@@ -491,7 +495,7 @@ class DistinctView(Table):
             indices = asindices(hdr, self.key)
 
         # now use field indices to construct a _getkey function
-        getkey = _keygetter(indices)
+        getkey = _keygetter(indices, whole_row=self.key is None)
 
         INIT = object()
         if self.count is not None:

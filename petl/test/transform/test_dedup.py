@@ -342,6 +342,14 @@ def test_key_distinct_count():
     ieq(expect, result)
 
 
+def test_zero_column_rows():
+    table = [(), (), ()]
+    assert list(duplicates(table)) == table
+    assert list(unique(table)) == [()]
+    assert list(distinct(table)) == [(), ()]
+    assert list(distinct(table, count='n')) == [('n',), (2,)]
+
+
 def test_short_rows():
     # a value missing from a short row is compared as None, as the sort
     # that comes first does
