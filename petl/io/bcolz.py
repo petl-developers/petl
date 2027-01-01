@@ -156,6 +156,9 @@ def tobcolz(table, dtype=None, sample=1000, **kwargs):
     return ctbl
 
 
+Table.tobcolz = tobcolz
+
+
 def appendbcolz(table, obj, check_names=True):
     """Append data into a bcolz ctable. The `obj` argument can be either an
     existing ctable or the name of a directory were an on-disk ctable is
@@ -197,3 +200,6 @@ def appendbcolz(table, obj, check_names=True):
 
     ctbl.flush()
     return ctbl
+
+
+Table.appendbcolz = appendbcolz

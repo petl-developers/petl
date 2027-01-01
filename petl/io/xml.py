@@ -432,6 +432,9 @@ def toxml(table, target=None,
            template=template, prologue=top, epilogue=bottom)
 
 
+Table.toxml = toxml
+
+
 # List forbidden XML 1.0 controls and U+FFFE/U+FFFF explicitly for CodeQL.
 _invalid_xml_chars = re.compile(
     '[\x00\x01\x02\x03\x04\x05\x06\x07\x08\x0b\x0c'

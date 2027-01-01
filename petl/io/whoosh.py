@@ -212,6 +212,9 @@ def totextindex(table, index_or_dirname, schema=None, indexname=None,
             index.close()
 
 
+Table.totextindex = totextindex
+
+
 def appendtextindex(table, index_or_dirname, indexname=None, merge=True,
                     optimize=False):
     """
@@ -263,6 +266,9 @@ def appendtextindex(table, index_or_dirname, indexname=None, merge=True,
     finally:
         if needs_closing:
             index.close()
+
+
+Table.appendtextindex = appendtextindex
 
 
 def searchtextindex(index_or_dirname, query, limit=10, indexname=None,
