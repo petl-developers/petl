@@ -36,7 +36,7 @@ from petl.io.sources import (
     register_reader,
     register_writer,
 )
-from petl.io.text import appendtext, fromtext, teetext, totext
+from petl.io.text import appendtext, fromregex, fromtext, teetext, totext
 from petl.io.whoosh import (
     appendtextindex,
     fromtextindex,
@@ -85,6 +85,7 @@ __all__ = [
     "fromhdf5sorted",
     "fromjson",
     "frompickle",
+    "fromregex",
     "fromtext",
     "fromtextindex",
     "fromtsv",

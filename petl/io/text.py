@@ -1,10 +1,12 @@
 # standard library dependencies
 import io
+import re
 
 from petl.compat import text_type
 from petl.io.sources import read_source_from_arg, write_source_from_arg
 
 # internal dependencies
+from petl.transform.basics import _validate_row_count
 from petl.util.base import Table, asdict
 
 
@@ -51,6 +53,8 @@ def fromtext(source=None, encoding=None, errors='strict', strip=None,
     characters to strip. Set the `strip` argument to `False` to disable this
     behaviour and leave line endings in place.
 
+    To extract columns with a regular expression, see :func:`fromregex`.
+
     An explicit `header` iterable is read once on first iteration and reused
     on subsequent passes over the table.
 
@@ -94,6 +98,47 @@ class TextView(Table):
                         yield (line.strip(self.strip),)
             finally:
                 f.detach()
+
+
+def fromregex(source, pattern, fields=None, skip_first=0, encoding=None,
+              errors='strict', strip=None):
+    r"""
+    Read a text file as a table with one column per capturing group in
+    ``pattern``. By default the first line supplies the field names.
+
+        >>> import petl as etl
+        >>> source = etl.MemorySource(b'name = score\nAlice = 4\nBob = 6\n')
+        >>> list(etl.fromregex(source, r'(\w+)\s*=\s*(\w+)'))
+        [('name', 'score'), ('Alice', '4'), ('Bob', '6')]
+
+    Supply ``fields`` to treat every line as data. To replace an existing
+    header, set ``skip_first`` to the number of lines to skip before applying
+    the pattern. This must be a non-negative integer.
+
+        >>> list(etl.fromregex(source, r'(\w+)\s*=\s*(\d+)',
+        ...                    fields=['player', 'points'], skip_first=1))
+        [('player', 'points'), ('Alice', '4'), ('Bob', '6')]
+
+    The ``source``, ``encoding``, ``errors`` and ``strip`` arguments work as in
+    :func:`fromtext`. After skipping ``skip_first`` lines, each remaining line
+    is searched as in :func:`petl.transform.regex.capture`. A non-matching
+    line raises ``TransformError`` when read.
+
+    When supplied, ``fields`` is read once when the view is created.
+    A ``ValueError`` is raised if there is not exactly one field name per
+    capturing group.
+    """
+    skip_first = _validate_row_count(skip_first)
+    if fields is not None:
+        pattern = re.compile(pattern)
+        fields = tuple(fields)
+        if len(fields) != pattern.groups:
+            raise ValueError('fields must contain one name per capturing group')
+    lines = fromtext(source, encoding=encoding, errors=errors, strip=strip)
+    if skip_first:
+        lines = lines.rowslice(skip_first, None)
+    table = lines.capture(0, pattern, newfields=fields)
+    return table.skip(1) if fields is None else table
 
 
 def totext(table, source=None, encoding=None, errors='strict', template=None,

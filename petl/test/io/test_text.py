@@ -1,10 +1,12 @@
 import gzip
 import io
 import os
+import re
 from tempfile import NamedTemporaryFile
 
 import pytest
 
+import petl as etl
 from petl.io.text import fromtext, teetext, totext
 from petl.test.helpers import eq_, ieq
 
@@ -37,6 +39,57 @@ def test_fromtext_generator_header():
     expected = [('text',), ('hello',)]
     eq_(expected, list(table))
     eq_(expected, list(table))
+
+
+def test_fromregex_header_from_first_line():
+    source = etl.MemorySource(b'name = score\nAlice = 4\nBob = 6\n')
+    table = etl.fromregex(source, r'(\w+)\s*=\s*(\w+)')
+    expected = [('name', 'score'), ('Alice', '4'), ('Bob', '6')]
+    assert list(table) == expected
+    assert list(table) == expected
+
+
+def test_fromregex_explicit_fields():
+    source = etl.MemorySource(b'Alice=4\nBob=6\n')
+    fields = iter(['name', 'score'])
+    pattern = re.compile(r'([a-z]+)=(\d+)', re.IGNORECASE)
+    table = etl.fromregex(source, pattern, fields=fields)
+    first = iter(table)
+    assert next(first) == ('name', 'score')
+    assert list(table) == [('name', 'score'), ('Alice', '4'), ('Bob', '6')]
+    assert list(first) == [('Alice', '4'), ('Bob', '6')]
+
+
+@pytest.mark.parametrize('fields', [[], ['name'], ['name', 'score', 'extra']])
+def test_fromregex_mismatched_fields(fields):
+    source = etl.MemorySource(b'Alice=4\n')
+    with pytest.raises(ValueError, match='capturing group'):
+        etl.fromregex(source, r'(\w+)=(\d+)', fields=iter(fields))
+
+
+def test_fromregex_replace_header(tmp_path):
+    path = tmp_path / 'scores.txt'
+    path.write_bytes(b'Export\nName,Score\nAndr\xe9: 4\n')
+    table = etl.fromregex(str(path), r'(.+): (\d+)', fields=['name', 'score'],
+                          skip_first=2, encoding='latin-1')
+    assert list(table) == [('name', 'score'), ('André', '4')]
+
+
+def test_fromregex_nonmatching_line():
+    from petl.transform.basics import TransformError
+
+    source = etl.MemorySource(b'name=score\nAlice=4\ninvalid\n')
+    rows = iter(etl.fromregex(source, r'(\w+)=(\w+)'))
+    assert next(rows) == ('name', 'score')
+    assert next(rows) == ('Alice', '4')
+    with pytest.raises(TransformError, match='invalid'):
+        next(rows)
+
+
+@pytest.mark.parametrize('count, error', [(-1, ValueError), (0.0, TypeError)])
+def test_fromregex_invalid_skip_first(count, error):
+    with pytest.raises(error):
+        etl.fromregex(etl.MemorySource(b''), r'(.*)', skip_first=count)
 
 
 @pytest.mark.parametrize('prologue,epilogue', [('<rows>', '</rows>'),
