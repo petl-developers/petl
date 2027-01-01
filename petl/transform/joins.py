@@ -1,10 +1,12 @@
 import itertools
+from collections.abc import Iterator
 
 from petl.comparison import Comparable, comparable_itemgetter
 from petl.compat import text_type
 from petl.errors import ArgumentError
 from petl.transform.basics import cut, cutout, stack
 from petl.transform.dedup import distinct
+from petl.transform.headers import pushheader
 from petl.transform.sorts import sort
 from petl.util.base import Table, asindices, header, rowgetter, rowgroupby
 
@@ -39,6 +41,18 @@ def keys_from_args(left, right, key, lkey, rkey):
             'rkey, or provide no key/lkey/rkey arguments at all (natural join)'
         )
     return lkey, rkey
+
+
+def _prepare_join(left, right, key, lkey, rkey):
+    if key is lkey is rkey is None:
+        # Natural key discovery reads both headers before the join starts.
+        # Replay just the header for one-shot inputs, leaving data rows lazy.
+        if isinstance(left, Iterator):
+            left = pushheader(left, header(left))
+        if isinstance(right, Iterator):
+            right = pushheader(right, header(right))
+    lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    return left, right, lkey, rkey
 
 
 def _nonkey_indices(hdr, indices):
@@ -146,7 +160,7 @@ def join(left, right, key=None, lkey=None, rkey=None, presorted=False,
     """
 
     # TODO don't read data twice (occurs if using natural key)
-    lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    left, right, lkey, rkey = _prepare_join(left, right, key, lkey, rkey)
     return JoinView(left, right, lkey=lkey, rkey=rkey,
                     presorted=presorted, buffersize=buffersize, tempdir=tempdir,
                     cache=cache, lprefix=lprefix, rprefix=rprefix)
@@ -226,7 +240,7 @@ def leftjoin(left, right, key=None, lkey=None, rkey=None, missing=None,
     """
 
     # TODO don't read data twice (occurs if using natural key)
-    lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    left, right, lkey, rkey = _prepare_join(left, right, key, lkey, rkey)
     return JoinView(left, right, lkey=lkey, rkey=rkey,
                     presorted=presorted, leftouter=True, rightouter=False,
                     missing=missing, buffersize=buffersize, tempdir=tempdir,
@@ -279,7 +293,7 @@ def rightjoin(left, right, key=None, lkey=None, rkey=None, missing=None,
     """
 
     # TODO don't read data twice (occurs if using natural key)
-    lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    left, right, lkey, rkey = _prepare_join(left, right, key, lkey, rkey)
     return JoinView(left, right, lkey=lkey, rkey=rkey,
                     presorted=presorted, leftouter=False, rightouter=True,
                     missing=missing, buffersize=buffersize,
@@ -335,7 +349,7 @@ def outerjoin(left, right, key=None, lkey=None, rkey=None, missing=None,
     """
 
     # TODO don't read data twice (occurs if using natural key)
-    lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    left, right, lkey, rkey = _prepare_join(left, right, key, lkey, rkey)
     return JoinView(left, right, lkey=lkey, rkey=rkey,
                     presorted=presorted, leftouter=True, rightouter=True,
                     missing=missing, buffersize=buffersize, tempdir=tempdir,
@@ -587,7 +601,7 @@ def antijoin(left, right, key=None, lkey=None, rkey=None, presorted=False,
 
     """
 
-    lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    left, right, lkey, rkey = _prepare_join(left, right, key, lkey, rkey)
     return AntiJoinView(left=left, right=right, lkey=lkey, rkey=rkey,
                         presorted=presorted, buffersize=buffersize,
                         tempdir=tempdir, cache=cache)
@@ -717,7 +731,7 @@ def lookupjoin(left, right, key=None, lkey=None, rkey=None, missing=None,
 
     """
 
-    lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    left, right, lkey, rkey = _prepare_join(left, right, key, lkey, rkey)
     return LookupJoinView(left, right, lkey, rkey, presorted=presorted,
                           missing=missing, buffersize=buffersize,
                           tempdir=tempdir, cache=cache,

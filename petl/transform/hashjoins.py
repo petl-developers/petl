@@ -3,7 +3,7 @@ import operator
 from petl.comparison import _itemgetter_with_default
 from petl.compat import text_type
 from petl.transform.basics import stack
-from petl.transform.joins import _nonkey_indices, keys_from_args
+from petl.transform.joins import _nonkey_indices, _prepare_join
 from petl.util.base import Table, asindices, iterpeek, rowgetter
 from petl.util.lookups import lookup, lookupone
 
@@ -30,7 +30,7 @@ def hashjoin(left, right, key=None, lkey=None, rkey=None, cache=True,
 
     """
     
-    lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    left, right, lkey, rkey = _prepare_join(left, right, key, lkey, rkey)
     return HashJoinView(left, right, lkey=lkey, rkey=rkey, cache=cache,
                         lprefix=lprefix, rprefix=rprefix, missing=missing)
 
@@ -128,7 +128,7 @@ def hashleftjoin(left, right, key=None, lkey=None, rkey=None, missing=None,
 
     """
 
-    lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    left, right, lkey, rkey = _prepare_join(left, right, key, lkey, rkey)
     return HashLeftJoinView(left, right, lkey, rkey, missing=missing,
                             cache=cache, lprefix=lprefix, rprefix=rprefix)
 
@@ -234,7 +234,7 @@ def hashrightjoin(left, right, key=None, lkey=None, rkey=None, missing=None,
 
     """
 
-    lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    left, right, lkey, rkey = _prepare_join(left, right, key, lkey, rkey)
     return HashRightJoinView(left, right, lkey, rkey, missing=missing,
                              cache=cache, lprefix=lprefix, rprefix=rprefix)
 
@@ -338,7 +338,7 @@ def hashantijoin(left, right, key=None, lkey=None, rkey=None):
 
     """
     
-    lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    left, right, lkey, rkey = _prepare_join(left, right, key, lkey, rkey)
     return HashAntiJoinView(left, right, lkey, rkey)
 
 
@@ -404,7 +404,7 @@ def hashlookupjoin(left, right, key=None, lkey=None, rkey=None, missing=None,
 
     """
 
-    lkey, rkey = keys_from_args(left, right, key, lkey, rkey)
+    left, right, lkey, rkey = _prepare_join(left, right, key, lkey, rkey)
     return HashLookupJoinView(left, right, lkey, rkey, missing=missing,
                               lprefix=lprefix, rprefix=rprefix)
 
