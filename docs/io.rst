@@ -120,6 +120,7 @@ Text files
 ^^^^^^^^^^
 
 .. autofunction:: petl.io.text.fromtext
+.. autofunction:: petl.io.text.fromregex
 .. autofunction:: petl.io.text.totext
 .. autofunction:: petl.io.text.appendtext
 .. autofunction:: petl.io.text.teetext
