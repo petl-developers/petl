@@ -153,6 +153,15 @@ def test_dicts_plain_header_rows_preserve_existing_semantics(row_type):
     assert dicts(((), row_type((1, 2)))).list() == [{}]
 
 
+def test_dicts_short_rows_preserve_none_and_missing_identity():
+    missing = object()
+    table = (("a", "b", "c"), [None], (1, None))
+    assert dicts(table, missing=missing).list() == [
+        {"a": None, "b": missing, "c": missing},
+        {"a": 1, "b": None, "c": missing},
+    ]
+
+
 def test_dicts_preserves_custom_row_indexing():
     class Row(tuple):
         def __getitem__(self, index):
