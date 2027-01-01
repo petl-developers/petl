@@ -1,6 +1,7 @@
 import gzip
 import io
 import os
+import re
 from tempfile import NamedTemporaryFile
 
 import pytest
@@ -51,11 +52,19 @@ def test_fromregex_header_from_first_line():
 def test_fromregex_explicit_fields():
     source = etl.MemorySource(b'Alice=4\nBob=6\n')
     fields = iter(['name', 'score'])
-    table = etl.fromregex(source, r'(\w+)=(\d+)', fields=fields)
+    pattern = re.compile(r'([a-z]+)=(\d+)', re.IGNORECASE)
+    table = etl.fromregex(source, pattern, fields=fields)
     first = iter(table)
     assert next(first) == ('name', 'score')
     assert list(table) == [('name', 'score'), ('Alice', '4'), ('Bob', '6')]
     assert list(first) == [('Alice', '4'), ('Bob', '6')]
+
+
+@pytest.mark.parametrize('fields', [[], ['name'], ['name', 'score', 'extra']])
+def test_fromregex_mismatched_fields(fields):
+    source = etl.MemorySource(b'Alice=4\n')
+    with pytest.raises(ValueError, match='capturing group'):
+        etl.fromregex(source, r'(\w+)=(\d+)', fields=iter(fields))
 
 
 def test_fromregex_replace_header(tmp_path):
