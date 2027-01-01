@@ -166,7 +166,8 @@ def unpackdict(table, field, keys=None, includeoriginal=False,
     so the unpacked values align with their fields.
 
     Discovered keys are sorted using PETL's mixed-type ordering; explicitly
-    supplied keys retain their order.
+    supplied keys retain their order. Absent dictionary keys use `missing`
+    without calling a default factory or inserting keys into the input.
 
     See also :func:`petl.transform.unpacks.unpack`.
 
@@ -240,7 +241,11 @@ def iterunpackdict(table, field, keys, includeoriginal, samplesize, missing):
             del outrow[fidx]
         for key in keys:
             try:
-                outrow.append(row[fidx][key])
+                value = row[fidx]
+                if isinstance(value, dict):
+                    outrow.append(value.get(key, missing))
+                else:
+                    outrow.append(value[key])
             except (IndexError, KeyError, TypeError):
                 outrow.append(missing)
         yield tuple(outrow)
