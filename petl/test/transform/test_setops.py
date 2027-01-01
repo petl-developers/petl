@@ -1,5 +1,7 @@
 from datetime import datetime
 
+import pytest
+
 from petl.test.helpers import ieq
 from petl.transform.setops import (
     complement,
@@ -512,3 +514,47 @@ def test_hashcomplement():
 
 def test_hashintersection():
     _test_intersection(hashintersection)
+
+
+def test_recorddiff_reordered_integer_labels():
+    a = [(0, 1), ("a", "b"), ("c", "d")]
+    b = [(1, 0), ("b", "a"), ("e", "c")]
+    added, subtracted = recorddiff(a, b)
+    ieq([(1, 0), ("e", "c")], added)
+    ieq([(0, 1), ("c", "d")], subtracted)
+
+
+def test_recordcomplement_non_positional_labels():
+    a = [(2, "2"), ("a", "b")]
+    b = [("2", 2), ("b", "a")]
+    ieq([(2, "2")], recordcomplement(a, b))
+
+
+def test_recordcomplement_repeated_labels():
+    a = [("x", "y", "x"), (1, 2, 3)]
+    b = [("x", "x", "y"), (1, 3, 2)]
+    ieq([a[0]], recordcomplement(a, b))
+
+
+def test_recordcomplement_mismatched_field_counts():
+    with pytest.raises(AssertionError, match="same set of fields"):
+        recordcomplement([("x", "x", "y")], [("x", "y", "y")])
+
+
+def test_recordcomplement_aligns_each_uncached_read():
+    a = [("foo", "bar"), ("A", "1")]
+    b = [("bar", "foo"), ("1", "A")]
+    view = recordcomplement(a, b, cache=False)
+    b[:] = a
+    ieq([a[0]], view)
+    b[:] = [("bar", "foo"), ("1", "A")]
+    ieq([a[0]], view)
+    b[0] = ("bar", "bar")
+    with pytest.raises(AssertionError, match="same set of fields"):
+        list(view)
+
+
+def test_recordcomplement_aligns_short_rows():
+    a = [(2, 5), (None, "A")]
+    b = [(5, 2), ("A",)]
+    ieq([a[0]], recordcomplement(a, b))
