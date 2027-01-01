@@ -363,6 +363,31 @@ class CatView(Table):
         yield from itercat(self.sources, self.missing, self._header)
 
 
+def _cat_indices(hdr, fields):
+    """Return positions for string headers, or None to use equality matching."""
+    # Header values need not be strings or even hashable. Keep the original
+    # equality checks for those headers.
+    if not all(
+        type(f) is str or (isinstance(f, str) and type(f).__hash__ is not None)
+        for f in chain(hdr, fields)
+    ):
+        return None
+
+    if type(fields) is list and hdr == fields:
+        return range(len(hdr))
+
+    # Pop from the end in source order, even for repeated names (#561).
+    positions = {}
+    for i in reversed(range(len(hdr))):
+        positions.setdefault(hdr[i], []).append(i)
+
+    indices = []
+    for field in fields:
+        matches = positions.get(field)
+        indices.append(matches.pop() if matches else None)
+    return indices
+
+
 def itercat(sources, missing, header):
     its = [iter(t) for t in sources]
     hdrs = []
@@ -376,6 +401,11 @@ def itercat(sources, missing, header):
         # determine output fields by gathering all fields found in the sources
         outhdr = list(hdrs[0])
         for hdr in hdrs[1:]:
+            # Only unmatched occurrences extend the output header.
+            matches = _cat_indices(outhdr, hdr)
+            if matches is not None:
+                outhdr.extend(h for h, i in zip(hdr, matches) if i is None)
+                continue
             remaining = list(outhdr)
             for h in hdr:
                 if h in remaining:
@@ -389,24 +419,18 @@ def itercat(sources, missing, header):
 
     # output data rows
     for hdr, it in zip(hdrs, its):
-
-        # map each output field to an index in this source table, matching
-        # duplicate field names positionally, in order, so that e.g. the
-        # second occurrence of 'foo' in the output maps to the second
-        # occurrence of 'foo' in the source, rather than to the first one
-        # (see issue #561: list.index() always returns the first match,
-        # which silently copied the first column's values into every
-        # duplicate column)
-        remaining = list(range(len(hdr)))
-        indices = []
-        for h in outhdr:
-            idx = None
-            for i in remaining:
-                if hdr[i] == h:
-                    idx = i
-                    remaining.remove(i)
-                    break
-            indices.append(idx)
+        indices = _cat_indices(hdr, outhdr)
+        if indices is None:
+            remaining = list(range(len(hdr)))
+            indices = []
+            for h in outhdr:
+                idx = None
+                for i in remaining:
+                    if hdr[i] == h:
+                        idx = i
+                        remaining.remove(i)
+                        break
+                indices.append(idx)
 
         # now construct and yield the data rows
         for row in it:
