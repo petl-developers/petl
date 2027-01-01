@@ -116,6 +116,23 @@ class FieldSelectView(Table):
 
 
 def iterfieldselect(source, field, where, complement, missing):
+    """Yield the header, then rows whose selected field passes `where`.
+
+    `field` names or indexes the field to test, with negative indexes
+    counting from the end of the header; a list or tuple of fields may
+    also be given, in which case `where` receives a tuple of the
+    selected values instead of a single value. A row is yielded, as a
+    tuple, when the truth value of `where` applied to the selected
+    value differs from `complement`, so `complement=True` inverts the
+    selection. If a selected field is absent from a short row, `where`
+    receives `missing` instead (the whole `missing` value, even for a
+    multi-field selection). The header is yielded as a tuple before
+    the selection is validated: an unknown, repeated or out-of-range
+    field raises `FieldSelectionError` after the header, and an empty
+    source raises it without yielding anything. A source with only a
+    header and a valid field yields just the header.
+
+    """
     it = iter(source)
     try:
         hdr = next(it)
@@ -139,6 +156,18 @@ def iterfieldselect(source, field, where, complement, missing):
 
 
 def iterrowselect(source, where, missing, complement):
+    """Yield the header, then rows for which `where` passes.
+
+    Each data row is passed to `where` as a `Record`, so fields can be
+    accessed by name as attributes; a field absent from a short row
+    gives `missing` when accessed that way. A row is yielded, as a
+    tuple including any values beyond the header width, when the
+    truth value of `where` applied to the record differs from
+    `complement`, so `complement=True` inverts the selection. The
+    header is yielded as a tuple first. An empty source yields
+    nothing and a source with only a header yields just the header.
+
+    """
     it = iter(source)
     try:
         hdr = next(it)
@@ -444,6 +473,21 @@ class SelectUsingContextView(Table):
 
 
 def iterselectusingcontext(table, query):
+    """Yield the header, then rows selected using neighbouring rows.
+
+    `query` is called once per data row as ``query(prv, cur, nxt)``,
+    where `cur` is the row being considered and `prv` and `nxt` are
+    the rows before and after it. Each non-`None` argument is a
+    `Record`, so fields can be accessed by name as attributes, with
+    a field absent from a short row giving `None`. `prv` is `None`
+    for the first data row and `nxt` is `None` for the last, so a
+    single data row is queried as ``query(None, cur, None)``. A row
+    is yielded, as the `Record` itself rather than a tuple, when
+    `query` returns a truthy value. The header is yielded as a tuple
+    first. An empty source yields nothing and a source with only a
+    header yields just the header.
+
+    """
     it = iter(table)
     try:
         hdr = tuple(next(it))
