@@ -335,6 +335,38 @@ def test_cat_duplicate_fields_in_later_tables():
     ieq(expect, cat(first, second, third, missing="-"))
 
 
+def test_cat_reordered_duplicate_fields_with_fixed_header():
+    table = (("x", "y", "x", "y"), (1, 2, 3, 4), (5, 6))
+    header = ("y", "x", "y", "y", "x")
+    expected = (header, (2, 1, 4, "-", 3), (6, 5, "-", "-", "-"))
+    ieq(expected, cat(table, header=header, missing="-"))
+
+
+def test_cat_unhashable_field_names():
+    first = ((["x"], "y"), (1, 2))
+    second = (("y", ["x"], ["x"]), (3, 4, 5))
+    expected = ((["x"], "y", ["x"]), (1, 2, None), (4, 3, 5))
+    ieq(expected, cat(first, second))
+
+
+def test_cat_reversed_header_comparisons():
+    class Name(str):
+        comparisons = 0
+        __hash__ = str.__hash__
+
+        def __eq__(self, other):
+            Name.comparisons += 1
+            return super().__eq__(other)
+
+    size = 100
+    names = tuple(Name(i) for i in range(size))
+    values = tuple(range(size))
+    first = (names, values)
+    second = (names[::-1], values[::-1])
+    assert list(iter(cat(first, second))) == [names, values, values]
+    assert Name.comparisons < 10 * size
+
+
 def test_stack_dupfields():
     table1 = (('foo', 'foo'),
               (1, 'A'),
