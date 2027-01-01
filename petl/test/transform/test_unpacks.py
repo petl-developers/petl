@@ -1,3 +1,5 @@
+from collections import Counter, defaultdict
+
 import pytest
 
 from petl.errors import ArgumentError
@@ -333,3 +335,20 @@ def test_unpack_without_new_fields_keeps_extra_cells():
     assert list(unpack(source, "parts")) == [("id",), (1, "extra")]
     source = [("id", "details"), (1, {}, "extra")]
     assert list(unpackdict(source, "details")) == [("id",), (1, "extra")]
+
+
+@pytest.mark.parametrize("keys", [None, ["a", "b"]])
+def test_unpackdict_missing_keys_do_not_invoke_defaults(keys):
+    payload = defaultdict(int, a=None)
+    table = [("data",), (payload,), (Counter(b=0),)]
+    result = unpackdict(table, "data", keys=keys, missing="NA")
+    expected = [("a", "b"), (None, "NA"), ("NA", 0)]
+    for _ in range(2):
+        rows = list(result)
+        assert dict(payload) == {"a": None}
+        assert rows == expected
+
+
+def test_unpackdict_sequence_with_integer_keys():
+    table = [("data",), (["a"],)]
+    assert list(unpackdict(table, "data", keys=[0, 1])) == [(0, 1), ("a", None)]
