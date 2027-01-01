@@ -197,7 +197,8 @@ def selectlt(table, field, value, complement=False):
     """Select rows where the given field is less than the given value."""
 
     value = Comparable(value)
-    return selectop(table, field, value, operator.lt, complement=complement)
+    return select(table, field, lambda v: Comparable(v) < value,
+                  complement=complement)
 
 
 Table.selectlt = selectlt
@@ -209,7 +210,8 @@ def selectle(table, field, value, complement=False):
     value."""
 
     value = Comparable(value)
-    return selectop(table, field, value, operator.le, complement=complement)
+    return select(table, field, lambda v: Comparable(v) <= value,
+                  complement=complement)
 
 
 Table.selectle = selectle
@@ -220,7 +222,8 @@ def selectgt(table, field, value, complement=False):
     """Select rows where the given field is greater than the given value."""
 
     value = Comparable(value)
-    return selectop(table, field, value, operator.gt, complement=complement)
+    return select(table, field, lambda v: value < Comparable(v),
+                  complement=complement)
 
 
 Table.selectgt = selectgt
@@ -232,7 +235,8 @@ def selectge(table, field, value, complement=False):
     value."""
 
     value = Comparable(value)
-    return selectop(table, field, value, operator.ge, complement=complement)
+    return select(table, field, lambda v: value <= Comparable(v),
+                  complement=complement)
 
 
 Table.selectge = selectge
