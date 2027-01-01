@@ -539,3 +539,22 @@ def test_recordcomplement_repeated_labels():
 def test_recordcomplement_mismatched_field_counts():
     with pytest.raises(AssertionError, match="same set of fields"):
         recordcomplement([("x", "x", "y")], [("x", "y", "y")])
+
+
+def test_recordcomplement_aligns_each_uncached_read():
+    a = [("foo", "bar"), ("A", "1")]
+    b = [("bar", "foo"), ("1", "A")]
+    view = recordcomplement(a, b, cache=False)
+    b[:] = a
+    ieq([a[0]], view)
+    b[:] = [("bar", "foo"), ("1", "A")]
+    ieq([a[0]], view)
+    b[0] = ("bar", "bar")
+    with pytest.raises(AssertionError, match="same set of fields"):
+        list(view)
+
+
+def test_recordcomplement_aligns_short_rows():
+    a = [(2, 5), (None, "A")]
+    b = [(5, 2), ("A",)]
+    ieq([a[0]], recordcomplement(a, b))

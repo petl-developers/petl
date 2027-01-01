@@ -1,5 +1,5 @@
 from collections import Counter, deque
-from itertools import groupby, repeat
+from itertools import chain, groupby, repeat
 
 from petl.comparison import Comparable
 from petl.transform.basics import cut
@@ -239,16 +239,33 @@ def recordcomplement(a, b, buffersize=None, tempdir=None, cache=True,
     ha = header(a)
     hb = header(b)
     assert Counter(ha) == Counter(hb), "both tables must have the same set of fields"
-    # cut treats integers as positions, even when they are field names.
-    positions = {}
-    for i, name in enumerate(hb):
-        positions.setdefault(name, deque()).append(i)
-    bv = cut(b, *(positions[name].popleft() for name in ha))
+    bv = _AlignedRecords(b, ha)
     return complement(a, bv, buffersize=buffersize, tempdir=tempdir,
                       cache=cache, strict=strict)
 
 
 Table.recordcomplement = recordcomplement
+
+
+class _AlignedRecords(Table):
+    """Project each pass using the header from the same iterator as its rows."""
+
+    def __init__(self, source, fields):
+        self.source = source
+        self.fields = fields
+
+    def __iter__(self):
+        rows = iter(self.source)
+        names = tuple(next(rows, ()))
+        assert Counter(self.fields) == Counter(names), (
+            "both tables must have the same set of fields"
+        )
+        # cut treats integers as positions, even when they are field names.
+        positions = {}
+        for i, name in enumerate(names):
+            positions.setdefault(name, deque()).append(i)
+        indices = [positions[name].popleft() for name in self.fields]
+        yield from cut(chain((names,), rows), *indices)
 
 
 def diff(a, b, presorted=False, buffersize=None, tempdir=None, cache=True,
