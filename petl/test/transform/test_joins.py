@@ -26,14 +26,23 @@ from petl.test.helpers import ieq
 @pytest.mark.parametrize(
     "join_impl",
     [
-        join, leftjoin, rightjoin, outerjoin, antijoin, lookupjoin,
-        hashjoin, hashleftjoin, hashrightjoin, hashantijoin, hashlookupjoin,
+        join,
+        leftjoin,
+        rightjoin,
+        outerjoin,
+        antijoin,
+        lookupjoin,
+        hashjoin,
+        hashleftjoin,
+        hashrightjoin,
+        hashantijoin,
+        hashlookupjoin,
     ],
 )
 def test_natural_join_iterator_headers(join_impl):
-    left = [('id', 'day', 'qty'), (1, 'Mon', 2), (1, 'Tue', 3)]
-    right = [('day', 'id', 'price'), ('Tue', 1, 5), ('Wed', 1, 7)]
-    expected = join_impl(left, right, key=['id', 'day'])
+    left = [("id", "day", "qty"), (1, "Mon", 2), (1, "Tue", 3)]
+    right = [("day", "id", "price"), ("Tue", 1, 5), ("Wed", 1, 7)]
+    expected = join_impl(left, right, key=["id", "day"])
     ieq(expected, join_impl(iter(left), iter(right)))
 
 
@@ -41,13 +50,13 @@ def test_natural_join_only_reads_headers_before_iteration():
     seen = []
 
     def rows():
-        yield ('id', 'name')
+        yield ("id", "name")
         seen.append(1)
-        yield (1, 'Amy')
+        yield (1, "Amy")
 
-    result = join(rows(), [('id', 'age'), (1, 20)])
+    result = join(rows(), [("id", "age"), (1, 20)])
     assert not seen
-    ieq([('id', 'name', 'age'), (1, 'Amy', 20)], result)
+    ieq([("id", "name", "age"), (1, "Amy", 20)], result)
 
 
 def _test_join_basic(join_impl):
