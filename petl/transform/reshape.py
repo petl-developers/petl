@@ -436,6 +436,28 @@ def _prepare_recast(source, key, variablefield, valuefield, samplesize):
             valueindex)
 
 
+def _recast_index(group, i, field_variables, valueindex):
+    """Collect requested values once when a lookup preserves row equality."""
+    # Avoid building an index for small groups or narrow results.
+    if len(group) < 8 or len(field_variables) < 8:
+        return None
+    # Keep row-first equality for non-strings and str subclasses. Repeated
+    # output labels must pass independent lists to reducers.
+    values = {name: None for name in field_variables if type(name) is str}
+    if len(values) != len(field_variables):
+        return None
+    for row in group:
+        name = row[i]
+        if type(name) is not str:
+            return None
+        if name in values:
+            if values[name] is None:
+                values[name] = [row[valueindex]]
+            else:
+                values[name].append(row[valueindex])
+    return values
+
+
 def iterrecast(source, key, variablefield, valuefield,
                samplesize, reducers, missing, cache=None):
     if cache:
@@ -481,9 +503,12 @@ def iterrecast(source, key, variablefield, valuefield,
         else:
             out_row = []
         for i, field_variables in zip(variableindices, variables):
+            index = _recast_index(group, i, field_variables, valueindex)
             for variable in field_variables:
-                # collect all values for the current variable
-                vals = [r[valueindex] for r in group if r[i] == variable]
+                if index is None:
+                    vals = [r[valueindex] for r in group if r[i] == variable]
+                else:
+                    vals = index[variable] or ()
                 if len(vals) == 0:
                     val = missing
                 elif len(vals) == 1:
@@ -495,6 +520,7 @@ def iterrecast(source, key, variablefield, valuefield,
                         redu = list  # list all values
                     val = redu(vals)
                 out_row.append(val)
+            del index
         yield tuple(out_row)
 
 
