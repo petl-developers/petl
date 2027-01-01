@@ -8,8 +8,10 @@ from petl.transform.selects import (
     rowlenselect,
     select,
     selectcontains,
+    selectge,
     selectgt,
     selectin,
+    selectle,
     selectlt,
     selectnotin,
     selectnotnone,
@@ -443,3 +445,18 @@ def test_selectcontains_missing_value():
     ieq([('foo', 'bar'), ('x', 'abc')], selectcontains(table, 'bar', 'a'))
     actual = selectcontains(table, 'bar', 'a', complement=True)
     assert list(actual) == [('foo', 'bar'), ('y',), ('z', None)]
+
+
+def test_select_comparisons_float_nan():
+    nan = float('nan')
+    table = [('x',), (None,), (1.0,), (5.0,), (10.0,), (nan,), ('a',)]
+    assert list(selectlt(table, 'x', 5.0)) == [('x',), (None,), (1.0,)]
+    assert list(selectle(table, 'x', 5.0)) == [('x',), (None,), (1.0,), (5.0,)]
+    assert list(selectgt(table, 'x', 5.0)) == [('x',), (10.0,), ('a',)]
+    assert list(selectge(table, 'x', 5.0)) == [('x',), (5.0,), (10.0,), ('a',)]
+    assert list(selectlt(table, 'x', 5.0, complement=True)) == [
+        ('x',), (5.0,), (10.0,), (table[5][0],), ('a',)
+    ]
+    assert list(selectge(table, 'x', 5.0, complement=True)) == [
+        ('x',), (None,), (1.0,), (table[5][0],)
+    ]
