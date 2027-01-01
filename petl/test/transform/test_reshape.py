@@ -254,6 +254,41 @@ def test_recast_preserves_explicit_mixed_variable_order():
     ieq(expected, actual)
 
 
+def test_recast_wide_group():
+    names = list("hgfedcba")
+    table = [("id", "variable", "value")]
+    table.extend((1, name, i) for i, name in enumerate("abcdefx"))
+    table.extend([(1, "b", 7), (1, "a"), (1, "a", 9)])
+    view = recast(
+        table, variablefield={"variable": names}, reducers={"b": sum}, missing="-"
+    )
+    expected = [("id", *names), (1, "-", "-", 5, 4, 3, 2, 8, [0, None, 9])]
+    for _ in range(2):
+        assert list(iter(view)) == expected
+
+
+def test_recast_repeated_labels_give_reducers_fresh_lists():
+    table = [("variable", "value")] + [("a", i) for i in range(8)]
+    view = recast(
+        table,
+        variablefield={"variable": list("abcdefga")},
+        reducers={"a": list.pop},
+    )
+    assert list(iter(view))[1] == (7, None, None, None, None, None, None, 7)
+
+
+def test_recast_compares_row_labels_without_hashing():
+    class Alias(str):
+        def __eq__(self, other):
+            return other == "a"
+
+    table = [("variable", "value")]
+    table.extend((name, i) for i, name in enumerate("bcdefgh"))
+    table.append((Alias("other"), 7))
+    view = recast(table, variablefield={"variable": list("abcdefgh")})
+    assert list(iter(view))[1] == (7, 0, 1, 2, 3, 4, 5, 6)
+
+
 def test_recast_2():
 
     table = (('id', 'variable', 'value'),
