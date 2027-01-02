@@ -500,6 +500,66 @@ else:
         expect = [('apple', 'cox', 1, 4, 'foo')]
         eq_(expect, actual)
 
+    @pytest.mark.parametrize('include_stop', [False, True])
+    def test_intervallookups_repeated_values(include_stop):
+
+        # two bookings of the same slot at the same price
+        table = (('room', 'start', 'stop', 'guest', 'price'),
+                 ('x', 1, 4, 'ann', 50),
+                 ('x', 1, 4, 'bob', 50),
+                 ('x', 5, 6, 'cat', 70))
+
+        lkp = intervallookup(table, value='price', include_stop=include_stop)
+        eq_([50, 50, 70], lkp.search(1, 9))
+        eq_([50, 50], lkp.search(2))
+
+        lkp = facetintervallookup(table, 'room', value='price',
+                                  include_stop=include_stop)
+        eq_([50, 50, 70], lkp['x'].search(1, 9))
+
+        lkp = intervallookupone(table, value='price', include_stop=include_stop)
+        eq_(70, lkp.search(5, 9))
+        with pytest.raises(DuplicateKeyError):
+            lkp.search(2)
+
+    def test_intervallookups_repeated_rows():
+
+        row = ('x', 1, 4, 'foo')
+        table = (('key', 'start', 'stop', 'value'), row, row)
+
+        eq_([row, row], intervallookup(table).search(2))
+        eq_([row, row], facetintervallookup(table, 'key')['x'].search(2))
+        eq_([row, row], etl.intervalrecordlookup(table).search(2))
+        eq_([row, row], etl.facetintervalrecordlookup(table, 'key')['x'].search(2))
+
+    @pytest.mark.parametrize('key', [None, 'key'])
+    def test_intervaljoins_repeated_right_rows(key):
+
+        left = (('key', 'begin', 'end'),
+                ('x', 1, 9),
+                ('x', 20, 30))
+        right = (('key', 'start', 'stop', 'value'),
+                 ('x', 1, 4, 'foo'),
+                 ('x', 1, 4, 'foo'),
+                 ('x', 3, 7, 'bar'))
+        kwargs = {'lstart': 'begin', 'lstop': 'end', 'lkey': key, 'rkey': key}
+
+        matched = (('key', 'begin', 'end', 'key', 'start', 'stop', 'value'),
+                   ('x', 1, 9, 'x', 1, 4, 'foo'),
+                   ('x', 1, 9, 'x', 1, 4, 'foo'),
+                   ('x', 1, 9, 'x', 3, 7, 'bar'))
+        actual = intervaljoin(left, right, **kwargs)
+        ieq(matched, actual)
+        ieq(matched, actual)
+
+        actual = intervalleftjoin(left, right, **kwargs)
+        ieq(matched + (('x', 20, 30, None, None, None, None),), actual)
+
+        expect = (('key', 'begin', 'end', 'value'),
+                  ('x', 1, 9, ['foo', 'foo', 'bar']),
+                  ('x', 20, 30, []))
+        ieq(expect, intervaljoinvalues(left, right, value='value', **kwargs))
+
     def test_intervaljoin():
 
         left = (('begin', 'end', 'quux'),

@@ -7,6 +7,12 @@ from petl.transform.sorts import sort
 from petl.util.base import Table, asindices, records, rowgroupby, values
 
 
+def _addrow(tree, start, stop, data):
+    # an interval tree is a set and would keep only one of several equal
+    # intervals, so number the rows; _search_tree() drops the numbers again
+    tree.addi(start, stop, (len(tree), data))
+
+
 def tupletree(table, start='start', stop='stop', value=None):
     """
     Construct an interval tree for the given table, where each node in the tree
@@ -30,7 +36,7 @@ def tupletree(table, start='start', stop='stop', value=None):
         assert len(valueindices) > 0, 'invalid value field specification'
         getvalue = itemgetter(*valueindices)
     for row in it:
-        tree.addi(getstart(row), getstop(row), getvalue(row))
+        _addrow(tree, getstart(row), getstop(row), getvalue(row))
     return tree
 
 
@@ -64,7 +70,7 @@ def facettupletrees(table, key, start='start', stop='stop', value=None):
         k = getkey(row)
         if k not in trees:
             trees[k] = intervaltree.IntervalTree()
-        trees[k].addi(getstart(row), getstop(row), getvalue(row))
+        _addrow(trees[k], getstart(row), getstop(row), getvalue(row))
     return trees
 
 
@@ -80,7 +86,7 @@ def recordtree(table, start='start', stop='stop'):
     getstop = attrgetter(stop)
     tree = intervaltree.IntervalTree()
     for rec in records(table):
-        tree.addi(getstart(rec), getstop(rec), rec)
+        _addrow(tree, getstart(rec), getstop(rec), rec)
     return tree
 
 
@@ -100,7 +106,7 @@ def facetrecordtrees(table, key, start='start', stop='stop'):
         k = getkey(rec)
         if k not in trees:
             trees[k] = intervaltree.IntervalTree()
-        trees[k].addi(getstart(rec), getstop(rec), rec)
+        _addrow(trees[k], getstart(rec), getstop(rec), rec)
     return trees
 
 
@@ -137,6 +143,9 @@ def intervallookup(table, start='start', stop='stop', value=None,
         [(3, 7, 'bar'), (4, 9, 'baz')]
         >>> lkp.search(5)
         [(3, 7, 'bar'), (4, 9, 'baz')]
+
+    Every matching row is included in the result, even if several rows have the
+    same interval and value.
 
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
@@ -198,7 +207,7 @@ def _search_tree(tree, start, stop, include_stop):
         results = tree.at(start)
     else:
         results = tree.overlap(start, stop)
-    return sorted(results)
+    return sorted(r._replace(data=r.data[1]) for r in results)
 
 
 class IntervalTreeLookup:
