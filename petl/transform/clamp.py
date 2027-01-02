@@ -1,7 +1,7 @@
 from decimal import Decimal
-from math import isnan
 
 from petl.errors import FieldSelectionError
+from petl.transform.fills import _is_float_nan
 from petl.util.base import Table, asindices
 
 
@@ -84,7 +84,7 @@ class ClampValuesView(Table):
                     val is None
                     or isinstance(val, bool)
                     or (isinstance(val, Decimal) and val.is_nan())
-                    or (isinstance(val, float) and isnan(val))
+                    or _is_float_nan(val)
                 ):
                     try:
                         if val < low:
