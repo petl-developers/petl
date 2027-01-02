@@ -78,6 +78,22 @@ class RenameView(Table):
 
 
 def iterrename(source, spec, strict):
+    """Yield rows with the header fields renamed according to ``spec``.
+
+    ``spec`` maps a field name or a zero-based field index to its new
+    name; when both an index and a name entry match a column, the
+    index entry wins, and a name entry renames every column with that
+    name. Header values are converted to text before matching, so a
+    non-text header value is matched (and yielded) as its text form.
+    With ``strict`` true, a name not in the header, or an index
+    outside the header (including a negative index), raises
+    ``FieldSelectionError`` before anything is yielded; with
+    ``strict`` false, such entries are ignored. The renamed header is
+    yielded as a tuple, followed by the data rows as tuples with
+    their values unchanged. An empty source yields a single empty
+    tuple, unless ``strict`` validation of a non-empty ``spec``
+    raises first.
+    """
     it = iter(source)
     try:
         hdr = next(it)
@@ -164,6 +180,18 @@ class SetHeaderView(Table):
 
 
 def itersetheader(source, header):
+    """Yield rows with the source header replaced by ``header``.
+
+    The source's first row is discarded. A callable ``header`` is
+    called with each source field name to build the new header; any
+    other ``header`` is used as the sequence of new field names (so
+    a string header yields one field per character), and a header
+    that is neither callable nor iterable raises ``TypeError``. The
+    new header is yielded as a tuple even when the source is empty
+    (a callable then produces an empty header), and its length need
+    not match the data rows, which are yielded as tuples with their
+    values unchanged.
+    """
     it = iter(source)
     try:
         source_header = next(it)
@@ -224,6 +252,14 @@ class ExtendHeaderView(Table):
 
 
 def iterextendheader(source, fields):
+    """Yield rows with ``fields`` appended to the source header.
+
+    The extended header is yielded as a tuple, followed by the data
+    rows as tuples with their values unchanged, so data rows may be
+    shorter than the header. Field names are appended as given,
+    without conversion, and may duplicate existing names. An empty
+    source yields a single header row made only of ``fields``.
+    """
     it = iter(source)
     try:
         hdr = next(it)
@@ -282,6 +318,13 @@ class PushHeaderView(Table):
 
 
 def iterpushheader(source, header):
+    """Yield ``header`` as a new first row, then all source rows.
+
+    Unlike :func:`petl.transform.headers.itersetheader`, no source
+    row is discarded: the source's own header becomes the first data
+    row. The header and every source row are yielded as tuples. An
+    empty source yields just the header row.
+    """
     it = iter(source)
     yield tuple(header)
     for row in it:
@@ -329,6 +372,14 @@ class SkipView(Table):
 
 
 def iterskip(source, n):
+    """Yield the source rows after the first ``n`` rows.
+
+    ``n`` counts every row, including the header, so skipping 1
+    drops the header. Rows are yielded as they are, without
+    conversion to tuples. Skipping at least as many rows as the
+    source holds yields nothing, and a negative ``n`` raises
+    ``ValueError``.
+    """
     return itertools.islice(source, n, None)
 
 
@@ -370,6 +421,15 @@ class SkipLastView(Table):
 
 
 def iterskiplast(source, n):
+    """Yield the source rows except for the last ``n`` rows.
+
+    ``n`` counts every row, including the header. Rows are yielded
+    as they are, without conversion to tuples, buffering at most
+    ``n`` pending rows, so the source is read once and need not fit
+    in memory. A zero ``n`` yields every row; an ``n`` at least the
+    number of rows yields nothing. A negative ``n`` raises
+    ``ValueError``.
+    """
     it = iter(source)
     pending = deque(itertools.islice(it, n))
     for row in it:
