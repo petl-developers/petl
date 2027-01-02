@@ -16,7 +16,7 @@ def _addrow(tree, start, stop, data):
 def tupletree(table, start='start', stop='stop', value=None):
     """
     Construct an interval tree for the given table, where each node in the tree
-    is a row of the table.
+    holds a row number and a row of the table.
 
     """
 
@@ -43,7 +43,7 @@ def tupletree(table, start='start', stop='stop', value=None):
 def facettupletrees(table, key, start='start', stop='stop', value=None):
     """
     Construct faceted interval trees for the given table, where each node in
-    the tree is a row of the table.
+    the tree holds a row number and a row of the table.
 
     """
 
@@ -77,7 +77,8 @@ def facettupletrees(table, key, start='start', stop='stop', value=None):
 def recordtree(table, start='start', stop='stop'):
     """
     Construct an interval tree for the given table, where each node in the
-    tree is a row of the table represented as a record object.
+    tree holds a row number and a row of the table represented as a record
+    object.
 
     """
 
@@ -93,7 +94,7 @@ def recordtree(table, start='start', stop='stop'):
 def facetrecordtrees(table, key, start='start', stop='stop'):
     """
     Construct faceted interval trees for the given table, where each node in 
-    the tree is a record.
+    the tree holds a row number and a record.
 
     """
 
@@ -255,8 +256,9 @@ def intervallookupone(table, start='start', stop='stop', value=None,
         (3, 7, 'bar')
 
     If ``strict=True``, queries returning more than one result will
-    raise a `DuplicateKeyError`. If ``strict=False`` and there is
-    more than one result, the first result is returned.
+    raise a `DuplicateKeyError`, even if the results are equal. If
+    ``strict=False`` and there is more than one result, the first result is
+    returned.
 
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
@@ -374,8 +376,9 @@ def facetintervallookupone(table, key, start='start', stop='stop',
     one result for each query.
     
     If ``strict=True``, queries returning more than one result will
-    raise a `DuplicateKeyError`. If ``strict=False`` and there is
-    more than one result, the first result is returned.
+    raise a `DuplicateKeyError`, even if the results are equal. If
+    ``strict=False`` and there is more than one result, the first result is
+    returned.
 
     """
     
@@ -491,6 +494,8 @@ def intervaljoin(left, right, lstart='start', lstop='stop', rstart='start',
         +-------+-----+------+-------+------+-------+
         |     1 |   1 | 'e'  |     1 |    4 | 'foo' |
         +-------+-----+------+-------+------+-------+
+
+    Every matching row from the right table is included, even if it is repeated.
 
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
@@ -624,6 +629,8 @@ def intervalleftjoin(left, right, lstart='start', lstop='stop', rstart='start',
         +-------+-----+------+-------+------+-------+
         |    10 |  10 | 'f'  | None  | None | None  |
         +-------+-----+------+-------+------+-------+
+
+    Every matching row from the right table is included, even if it is repeated.
 
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
@@ -847,6 +854,8 @@ def intervaljoinvalues(left, right, value, lstart='start', lstop='stop',
     Convenience function to join the left table with values from a specific 
     field in the right hand table.
     
+    Every matching row from the right table is included, even if it is repeated.
+
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
     upper bound of the interval when finding overlaps. This works for numbers,
