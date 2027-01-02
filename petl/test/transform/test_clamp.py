@@ -76,6 +76,22 @@ def test_clampvalues_nan_with_decimal_bounds(missing):
     assert result[3][0] == Decimal(10)
 
 
+@pytest.mark.parametrize("dtype", ["f2", "f4"])
+def test_clampvalues_fromarray_nan_with_decimal_bounds(dtype):
+    """A missing NumPy value must not prevent clamping the rows around it."""
+    np = pytest.importorskip("numpy")
+    data = np.array([(-1,), (np.nan,), (12,)], dtype=[("amount", dtype)])
+    with localcontext() as ctx:
+        ctx.clear_flags()
+        ctx.traps[InvalidOperation] = True
+        rows = list(etl.fromarray(data).clampvalues("amount", Decimal(0), Decimal(10)))
+        assert not ctx.flags[InvalidOperation]
+    assert rows[1][0] == Decimal(0)
+    assert isinstance(rows[2][0], np.dtype(dtype).type)
+    assert np.isnan(rows[2][0])
+    assert rows[3][0] == Decimal(10)
+
+
 def test_clampvalues_low_equals_high():
     """When low == high every value should be clamped to that single value."""
     table = [['v'], [0], [5], [10]]
