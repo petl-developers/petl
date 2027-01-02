@@ -27,3 +27,14 @@ def test_sortheader_preserves_duplicate_label_order():
     table = [('b', 'a', 'a'), (3, 1, 2)]
 
     assert list(etl.sortheader(table)) == [('a', 'a', 'b'), (1, 2, 3)]
+
+
+@pytest.mark.parametrize('reverse', [False, True])
+def test_sortheader_with_numeric_pivot_columns(reverse):
+    table = [('region', 'year', 'units'), ('west', 2023, 3), ('west', 2024, 4)]
+    pivoted = etl.pivot(table, 'region', 'year', 'units', sum)
+    expected = [(2023, 2024, 'region'), (3, 4, 'west')]
+    if reverse:
+        expected = [tuple(reversed(row)) for row in expected]
+
+    assert list(etl.sortheader(pivoted, reverse=reverse)) == expected
