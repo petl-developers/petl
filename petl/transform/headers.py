@@ -3,6 +3,7 @@ import operator
 from collections import deque
 from collections.abc import Iterator
 
+from petl.comparison import Comparable
 from petl.compat import text_type
 from petl.errors import FieldSelectionError
 from petl.transform.basics import _validate_row_count
@@ -435,6 +436,7 @@ def sortheader(table, reverse=False, missing=None):
     """Re-order columns so the header is sorted.
 
     Header values, including numeric labels, remain paired with their columns.
+    Mixed types follow the same ordering as :func:`petl.transform.sorts.sort`.
 
     .. versionadded:: 1.1.0
 
@@ -459,7 +461,7 @@ class SortHeaderView(Table):
             hdr = next(it)
         except StopIteration:
             return
-        indices = sorted(range(len(hdr)), key=hdr.__getitem__,
+        indices = sorted(range(len(hdr)), key=lambda i: Comparable(hdr[i]),
                          reverse=self.reverse)
         shdr = [hdr[i] for i in indices]
         transform = rowgetter(*indices)
