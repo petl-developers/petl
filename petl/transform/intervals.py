@@ -7,10 +7,16 @@ from petl.transform.sorts import sort
 from petl.util.base import Table, asindices, records, rowgroupby, values
 
 
+def _addrow(tree, start, stop, data):
+    # an interval tree is a set and would keep only one of several equal
+    # intervals, so number the rows; _search_tree() drops the numbers again
+    tree.addi(start, stop, (len(tree), data))
+
+
 def tupletree(table, start='start', stop='stop', value=None):
     """
     Construct an interval tree for the given table, where each node in the tree
-    is a row of the table.
+    holds a row number and a row of the table.
 
     """
 
@@ -30,14 +36,14 @@ def tupletree(table, start='start', stop='stop', value=None):
         assert len(valueindices) > 0, 'invalid value field specification'
         getvalue = itemgetter(*valueindices)
     for row in it:
-        tree.addi(getstart(row), getstop(row), getvalue(row))
+        _addrow(tree, getstart(row), getstop(row), getvalue(row))
     return tree
 
 
 def facettupletrees(table, key, start='start', stop='stop', value=None):
     """
     Construct faceted interval trees for the given table, where each node in
-    the tree is a row of the table.
+    the tree holds a row number and a row of the table.
 
     """
 
@@ -64,14 +70,15 @@ def facettupletrees(table, key, start='start', stop='stop', value=None):
         k = getkey(row)
         if k not in trees:
             trees[k] = intervaltree.IntervalTree()
-        trees[k].addi(getstart(row), getstop(row), getvalue(row))
+        _addrow(trees[k], getstart(row), getstop(row), getvalue(row))
     return trees
 
 
 def recordtree(table, start='start', stop='stop'):
     """
     Construct an interval tree for the given table, where each node in the
-    tree is a row of the table represented as a record object.
+    tree holds a row number and a row of the table represented as a record
+    object.
 
     """
 
@@ -80,14 +87,14 @@ def recordtree(table, start='start', stop='stop'):
     getstop = attrgetter(stop)
     tree = intervaltree.IntervalTree()
     for rec in records(table):
-        tree.addi(getstart(rec), getstop(rec), rec)
+        _addrow(tree, getstart(rec), getstop(rec), rec)
     return tree
 
 
 def facetrecordtrees(table, key, start='start', stop='stop'):
     """
     Construct faceted interval trees for the given table, where each node in 
-    the tree is a record.
+    the tree holds a row number and a record.
 
     """
 
@@ -100,7 +107,7 @@ def facetrecordtrees(table, key, start='start', stop='stop'):
         k = getkey(rec)
         if k not in trees:
             trees[k] = intervaltree.IntervalTree()
-        trees[k].addi(getstart(rec), getstop(rec), rec)
+        _addrow(trees[k], getstart(rec), getstop(rec), rec)
     return trees
 
 
@@ -137,6 +144,9 @@ def intervallookup(table, start='start', stop='stop', value=None,
         [(3, 7, 'bar'), (4, 9, 'baz')]
         >>> lkp.search(5)
         [(3, 7, 'bar'), (4, 9, 'baz')]
+
+    Every matching row is included in the result, even if several rows have the
+    same interval and value.
 
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
@@ -198,7 +208,7 @@ def _search_tree(tree, start, stop, include_stop):
         results = tree.at(start)
     else:
         results = tree.overlap(start, stop)
-    return sorted(results)
+    return sorted(r._replace(data=r.data[1]) for r in results)
 
 
 class IntervalTreeLookup:
@@ -246,8 +256,9 @@ def intervallookupone(table, start='start', stop='stop', value=None,
         (3, 7, 'bar')
 
     If ``strict=True``, queries returning more than one result will
-    raise a `DuplicateKeyError`. If ``strict=False`` and there is
-    more than one result, the first result is returned.
+    raise a `DuplicateKeyError`, even if the results are equal. If
+    ``strict=False`` and there is more than one result, the first result is
+    returned.
 
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
@@ -365,8 +376,9 @@ def facetintervallookupone(table, key, start='start', stop='stop',
     one result for each query.
     
     If ``strict=True``, queries returning more than one result will
-    raise a `DuplicateKeyError`. If ``strict=False`` and there is
-    more than one result, the first result is returned.
+    raise a `DuplicateKeyError`, even if the results are equal. If
+    ``strict=False`` and there is more than one result, the first result is
+    returned.
 
     """
     
@@ -482,6 +494,8 @@ def intervaljoin(left, right, lstart='start', lstop='stop', rstart='start',
         +-------+-----+------+-------+------+-------+
         |     1 |   1 | 'e'  |     1 |    4 | 'foo' |
         +-------+-----+------+-------+------+-------+
+
+    Every matching row from the right table is included, even if it is repeated.
 
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
@@ -615,6 +629,8 @@ def intervalleftjoin(left, right, lstart='start', lstop='stop', rstart='start',
         +-------+-----+------+-------+------+-------+
         |    10 |  10 | 'f'  | None  | None | None  |
         +-------+-----+------+-------+------+-------+
+
+    Every matching row from the right table is included, even if it is repeated.
 
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
@@ -838,6 +854,8 @@ def intervaljoinvalues(left, right, value, lstart='start', lstop='stop',
     Convenience function to join the left table with values from a specific 
     field in the right hand table.
     
+    Every matching row from the right table is included, even if it is repeated.
+
     Note start coordinates are included and stop coordinates are excluded
     from the interval. Use the `include_stop` keyword argument to include the
     upper bound of the interval when finding overlaps. This works for numbers,
