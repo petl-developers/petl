@@ -141,6 +141,20 @@ def test_valuecounts_multifields():
     ieq(expect, actual)
 
 
+def test_valuecounts_field_index():
+
+    table = (('foo', 'bar'), ('a', 1), ('b', 2), ('b', 2))
+    expect = (('foo', 'count', 'frequency'), ('b', 2, 2./3), ('a', 1, 1./3))
+    ieq(expect, valuecounts(table, 0))
+    ieq(expect, valuecounts(table, -2))
+    expect = (('foo', 'bar', 'count', 'frequency'),
+              ('b', 2, 2, 2./3),
+              ('a', 1, 1, 1./3))
+    ieq(expect, valuecounts(table, 'foo', 1))
+    ieq(expect, valuecounts(table, [0, 1]))
+    ieq(expect, valuecounts(iter(table), 0, 1))
+
+
 def test_rowlengths():
 
     table = (('foo', 'bar', 'baz'),

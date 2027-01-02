@@ -1,4 +1,5 @@
 from collections import Counter
+from itertools import chain
 
 from petl.compat import string_types
 from petl.util.base import Table, data, values, wrap
@@ -172,20 +173,21 @@ class ValueCountsView(Table):
 
     def __iter__(self):
 
+        it = iter(self.table)
+        hdr = next(it, ())
+        table = chain([hdr], it)
+
         # count values first: valuecounter() rejects a nested selection (a
         # tuple inside the single tuple argument names no field) before any
         # row is yielded, so valuecounts() and valuecounter() agree on what is
         # valid (#641)
-        counter = valuecounter(self.table, self.field, missing=self.missing)
+        counter = valuecounter(table, self.field, missing=self.missing)
         counts = counter.most_common()  # sort descending
         total = sum(c[1] for c in counts)
 
-        # construct output header
-        if isinstance(self.field, (tuple, list)):
-            outhdr = tuple(self.field) + ('count', 'frequency')
-        else:
-            outhdr = (self.field, 'count', 'frequency')
-        yield outhdr
+        # construct output header, with the names of the fields given by index
+        outhdr = tuple(hdr[f] if isinstance(f, int) else f for f in self.field)
+        yield outhdr + ('count', 'frequency')
 
         if len(self.field) > 1:
             for c in counts:
